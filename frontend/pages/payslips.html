@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Liquidaciones - Finanzas Condominio</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+    <link rel="stylesheet" href="../css/styles.css">
+</head>
+<body class="bg-gray-50">
+    <header class="bg-white shadow-sm border-b">
+        <div class="max-w-7xl mx-auto px-4 py-4 flex justify-between items-center">
+            <div class="flex items-center gap-3">
+                <i class="bi bi-file-text text-2xl text-blue-600"></i>
+                <h1 class="text-2xl font-bold text-gray-800">Liquidaciones</h1>
+            </div>
+            <div class="flex items-center gap-4">
+                <a href="../index.html" class="bg-blue-700 hover:bg-blue-800 px-4 py-2 rounded-lg transition text-white">
+                    <i class="bi bi-arrow-left"></i> Volver
+                </a>
+                <button id="logoutBtn" class="bg-blue-700 hover:bg-blue-800 px-4 py-2 rounded-lg transition text-white">
+                    <i class="bi bi-box-arrow-right"></i> Salir
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-4 py-6">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+            <div class="bg-white rounded-lg shadow p-4 border-l-4 border-blue-500">
+                <div class="text-sm text-gray-600">Total Liquidaciones</div>
+                <div class="text-2xl font-bold" id="totalPayslips">$0</div>
+            </div>
+            <div class="bg-white rounded-lg shadow p-4 border-l-4 border-green-500">
+                <div class="text-sm text-gray-600">Empleados Activos</div>
+                <div class="text-2xl font-bold" id="activeEmployees">0</div>
+            </div>
+            <div class="bg-white rounded-lg shadow p-4 border-l-4 border-purple-500">
+                <div class="text-sm text-gray-600">Mes Actual</div>
+                <div class="text-2xl font-bold" id="currentMonth">-</div>
+            </div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="bg-white rounded-lg shadow p-4 mb-4">
+            <div class="flex flex-wrap gap-2">
+                <button onclick="openPayslipModal()" class="btn btn-success">
+                    <i class="bi bi-plus-lg"></i> Nueva Liquidación
+                </button>
+                <button onclick="openGenerateModal()" class="btn btn-primary">
+                    <i class="bi bi-calendar-check"></i> Generar Mensuales
+                </button>
+            </div>
+        </div>
+
+        <div class="bg-white rounded-lg shadow mb-6 p-4">
+            <div class="flex flex-wrap gap-3 items-end">
+                <div class="w-48">
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Período</label>
+                    <input type="month" id="filterPeriod" class="form-input">
+                </div>
+                <div class="w-48">
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Empleado</label>
+                    <select id="filterEmployee" class="form-input">
+                        <option value="">Todos</option>
+                    </select>
+                </div>
+                <button onclick="applyFilters()" class="btn btn-primary">
+                    <i class="bi bi-funnel"></i> Filtrar
+                </button>
+                <button onclick="clearFilters()" class="btn btn-secondary">
+                    <i class="bi bi-x-circle"></i> Limpiar
+                </button>
+                <button onclick="exportData()" class="btn btn-success">
+                    <i class="bi bi-file-excel"></i> Exportar
+                </button>
+                <button onclick="printData()" class="btn btn-info">
+                    <i class="bi bi-printer"></i> Imprimir
+                </button>
+            </div>
+        </div>
+
+        <div class="bg-white rounded-lg shadow overflow-hidden">
+            <table class="min-w-full divide-y divide-gray-200">
+                <thead class="bg-gray-50">
+                    <tr>
+                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Período</th>
+                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Empleado</th>
+                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Cargo</th>
+                        <th class="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase">Sueldo Base</th>
+                        <th class="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase">Bonos</th>
+                        <th class="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase">Descuentos</th>
+                        <th class="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase">Total</th>
+                        <th class="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase">Acciones</th>
+                    </tr>
+                </thead>
+                <tbody id="payslipsTableBody" class="divide-y divide-gray-200"></tbody>
+            </table>
+            <div class="bg-gray-50 px-4 py-3 border-t flex justify-between items-center">
+                <span id="paginationInfo" class="text-sm text-gray-600">Sin registros</span>
+            </div>
+        </div>
+    </main>
+
+    <!-- Generate Modal -->
+    <div id="generateModal" class="modal hidden fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center overflow-y-auto">
+        <div class="bg-white rounded-lg shadow-xl max-w-md w-full mx-4">
+            <div class="px-6 py-4 border-b flex justify-between items-center">
+                <h3 class="text-lg font-semibold">Generar Liquidaciones Mensuales</h3>
+                <button onclick="closeModal('generateModal')" class="text-gray-400 hover:text-gray-600">
+                    <i class="bi bi-x-lg"></i>
+                </button>
+            </div>
+            <div class="p-6">
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Período</label>
+                        <input type="month" id="genPeriod" class="form-input w-full" required>
+                    </div>
+                    <div class="bg-yellow-50 border border-yellow-200 rounded p-3 text-sm text-yellow-800">
+                        <i class="bi bi-info-circle"></i> Se generarán liquidaciones para todos los empleados activos con su sueldo base actual.
+                    </div>
+                </div>
+            </div>
+            <div class="px-6 py-4 border-t bg-gray-50 flex justify-end gap-2">
+                <button onclick="closeModal('generateModal')" class="btn btn-secondary">Cancelar</button>
+                <button onclick="generatePayslips()" class="btn btn-primary">Generar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Payslip Modal -->
+    <div id="payslipModal" class="modal hidden fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center overflow-y-auto">
+        <div class="bg-white rounded-lg shadow-xl max-w-md w-full mx-4">
+            <div class="px-6 py-4 border-b flex justify-between items-center">
+                <h3 class="text-lg font-semibold">Nueva Liquidación</h3>
+                <button onclick="closeModal('payslipModal')" class="text-gray-400 hover:text-gray-600">
+                    <i class="bi bi-x-lg"></i>
+                </button>
+            </div>
+            <form id="payslipForm" onsubmit="handlePayslipSubmit(event)" class="flex flex-col overflow-hidden">
+                <div class="p-6 space-y-4 overflow-y-auto" style="max-height: calc(90vh - 140px);">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Empleado</label>
+                        <select id="payslipEmployee" class="form-input w-full" required onchange="loadEmployeeInfo()">
+                            <option value="">Seleccionar...</option>
+                        </select>
+                    </div>
+                    
+                    <!-- Employee Info Card -->
+                    <div id="employeeInfoCard" class="hidden bg-blue-50 border border-blue-200 rounded-lg p-3">
+                        <div class="grid grid-cols-2 gap-2 text-sm">
+                            <div>
+                                <span class="text-gray-600">Nombre:</span>
+                                <span id="infoName" class="font-medium text-gray-800">-</span>
+                            </div>
+                            <div>
+                                <span class="text-gray-600">RUT:</span>
+                                <span id="infoRut" class="font-medium text-gray-800">-</span>
+                            </div>
+                            <div>
+                                <span class="text-gray-600">Cargo:</span>
+                                <span id="infoPosition" class="font-medium text-gray-800">-</span>
+                            </div>
+                            <div>
+                                <span class="text-gray-600">Sueldo Base:</span>
+                                <span id="infoSalary" class="font-medium text-green-600">-</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Período</label>
+                        <input type="month" id="payslipPeriod" class="form-input w-full" required>
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Sueldo Base</label>
+                            <input type="number" id="payslipBase" class="form-input w-full" required onchange="calculateTotal()">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Bonos</label>
+                            <input type="number" id="payslipBonuses" class="form-input w-full" value="0" onchange="calculateTotal()">
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Descuentos</label>
+                            <input type="number" id="payslipDeductions" class="form-input w-full" value="0" onchange="calculateTotal()">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Total</label>
+                            <input type="number" id="payslipTotal" class="form-input w-full bg-gray-100" readonly>
+                        </div>
+                    </div>
+                    <!-- Notas temporalmente oculto - columna no existe en BD
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Notas</label>
+                        <textarea id="payslipNotes" class="form-input w-full" rows="2"></textarea>
+                    </div>
+                    -->
+                </div>
+                <div class="px-6 py-4 border-t bg-gray-50 flex justify-end gap-2">
+                    <button type="button" onclick="closeModal('payslipModal')" class="btn btn-secondary">Cancelar</button>
+                    <button type="submit" class="btn btn-success">Guardar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="toastContainer" class="fixed bottom-4 right-4 z-50 space-y-2"></div>
+
+    <script src="../js/api.js"></script>
+    <script src="../js/utils.js"></script>
+    <script src="../js/payslips.js"></script>
+</body>
+</html>

@@ -1,0 +1,319 @@
+proceso exacto paso a paso para crear esta base en Supabase.
+________________________________
+Importante
+
+No crees schema nuevo todavía.
+Usa el schema por defecto:
+
+public
+
+Todas las tablas deben quedar en:
+
+public.owners
+public.properties
+public.charges
+
+________________________________________
+
+
+
+
+
+PASO 1 — Crear proyecto en Supabase
+Ir a https://supabase.com
+Click New project
+Elegir organización
+Nombre: finanzas-condominio
+Password DB: (guardar)
+Región: South America
+Crear proyecto
+
+Esperar ~1 minuto.
+
+PASO 2 — Ir al SQL Editor
+
+En el panel izquierdo:
+
+SQL Editor → New Query
+
+Aquí vas a pegar TODO el esquema.
+
+PASO 3 — Activar extensión necesaria
+
+Primero ejecuta esto:
+
+create extension if not exists "pgcrypto";
+
+Esto permite usar:
+
+gen_random_uuid()
+PASO 4 — Pegar TODA la base de datos
+
+Copia y ejecuta TODO esto en una sola query:
+
+-- EXTENSION
+create extension if not exists "pgcrypto";
+
+-- PROFILES
+create table profiles (
+  id uuid primary key references auth.users(id),
+  full_name text,
+  role text check (role in ('admin','comite','contador')),
+  created_at timestamp default now(),
+  active boolean default true
+);
+
+-- OWNERS
+create table owners (
+  rut text primary key,
+  full_name text not null,
+  email text,
+  phone text,
+  address text,
+  active boolean default true,
+  created_at timestamp default now()
+);
+
+-- PROPERTIES
+create table properties (
+  id uuid primary key default gen_random_uuid(),
+  unit_number text not null,
+  tower text,
+  floor int,
+  owner_rut text references owners(rut),
+  coefficient numeric(10,4),
+  active boolean default true,
+  created_at timestamp default now()
+);
+
+-- TENANTS
+create table tenants (
+  rut text primary key,
+  full_name text,
+  phone text,
+  email text,
+  active boolean default true,
+  created_at timestamp default now()
+);
+
+-- TENANT HISTORY
+create table tenant_history (
+  id uuid primary key default gen_random_uuid(),
+  property_id uuid references properties(id),
+  tenant_rut text references tenants(rut),
+  start_date date,
+  end_date date,
+  active boolean default true,
+  created_at timestamp default now()
+);
+
+-- CHARGES
+create table charges (
+  id uuid primary key default gen_random_uuid(),
+  property_id uuid references properties(id),
+  period date,
+  concept text,
+  amount numeric(12,2),
+  interest numeric(12,2) default 0,
+  total numeric(12,2),
+  status text check (status in ('pending','partial','paid')),
+  due_date date,
+  created_at timestamp default now()
+);
+
+-- PAYMENTS
+create table payments (
+  id uuid primary key default gen_random_uuid(),
+  property_id uuid references properties(id),
+  payment_date date,
+  amount numeric(12,2),
+  method text,
+  reference text,
+  receipt_url text,
+  created_by uuid references profiles(id),
+  created_at timestamp default now()
+);
+
+-- PAYMENT DETAILS
+create table payment_details (
+  id uuid primary key default gen_random_uuid(),
+  payment_id uuid references payments(id),
+  charge_id uuid references charges(id),
+  amount numeric(12,2)
+);
+
+-- PROVIDERS
+create table providers (
+  rut text primary key,
+  name text,
+  email text,
+  phone text,
+  active boolean default true,
+  created_at timestamp default now()
+);
+
+-- EXPENSE CATEGORIES
+create table expense_categories (
+  id uuid primary key default gen_random_uuid(),
+  name text
+);
+
+-- EXPENSES
+create table expenses (
+  id uuid primary key default gen_random_uuid(),
+  provider_rut text references providers(rut),
+  category_id uuid references expense_categories(id),
+  amount numeric(12,2),
+  description text,
+  expense_date date,
+  status text check (status in ('pending','approved','paid')),
+  receipt_url text,
+  created_by uuid references profiles(id),
+  created_at timestamp default now()
+);
+
+-- EMPLOYEES
+create table employees (
+  rut text primary key,
+  full_name text,
+  position text,
+  salary numeric(12,2),
+  active boolean default true,
+  created_at timestamp default now()
+);
+
+-- EMPLOYEE CONTRACTS
+create table employee_contracts (
+  id uuid primary key default gen_random_uuid(),
+  employee_rut text references employees(rut),
+  start_date date,
+  end_date date,
+  salary numeric(12,2),
+  contract_url text,
+  active boolean default true,
+  created_at timestamp default now()
+);
+
+-- PAYSLIPS
+create table payslips (
+  id uuid primary key default gen_random_uuid(),
+  employee_rut text references employees(rut),
+  period date,
+  base_salary numeric(12,2),
+  bonuses numeric(12,2),
+  deductions numeric(12,2),
+  total numeric(12,2),
+  pdf_url text,
+  created_at timestamp default now()
+);
+
+-- AUDIT LOGS
+create table audit_logs (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid references profiles(id),
+  action text,
+  table_name text,
+  record_id text,
+  old_data jsonb,
+  new_data jsonb,
+  created_at timestamp default now()
+);
+
+-- MONTHLY CLOSURES
+create table monthly_closures (
+  id uuid primary key default gen_random_uuid(),
+  period date,
+  total_income numeric(14,2),
+  total_expenses numeric(14,2),
+  total_debt numeric(14,2),
+  snapshot jsonb,
+  created_at timestamp default now()
+);
+
+-- FILES
+create table files (
+  id uuid primary key default gen_random_uuid(),
+  bucket text,
+  path text,
+  entity text,
+  entity_id text,
+  created_at timestamp default now()
+);
+
+Luego presiona:
+
+RUN
+
+PASO 5 — Activar RLS (DONDE)
+
+Ejecuta esto después:
+
+alter table profiles enable row level security;
+alter table owners enable row level security;
+alter table properties enable row level security;
+alter table tenants enable row level security;
+alter table tenant_history enable row level security;
+alter table charges enable row level security;
+alter table payments enable row level security;
+alter table payment_details enable row level security;
+alter table providers enable row level security;
+alter table expense_categories enable row level security;
+alter table expenses enable row level security;
+alter table employees enable row level security;
+alter table employee_contracts enable row level security;
+alter table payslips enable row level security;
+alter table audit_logs enable row level security;
+alter table monthly_closures enable row level security;
+alter table files enable row level security;
+PASO 6 — Crear buckets storage
+
+Ir a:
+
+Storage → Create bucket
+
+Crear:
+
+receipts
+contracts
+payslips
+reports
+
+Desactivar "public" si quieres seguridad.
+
+PASO 7 — Verificar tablas creadas
+
+Table Editor → Debes ver:
+
+profiles
+owners
+properties
+tenants
+tenant_history
+charges
+payments
+payment_details
+providers
+expenses
+employees
+payslips
+audit_logs
+monthly_closures
+PASO 8 — Obtener keys
+
+Settings → API
+
+Copiar:
+
+SUPABASE_URL
+SUPABASE_ANON_KEY
+SUPABASE_SERVICE_ROLE_KEY
+
+¿Quieres que ahora te entregue?
+
+middleware auth supabase
+conexión backend node
+endpoints CRUD
+generador automático gastos comunes
+login funcionando
+
+Dime y seguimos.

@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cobros - Finanzas Condominio</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+    <link rel="stylesheet" href="../css/styles.css">
+</head>
+<body class="bg-gray-50">
+    <!-- Header -->
+    <header class="bg-white shadow-sm border-b">
+        <div class="max-w-7xl mx-auto px-4 py-4 flex justify-between items-center">
+            <h1 class="text-2xl font-bold text-gray-800">Cobros Mensuales</h1>
+            <div class="flex items-center gap-4">
+                <a href="../index.html" class="bg-blue-700 hover:bg-blue-800 px-4 py-2 rounded-lg transition text-white">
+                    <i class="bi bi-arrow-left"></i> Volver
+                </a>
+                <button id="logoutBtn" class="bg-blue-700 hover:bg-blue-800 px-4 py-2 rounded-lg transition text-white">
+                    <i class="bi bi-box-arrow-right"></i> Salir
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="max-w-7xl mx-auto px-4 py-6">
+        <!-- KPI Cards -->
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+            <div class="bg-white rounded-lg shadow p-4 border-l-4 border-blue-500">
+                <div class="text-sm text-gray-600">Total Cobros</div>
+                <div class="text-2xl font-bold" id="totalCharges">$0</div>
+            </div>
+            <div class="bg-white rounded-lg shadow p-4 border-l-4 border-green-500">
+                <div class="text-sm text-gray-600">Pagados</div>
+                <div class="text-2xl font-bold" id="paidCharges">$0</div>
+            </div>
+            <div class="bg-white rounded-lg shadow p-4 border-l-4 border-yellow-500">
+                <div class="text-sm text-gray-600">Pendientes</div>
+                <div class="text-2xl font-bold" id="pendingCharges">$0</div>
+            </div>
+            <div class="bg-white rounded-lg shadow p-4 border-l-4 border-red-500">
+                <div class="text-sm text-gray-600">Vencidos</div>
+                <div class="text-2xl font-bold" id="overdueCharges">$0</div>
+            </div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="flex gap-2 mb-6">
+            <button onclick="openGenerateModal()" class="btn btn-primary">
+                <i class="bi bi-lightning"></i> Generar Mes
+            </button>
+            <button onclick="openChargeModal()" class="btn btn-success">
+                <i class="bi bi-plus-lg"></i> Nuevo Cobro
+            </button>
+        </div>
+
+        <!-- Filters -->
+        <div class="bg-white rounded-lg shadow mb-6 p-4">
+            <div class="flex flex-wrap gap-3 items-end">
+                <div class="w-48">
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Período</label>
+                    <input type="month" id="filterPeriod" class="form-input">
+                </div>
+                <div class="w-48">
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Estado</label>
+                    <select id="filterStatus" class="form-input">
+                        <option value="">Todos</option>
+                        <option value="pending">Pendiente</option>
+                        <option value="partial">Parcial</option>
+                        <option value="paid">Pagado</option>
+                        <option value="overdue">Vencido</option>
+                    </select>
+                </div>
+                <div class="w-48">
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Propiedad (N° Casa)</label>
+                    <input type="text" id="filterProperty" class="form-input" placeholder="Ej: 101">
+                </div>
+                <button onclick="applyFilters()" class="btn btn-primary">
+                    <i class="bi bi-search"></i> Filtrar
+                </button>
+                <button onclick="clearFilters()" class="btn btn-secondary">
+                    <i class="bi bi-x-circle"></i> Limpiar
+                </button>
+            </div>
+        </div>
+
+        <!-- Table -->
+        <div class="bg-white rounded-lg shadow overflow-hidden">
+            <table class="min-w-full divide-y divide-gray-200">
+                <thead class="bg-gray-50">
+                    <tr>
+                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Propiedad</th>
+                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Propietario</th>
+                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Período</th>
+                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Concepto</th>
+                        <th class="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase">Monto</th>
+                        <th class="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase">Interés</th>
+                        <th class="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase">Total</th>
+                        <th class="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase">Estado</th>
+                        <th class="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase">Vencimiento</th>
+                        <th class="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase">Acciones</th>
+                    </tr>
+                </thead>
+                <tbody id="chargesTableBody" class="divide-y divide-gray-200">
+                    <!-- Dynamic content -->
+                </tbody>
+            </table>
+            <div class="bg-gray-50 px-4 py-3 border-t flex justify-between items-center">
+                <span id="paginationInfo" class="text-sm text-gray-600">Sin registros</span>
+                <div id="paginationControls" class="flex gap-2"></div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Generate Modal -->
+    <div id="generateModal" class="modal hidden fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center">
+        <div class="bg-white rounded-lg shadow-xl max-w-md w-full mx-4">
+            <div class="px-6 py-4 border-b flex justify-between items-center">
+                <h3 class="text-lg font-semibold">Generar Cobros Mensuales Masivos</h3>
+                <button onclick="closeModal('generateModal')" class="text-gray-400 hover:text-gray-600">
+                    <i class="bi bi-x-lg"></i>
+                </button>
+            </div>
+            <div class="p-6">
+                <div class="bg-blue-50 border border-blue-200 rounded p-3 mb-4 text-sm text-blue-800">
+                    <i class="bi bi-info-circle"></i>
+                    Esta función crea automáticamente cobros de <strong>gasto común</strong> para <strong>TODAS las propiedades activas</strong> con el mismo monto base.
+                </div>
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Período (Mes a cobrar)</label>
+                        <input type="month" id="genPeriod" class="form-input w-full" required>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Monto Base por Propiedad ($)</label>
+                        <input type="number" id="genAmount" class="form-input w-full" placeholder="Ej: 50000" required>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Fecha Límite de Pago</label>
+                        <input type="date" id="genDueDate" class="form-input w-full" required>
+                    </div>
+                </div>
+            </div>
+            <div class="px-6 py-4 border-t bg-gray-50 flex justify-end gap-2">
+                <button onclick="closeModal('generateModal')" class="btn btn-secondary">Cancelar</button>
+                <button onclick="generateCharges()" class="btn btn-primary">Generar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Charge Modal -->
+    <div id="chargeModal" class="modal hidden fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center">
+        <div class="bg-white rounded-lg shadow-xl max-w-md w-full mx-4">
+            <div class="px-6 py-4 border-b flex justify-between items-center">
+                <h3 id="chargeModalTitle" class="text-lg font-semibold">Nuevo Cobro</h3>
+                <button onclick="closeModal('chargeModal')" class="text-gray-400 hover:text-gray-600">
+                    <i class="bi bi-x-lg"></i>
+                </button>
+            </div>
+            <form id="chargeForm" onsubmit="handleChargeSubmit(event)">
+                <input type="hidden" id="chargeId">
+                <div class="p-6 space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Propiedad</label>
+                        <select id="chargePropertyId" class="form-input w-full" required>
+                            <option value="">Seleccionar...</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Período</label>
+                        <input type="month" id="chargePeriod" class="form-input w-full" required>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Concepto</label>
+                        <input type="text" id="chargeConcept" class="form-input w-full" placeholder="Gasto común">
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Monto</label>
+                            <input type="number" id="chargeAmount" class="form-input w-full" required>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Interés</label>
+                            <input type="number" id="chargeInterest" class="form-input w-full" value="0">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Fecha Vencimiento</label>
+                        <input type="date" id="chargeDueDate" class="form-input w-full" required>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Estado</label>
+                        <select id="chargeStatus" class="form-input w-full" required>
+                            <option value="pending">Pendiente</option>
+                            <option value="partial">Parcial</option>
+                            <option value="paid">Pagado</option>
+                            <option value="overdue">Vencido</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="px-6 py-4 border-t bg-gray-50 flex justify-end gap-2">
+                    <button type="button" onclick="closeModal('chargeModal')" class="btn btn-secondary">Cancelar</button>
+                    <button type="submit" class="btn btn-success">Guardar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Toast Container -->
+    <div id="toastContainer" class="fixed bottom-4 right-4 z-50 space-y-2"></div>
+
+    <script src="../js/api.js"></script>
+    <script src="../js/utils.js"></script>
+    <script src="../js/charges.js"></script>
+</body>
+</html>

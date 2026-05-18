@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Morosidad - Sistema de Condominio</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+    <link rel="stylesheet" href="../css/styles.css">
+</head>
+<body class="bg-gray-100">
+    <!-- Header Navigation -->
+    <header class="bg-white shadow-sm border-b">
+        <div class="max-w-7xl mx-auto px-4 py-4 flex justify-between items-center">
+            <h1 class="text-2xl font-bold text-gray-800">Gestión de Morosidad</h1>
+            <div class="flex items-center gap-4">
+                <a href="../index.html" class="bg-blue-700 hover:bg-blue-800 px-4 py-2 rounded-lg transition text-white">
+                    <i class="bi bi-arrow-left"></i> Volver
+                </a>
+                <button id="logoutBtn" class="bg-blue-700 hover:bg-blue-800 px-4 py-2 rounded-lg transition text-white">
+                    <i class="bi bi-box-arrow-right"></i> Salir
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="max-w-7xl mx-auto p-6">
+        <!-- Resumen Cards -->
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+            <div class="bg-white rounded-lg shadow p-4 border-l-4 border-red-500">
+                <div class="flex items-center">
+                    <div class="flex-1">
+                        <p class="text-gray-500 text-sm">Total Deudores</p>
+                        <p class="text-2xl font-bold text-gray-800" id="totalDebtors">0</p>
+                    </div>
+                    <div class="text-red-500 text-3xl">
+                        <i class="bi bi-people-fill"></i>
+                    </div>
+                </div>
+            </div>
+            <div class="bg-white rounded-lg shadow p-4 border-l-4 border-orange-500">
+                <div class="flex items-center">
+                    <div class="flex-1">
+                        <p class="text-gray-500 text-sm">Deuda Total</p>
+                        <p class="text-2xl font-bold text-gray-800" id="totalDebt">$0</p>
+                    </div>
+                    <div class="text-orange-500 text-3xl">
+                        <i class="bi bi-currency-dollar"></i>
+                    </div>
+                </div>
+            </div>
+            <div class="bg-white rounded-lg shadow p-4 border-l-4 border-red-600">
+                <div class="flex items-center">
+                    <div class="flex-1">
+                        <p class="text-gray-500 text-sm">Crítico (>90 días)</p>
+                        <p class="text-2xl font-bold text-red-600" id="criticalCount">0</p>
+                    </div>
+                    <div class="text-red-600 text-3xl">
+                        <i class="bi bi-exclamation-triangle-fill"></i>
+                    </div>
+                </div>
+            </div>
+            <div class="bg-white rounded-lg shadow p-4 border-l-4 border-yellow-500">
+                <div class="flex items-center">
+                    <div class="flex-1">
+                        <p class="text-gray-500 text-sm">Advertencia (30-90 días)</p>
+                        <p class="text-2xl font-bold text-yellow-600" id="warningCount">0</p>
+                    </div>
+                    <div class="text-yellow-500 text-3xl">
+                        <i class="bi bi-exclamation-circle-fill"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Filters and Actions -->
+        <div class="bg-white rounded-lg shadow p-4 mb-6">
+            <div class="flex flex-wrap gap-3 items-end">
+                <div class="flex-1 min-w-[200px]">
+                    <label class="form-label">Buscar (Casa, Nombre o RUT):</label>
+                    <input type="text" id="filterText" class="form-input" placeholder="Ej: 101, Juan o 12345678-9">
+                </div>
+                <div class="min-w-[150px]">
+                    <label class="form-label">Meses mínimos:</label>
+                    <select id="filterMonths" class="form-input">
+                        <option value="1">1 mes o más</option>
+                        <option value="2">2 meses o más</option>
+                        <option value="3">3 meses o más</option>
+                        <option value="6">6 meses o más</option>
+                        <option value="12">12 meses o más</option>
+                    </select>
+                </div>
+                <div class="min-w-[150px]">
+                    <label class="form-label">Ordenar por:</label>
+                    <select id="sortBy" class="form-input">
+                        <option value="days">Días de atraso</option>
+                        <option value="debt">Monto de deuda</option>
+                        <option value="months">Meses adeudados</option>
+                    </select>
+                </div>
+                <div class="flex gap-2">
+                    <button onclick="applyFilters()" class="btn btn-primary">
+                        <i class="bi bi-funnel"></i> Filtrar
+                    </button>
+                    <button onclick="clearFilters()" class="btn btn-secondary">
+                        <i class="bi bi-x-circle"></i> Limpiar
+                    </button>
+                    <button onclick="exportData()" class="btn btn-success">
+                        <i class="bi bi-file-excel"></i> Exportar
+                    </button>
+                    <button onclick="printData()" class="btn btn-info">
+                        <i class="bi bi-printer"></i> Imprimir
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Table -->
+        <div class="bg-white rounded-lg shadow overflow-hidden">
+            <div class="overflow-x-auto">
+                <table class="w-full" id="arrearsTable">
+                    <thead class="bg-gray-50">
+                        <tr>
+                            <th class="px-4 py-3 text-left text-sm font-semibold text-gray-600">N° Casa</th>
+                            <th class="px-4 py-3 text-left text-sm font-semibold text-gray-600">Propietario</th>
+                            <th class="px-4 py-3 text-left text-sm font-semibold text-gray-600">RUT</th>
+                            <th class="px-4 py-3 text-center text-sm font-semibold text-gray-600">Meses</th>
+                            <th class="px-4 py-3 text-right text-sm font-semibold text-gray-600">Deuda Total</th>
+                            <th class="px-4 py-3 text-center text-sm font-semibold text-gray-600">Días Atraso</th>
+                            <th class="px-4 py-3 text-center text-sm font-semibold text-gray-600">Estado</th>
+                            <th class="px-4 py-3 text-center text-sm font-semibold text-gray-600">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody id="arrearsTableBody">
+                        <!-- Dynamic content -->
+                    </tbody>
+                </table>
+            </div>
+            
+            <!-- Pagination -->
+            <div class="p-4 border-t flex justify-between items-center">
+                <div class="text-sm text-gray-600" id="paginationInfo">
+                    Mostrando 0 de 0 registros
+                </div>
+                <div id="paginationContainer" class="flex gap-1">
+                    <!-- Dynamic pagination -->
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Detail Modal -->
+    <div class="modal-overlay" id="detailModal">
+        <div class="modal-content max-w-2xl">
+            <div class="p-6 border-b border-gray-200 flex justify-between items-center">
+                <h3 class="text-xl font-bold text-gray-800">Detalle de Morosidad</h3>
+                <button onclick="closeModal('detailModal')" class="text-gray-500 hover:text-gray-700">
+                    <i class="bi bi-x-lg text-2xl"></i>
+                </button>
+            </div>
+            <div class="p-6" id="detailContent">
+                <!-- Dynamic content -->
+            </div>
+            <div class="p-6 border-t border-gray-200 flex justify-end gap-3">
+                <button onclick="sendNotification()" class="btn btn-primary">
+                    <i class="bi bi-envelope"></i> Enviar Notificación
+                </button>
+                <button onclick="closeModal('detailModal')" class="btn btn-secondary">
+                    Cerrar
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Container -->
+    <div id="toastContainer" class="fixed bottom-4 right-4 z-50"></div>
+
+    <!-- Scripts -->
+    <script src="../js/api.js"></script>
+    <script src="../js/main.js"></script>
+    <script src="../js/morosidad.js"></script>
+</body>
+</html>
