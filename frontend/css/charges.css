@@ -1,0 +1,33 @@
+.charges-page { font-family: Arial, sans-serif; }
+.charges-page * { box-sizing: border-box; }
+.charges-page [hidden] { display: none !important; }
+.charges-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.charges-toolbar .charges-toolbar { justify-content: flex-start; }
+.charges-panel { background: #fff; border: 1px solid #d1d5db; border-radius: 12px; padding: 20px; min-width: 0; }
+.charges-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 16px; }
+.charges-grid > div { min-width: 0; }
+.charges-summary { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 16px; }
+.charges-summary strong { display: block; margin-top: 8px; font-size: 1.4rem; overflow-wrap: anywhere; }
+.charges-page label { display: block; font-weight: 600; margin: 8px 0; }
+.charges-help { color: #4b5563; line-height: 1.5; margin: 16px 0; }
+.charges-status { margin: 16px 0; padding: 12px; border-radius: 8px; background: #eff6ff; color: #1e3a8a; }
+.charges-status[data-state="error"], .charges-error:not(:empty) { background: #fef2f2; color: #991b1b; padding: 12px; border-radius: 8px; margin: 12px 0; }
+.charges-status[data-state="warning"] { background: #fffbeb; color: #92400e; }
+.charges-table-scroll { overflow-x: auto; max-width: 100%; }
+.charges-table-scroll table { min-width: 1300px; }
+.charges-table-scroll td, .charges-table-scroll th { white-space: nowrap; }
+.charges-table-scroll td:nth-child(4) { white-space: normal; min-width: 130px; overflow-wrap: anywhere; }
+.charges-table-scroll td:last-child { min-width: 190px; }
+.charges-table-scroll td:last-child .charges-toolbar { flex-wrap: nowrap; gap: 8px; }
+.charges-table-scroll td:last-child button { border: 1px solid #d1d5db; border-radius: 6px; padding: 6px; }
+#chargeFilters > .charges-toolbar { justify-content: flex-start; }
+.charges-modal { position: fixed; inset: 0; z-index: 1000; background: #0008; display: flex; align-items: center; justify-content: center; padding: 16px; }
+.charges-dialog { background: white; padding: 24px; border-radius: 12px; width: 100%; max-width: 760px; max-height: calc(100dvh - 32px); overflow-y: auto; }
+.charges-dialog .charges-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+.charges-dialog > .charges-toolbar { flex-wrap: nowrap; align-items: flex-start; }
+.charges-unit-choices { max-height: 220px; overflow-y: auto; padding: 8px; border: 1px solid #d1d5db; border-radius: 8px; }
+.charges-unit-choices label { display: flex; gap: 12px; align-items: baseline; overflow-wrap: anywhere; }
+.charges-page :focus-visible { outline: 3px solid #2563eb; outline-offset: 3px; }
+.charges-page button:disabled { opacity: .5; cursor: not-allowed; }
+@media(max-width:800px) { .charges-grid, .charges-summary { grid-template-columns: repeat(2,minmax(0,1fr)); } }
+@media(max-width:520px) { .charges-grid, .charges-summary, .charges-dialog .charges-grid { grid-template-columns: 1fr; } .charges-dialog, .charges-panel { padding: 16px; } }

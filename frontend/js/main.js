@@ -1,4 +1,4 @@
-// Main JavaScript - Condominio Manager
+// Main JavaScript - Administrador Condominio
 
 // Utility functions
 function formatCurrency(amount) {
@@ -10,7 +10,7 @@ function formatCurrency(amount) {
 
 function formatDate(dateString) {
     if (!dateString) return '-';
-    return new Date(dateString).toLocaleDateString('es-CL');
+    return formatLocalDate(dateString);
 }
 
 function formatRut(rut) {
@@ -32,7 +32,10 @@ function showToast(message, type = 'success') {
 }
 
 function showLoading(element) {
-    element.innerHTML = '<div class="spinner"></div>';
+    if (!element) return;
+    element.innerHTML = element.tagName === 'TBODY'
+        ? '<tr><td colspan="10"><div class="spinner"></div></td></tr>'
+        : '<div class="spinner"></div>';
 }
 
 // Modal functions
@@ -63,7 +66,8 @@ function createPagination(totalItems, itemsPerPage, currentPage, onPageChange) {
     // Previous button
     const prevBtn = document.createElement('button');
     prevBtn.className = 'pagination-btn';
-    prevBtn.innerHTML = '<i class="bi bi-chevron-left"></i>';
+    prevBtn.innerHTML = '<i class="bi bi-chevron-left" aria-hidden="true"></i>';
+    prevBtn.setAttribute('aria-label', 'Página anterior');
     prevBtn.disabled = currentPage === 1;
     prevBtn.onclick = () => onPageChange(currentPage - 1);
     container.appendChild(prevBtn);
@@ -86,7 +90,8 @@ function createPagination(totalItems, itemsPerPage, currentPage, onPageChange) {
     // Next button
     const nextBtn = document.createElement('button');
     nextBtn.className = 'pagination-btn';
-    nextBtn.innerHTML = '<i class="bi bi-chevron-right"></i>';
+    nextBtn.innerHTML = '<i class="bi bi-chevron-right" aria-hidden="true"></i>';
+    nextBtn.setAttribute('aria-label', 'Página siguiente');
     nextBtn.disabled = currentPage === totalPages;
     nextBtn.onclick = () => onPageChange(currentPage + 1);
     container.appendChild(nextBtn);
@@ -100,12 +105,12 @@ function exportToExcel(data, filename) {
     
     // Headers
     if (data.length > 0) {
-        csv += Object.keys(data[0]).join(';') + '\n';
+        csv += Object.keys(data[0]).map(csvCell).join(';') + '\n';
     }
     
     // Data
     data.forEach(row => {
-        csv += Object.values(row).join(';') + '\n';
+        csv += Object.values(row).map(csvCell).join(';') + '\n';
     });
     
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
@@ -113,6 +118,7 @@ function exportToExcel(data, filename) {
     link.href = URL.createObjectURL(blob);
     link.download = filename + '.csv';
     link.click();
+    URL.revokeObjectURL(link.href);
 }
 
 // Print functionality
@@ -141,26 +147,8 @@ function printTable(tableId, title) {
     printWindow.print();
 }
 
-// Load dashboard summary on index page
-async function loadDashboardSummary() {
-    try {
-        // For now, use mock data until backend endpoints are ready
-        document.getElementById('totalProperties').textContent = '24';
-        document.getElementById('monthIncome').textContent = formatCurrency(1840000);
-        document.getElementById('totalDebt').textContent = formatCurrency(920000);
-        document.getElementById('monthExpenses').textContent = formatCurrency(1240000);
-    } catch (error) {
-        console.error('Error loading dashboard:', error);
-    }
-}
-
 // Initialize
 document.addEventListener('DOMContentLoaded', () => {
-    // Load summary if on index page
-    if (document.getElementById('totalProperties')) {
-        loadDashboardSummary();
-    }
-    
     // Close modals on overlay click
     document.querySelectorAll('.modal-overlay').forEach(modal => {
         modal.addEventListener('click', (e) => {

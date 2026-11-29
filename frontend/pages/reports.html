@@ -3,93 +3,41 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Reportes - Finanzas Condominio</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+    <title>Reportes - Administrador Condominio</title>
+    <link rel="stylesheet" href="/css/tailwind.css">
+    <link rel="stylesheet" href="/css/vendor/bootstrap-icons.css">
     <link rel="stylesheet" href="../css/styles.css">
+    <link rel="stylesheet" href="/css/reports.css">
+    <link rel="stylesheet" href="/css/footer.css">
+    <script src="/js/footer.js" defer></script>
 </head>
-<body class="bg-gray-50">
-    <header class="bg-white shadow-sm border-b">
-        <div class="max-w-7xl mx-auto px-4 py-4 flex justify-between items-center">
-            <div class="flex items-center gap-3">
-                <i class="bi bi-graph-up text-2xl text-blue-600"></i>
-                <h1 class="text-2xl font-bold text-gray-800">Reportes</h1>
-            </div>
-            <div class="flex items-center gap-4">
-                <a href="../index.html" class="bg-blue-700 hover:bg-blue-800 px-4 py-2 rounded-lg transition text-white">
-                    <i class="bi bi-arrow-left"></i> Volver
-                </a>
-                <button id="logoutBtn" class="bg-blue-700 hover:bg-blue-800 px-4 py-2 rounded-lg transition text-white">
-                    <i class="bi bi-box-arrow-right"></i> Salir
-                </button>
-            </div>
-        </div>
-    </header>
-
+<body class="bg-gray-50 reports-page">
+    <header class="bg-white shadow-sm border-b"><div class="max-w-7xl mx-auto px-4 py-4 flex justify-between items-center gap-4"><h1 class="text-2xl font-bold">Reportes</h1><div class="flex gap-2"><a href="../index.html" data-module-back class="btn btn-secondary">Volver</a><button id="logoutBtn" type="button" class="btn btn-secondary">Salir</button></div></div></header>
     <main class="max-w-7xl mx-auto px-4 py-6">
-        <div class="bg-white rounded-lg shadow mb-6 p-4">
-            <div class="flex flex-wrap gap-3 items-end">
-                <div class="w-48">
-                    <label class="block text-sm font-medium text-gray-700 mb-1">Tipo de Reporte</label>
-                    <select id="reportType" class="form-input" onchange="generateReport()">
-                        <option value="income">Ingresos</option>
-                        <option value="expenses">Egresos</option>
-                        <option value="debt">Morosidad</option>
-                        <option value="charges">Cobros</option>
-                        <option value="payments">Pagos</option>
-                        <option value="balance">Balance General</option>
-                    </select>
-                </div>
-                <div class="w-48">
-                    <label class="block text-sm font-medium text-gray-700 mb-1">Desde</label>
-                    <input type="date" id="dateFrom" class="form-input" onchange="generateReport()">
-                </div>
-                <div class="w-48">
-                    <label class="block text-sm font-medium text-gray-700 mb-1">Hasta</label>
-                    <input type="date" id="dateTo" class="form-input" onchange="generateReport()">
-                </div>
-                <button onclick="generateReport()" class="btn btn-success">
-                    <i class="bi bi-search"></i> Generar
-                </button>
-            </div>
+        <p class="reports-help">Consulte los módulos disponibles para su rol en esta comunidad. Seleccione tipo, fechas, estado o búsqueda en cualquier orden y luego pulse Generar. Cambiar los filtros no genera reportes automáticamente ni modifica registros.</p>
+        <div class="bg-white rounded-lg shadow p-4 mb-6">
+            <form id="reportFilters" class="reports-filters" onsubmit="generateReport(event)">
+                <div class="reports-type-field"><label for="reportType">Tipo de reporte</label><select id="reportType" class="form-input" aria-describedby="reportCriteriaHelp" required><option value="">Seleccione una opción</option></select></div>
+                <div><label for="dateFrom">Desde</label><input type="date" id="dateFrom" class="form-input" aria-describedby="reportDateHelp"></div>
+                <div><label for="dateTo">Hasta</label><input type="date" id="dateTo" class="form-input" aria-describedby="reportDateHelp"></div>
+                <div><label for="reportStatusFilter">Estado</label><select id="reportStatusFilter" class="form-input" aria-describedby="reportStateHelp" disabled><option value="">Seleccione una opción</option></select></div>
+                <div class="reports-search-field"><label for="reportSearch">Buscar en el reporte</label><input type="search" id="reportSearch" class="form-input" maxlength="300" placeholder="Nombre, RUT, unidad o referencia"></div>
+                <div id="reportOccupancyField" hidden><label for="reportOccupancy">Ocupación de unidad</label><select id="reportOccupancy" class="form-input" disabled><option value="">Seleccione una opción</option></select></div>
+                <div id="reportCommercialField" hidden><label for="reportCommercial">Situación comercial</label><select id="reportCommercial" class="form-input" disabled><option value="">Seleccione una opción</option></select></div>
+                <button id="generateReportBtn" type="submit" class="btn btn-primary">Generar</button>
+            </form>
+            <p id="reportCriteriaHelp" class="reports-help">Cargando el catálogo de reportes permitidos...</p>
+            <p id="reportDateHelp" class="reports-help">Las fechas son opcionales para catálogos; los reportes financieros requieren un rango.</p>
+            <p id="reportStateHelp" class="reports-help">Sin seleccionar un estado, ocupación o situación comercial se incluyen todas las opciones disponibles para ese reporte.</p>
+            <button id="retryReportCatalogBtn" type="button" onclick="loadReportCatalog()" class="btn btn-secondary" hidden>Reintentar catálogo</button>
         </div>
-
+        <p id="reportStatus" data-state="idle" role="status" aria-live="polite" class="reports-status">Seleccione un tipo de reporte.</p>
         <div class="bg-white rounded-lg shadow overflow-hidden">
-            <div class="px-6 py-4 border-b bg-gray-50 flex justify-between items-center">
-                <h3 id="reportTitle" class="font-semibold text-lg">Reporte de Ingresos</h3>
-                <span id="reportPeriod" class="text-sm text-gray-600">-</span>
-            </div>
-            <table class="min-w-full divide-y divide-gray-200" id="reportTable">
-                <thead class="bg-gray-50">
-                    <tr id="reportHeaders">
-                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Fecha</th>
-                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Concepto</th>
-                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Propiedad</th>
-                        <th class="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase">Monto</th>
-                    </tr>
-                </thead>
-                <tbody id="reportBody" class="divide-y divide-gray-200">
-                    <tr>
-                        <td colspan="4" class="text-center py-8 text-gray-500">
-                            <i class="bi bi-bar-chart text-4xl mb-2"></i>
-                            <p>Seleccione el tipo de reporte y rango de fechas</p>
-                        </td>
-                    </tr>
-                </tbody>
-                <tfoot class="bg-gray-50">
-                    <tr>
-                        <td colspan="3" class="px-4 py-3 text-right font-semibold">Total:</td>
-                        <td id="reportTotal" class="px-4 py-3 text-right font-bold text-lg">$0</td>
-                    </tr>
-                </tfoot>
-            </table>
+            <div class="reports-toolbar"><div><h2 id="reportTitle" class="font-semibold text-lg">Reporte no disponible</h2><p id="reportPeriod">—</p></div><div class="flex flex-wrap gap-2"><button id="exportReportBtn" type="button" onclick="exportReport()" class="btn btn-secondary" disabled>Exportar CSV</button><button id="printReportBtn" type="button" onclick="printReport()" class="btn btn-secondary" disabled>Imprimir</button></div></div>
+            <p id="reportNote" class="reports-help reports-note"></p><p id="reportAppliedFilters" class="reports-help reports-note"></p><p id="reportAsOf" class="reports-help reports-note"></p>
+            <div class="reports-table-scroll"><table id="reportTable" class="w-full"><thead><tr id="reportHeaders"></tr></thead><tbody id="reportBody"></tbody><tfoot><tr><th id="reportTotalLabel" colspan="1">Total</th><td id="reportTotal" class="text-right font-bold">—</td></tr></tfoot></table></div>
         </div>
     </main>
-
-    <div id="toastContainer" class="fixed bottom-4 right-4 z-50 space-y-2"></div>
-
-    <script src="../js/api.js"></script>
-    <script src="../js/utils.js"></script>
-    <script src="../js/reports.js"></script>
+    <script src="../js/shared.js"></script><script src="../js/auth.js"></script><script src="../js/api.js"></script><script src="../js/utils.js"></script><script src="../js/reports.js"></script>
 </body>
 </html>

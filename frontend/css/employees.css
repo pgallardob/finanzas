@@ -1,0 +1,31 @@
+.employees-page [hidden], .employees-page .hidden { display: none !important; }
+.employees-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+.employees-page header > div { display: flex; flex-wrap: wrap; gap: 12px; }
+.employees-page button:disabled { opacity: .5; cursor: not-allowed; }
+.employees-page .form-input { box-sizing: border-box; min-width: 0; }
+.employees-page :focus-visible { outline: 3px solid #2563eb; outline-offset: 3px; }
+.employees-table-scroll { overflow-x: auto; width: 100%; }
+.employees-table-scroll table { min-width: 850px; }
+.employees-page .modal { position: fixed; inset: 0 0 var(--app-footer-height, 72px); z-index: 1000; padding: 16px; display: flex; align-items: center; justify-content: center; box-sizing: border-box; }
+.employees-page .modal > div { width: 100%; max-height: calc(100vh - var(--app-footer-height, 72px) - 32px); display: flex; flex-direction: column; overflow: hidden; }
+.employees-page #employeeModal > div { max-width: 660px; }
+.employees-page #employeeForm { display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+.employees-page #employeeForm > div:first-child { min-height: 0; overflow-y: auto; }
+.employees-page #employeeForm > div:last-child { flex-shrink: 0; display: flex; flex-wrap: wrap; gap: 12px; }
+.employees-page #employeeModal > div > div:first-child { flex-shrink: 0; }
+.employees-form-error { flex-shrink: 0; max-height: 100px; overflow-y: auto; color: #991b1b; background: #fef2f2; padding: 0 24px; }
+.employees-form-error:not(:empty) { padding: 12px 24px; }
+#employeeDataNotice, #employeeOperationNotice { padding: 12px 16px; color: #1e3a8a; background: #eff6ff; border-radius: 8px; }
+.employees-help { font-size: 14px; line-height: 1.5; color: #475569; margin: 10px 0; }
+.employees-page #contractsModal > div { max-width: 1000px; }
+.employees-page #contractsModal > div > div:first-child, .employees-page #contractsModal > div > div:last-child { flex-shrink: 0; }
+#employeeHistoryScroll { min-height: 0; overflow-y: auto; overflow-wrap: anywhere; }
+#employeeHistoryScroll nav { display: flex; flex-wrap: wrap; gap: 12px; }
+#employeeHistoryScroll nav > button { margin-left: 0; }
+.employees-labor-form { margin-top: 16px; padding: 16px; border: 1px solid #cbd5e1; border-radius: 8px; background: #f8fafc; }
+.employees-labor-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 14px; border: 0; padding: 0; margin: 0; min-width: 0; }
+.employees-labor-grid label { display: block; margin-bottom: 6px; }
+.employees-labor-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 12px; }
+.employees-labor-card { padding: 12px; margin: 8px 0; border: 1px solid #cbd5e1; border-radius: 8px; overflow-wrap: anywhere; }
+#employeeLaborNotice { margin: 0 12px 0 0; overflow-wrap: anywhere; }
+@media(max-width:600px){.employees-labor-grid{grid-template-columns:1fr}.employees-page #employeeInfo > div{flex-wrap:wrap;gap:12px}.employees-labor-actions .btn{flex:1 1 160px;justify-content:center}}

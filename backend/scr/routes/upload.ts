@@ -1,23 +1,17 @@
-import { Router } from "express";
-import multer from "multer";
-import * as uploadService from "../services/uploadService.js";
+import { Router } from 'express';
+import multer from 'multer';
+import { HttpError } from '../http/errors.js';
+import { uploadFile } from '../services/uploadService.js';
+import { requestOperation } from '../http/operation.js';
+import { requireDocumentStorage } from '../config/documentStorage.js';
 
-const router = Router();
-const upload = multer({ storage: multer.memoryStorage() });
-
-router.post("/", upload.single("file"), async (req, res) => {
-  try {
-    if (!req.file) {
-      return res.status(400).json({ success: false, error: "No file uploaded" });
-    }
-    
-    const folder = req.body.folder || "general";
-    const result = await uploadService.uploadFile(req.file, folder);
-    
-    res.json({ success: true, fileUrl: result.fileUrl, fileName: result.fileName });
-  } catch (err: any) {
-    res.status(500).json({ success: false, error: err.message });
-  }
+const router: ReturnType<typeof Router> = Router();
+const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 10 * 1024 * 1024, files: 1, fields: 2, fieldSize: 100 } });
+router.post('/', (_req, _res, next) => { requireDocumentStorage(); next(); }, upload.single('file'), async (req, res) => {
+  if (!req.file) throw new HttpError(400, 'No se recibió un archivo');
+  const result = await uploadFile(req.file, req.body.folder ?? 'general');
+  const replayed = requestOperation()?.replayed === true;
+  if (replayed) res.setHeader('Idempotency-Replayed', 'true');
+  res.status(201).json({ success: true, ...result, ...(replayed ? { idempotencyReplayed: true } : {}) });
 });
-
 export default router;

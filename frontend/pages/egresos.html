@@ -3,22 +3,26 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Egresos - Sistema de Condominio</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+    <title>Egresos - Administrador Condominio</title>
+    <link rel="stylesheet" href="/css/tailwind.css">
+    <link rel="stylesheet" href="/css/vendor/bootstrap-icons.css">
     <link rel="stylesheet" href="../css/styles.css">
+    <link rel="stylesheet" href="/css/expenses.css">
+    <link rel="stylesheet" href="/css/footer.css">
+    <link rel="stylesheet" href="/css/document-preview.css">
+    <script src="/js/footer.js" defer></script>
 </head>
-<body class="bg-gray-100">
+<body class="bg-gray-100 expenses-page">
     <!-- Header Navigation -->
     <header class="bg-white shadow-sm border-b">
-        <div class="max-w-7xl mx-auto px-4 py-4 flex justify-between items-center">
+        <div class="max-w-7xl mx-auto px-4 py-4 expenses-toolbar">
             <h1 class="text-2xl font-bold text-gray-800">Gestión de Egresos</h1>
             <div class="flex items-center gap-4">
-                <a href="../index.html" class="bg-blue-700 hover:bg-blue-800 px-4 py-2 rounded-lg transition text-white">
-                    <i class="bi bi-arrow-left"></i> Volver
+                <a href="../index.html" data-module-back class="bg-blue-700 hover:bg-blue-800 px-4 py-2 rounded-lg transition text-white">
+                    <i class="bi bi-arrow-left" aria-hidden="true"></i> Volver
                 </a>
                 <button id="logoutBtn" class="bg-blue-700 hover:bg-blue-800 px-4 py-2 rounded-lg transition text-white">
-                    <i class="bi bi-box-arrow-right"></i> Salir
+                    <i class="bi bi-box-arrow-right" aria-hidden="true"></i> Salir
                 </button>
             </div>
         </div>
@@ -26,16 +30,23 @@
 
     <!-- Main Content -->
     <main class="max-w-7xl mx-auto p-6">
+        <section class="expenses-toolbar expenses-status-bar" aria-label="Estado de la consulta">
+            <p id="expensesStatus" class="expenses-status" role="status" aria-live="polite" data-state="loading">Consultando egresos...</p>
+            <button id="refreshExpensesBtn" type="button" onclick="loadExpenses()" class="btn btn-primary">Actualizar</button>
+        </section>
+        <p id="expenseOperationNotice" role="status" aria-live="polite" class="expenses-operation" hidden></p>
+        <button id="expenseResolveBtn" type="button" onclick="acknowledgeExpenseReview()" class="btn btn-secondary" hidden>Dar por revisado este intento</button>
+        <p class="expenses-help">Esta pantalla registra gastos y pagos informados de la comunidad seleccionada. No ejecuta transferencias bancarias. El resumen incluye todos los registros vigentes, sin filtros.</p>
         <!-- Resumen Cards -->
         <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
             <div class="bg-white rounded-lg shadow p-4 border-l-4 border-blue-500">
                 <div class="flex items-center">
                     <div class="flex-1">
-                        <p class="text-gray-500 text-sm">Total Egresos</p>
-                        <p class="text-2xl font-bold text-gray-800" id="totalExpenses">$0</p>
+                        <p class="text-gray-500 text-sm">Total registrado</p>
+                        <p class="text-2xl font-bold text-gray-800" id="totalExpenses">—</p>
                     </div>
                     <div class="text-blue-500 text-3xl">
-                        <i class="bi bi-wallet2"></i>
+                        <i class="bi bi-wallet2" aria-hidden="true"></i>
                     </div>
                 </div>
             </div>
@@ -43,10 +54,10 @@
                 <div class="flex items-center">
                     <div class="flex-1">
                         <p class="text-gray-500 text-sm">Pendientes</p>
-                        <p class="text-2xl font-bold text-gray-800" id="pendingAmount">$0</p>
+                        <p class="text-2xl font-bold text-gray-800" id="pendingAmount">—</p>
                     </div>
                     <div class="text-yellow-500 text-3xl">
-                        <i class="bi bi-clock-history"></i>
+                        <i class="bi bi-clock-history" aria-hidden="true"></i>
                     </div>
                 </div>
             </div>
@@ -54,21 +65,21 @@
                 <div class="flex items-center">
                     <div class="flex-1">
                         <p class="text-gray-500 text-sm">Pagados</p>
-                        <p class="text-2xl font-bold text-gray-800" id="paidAmount">$0</p>
+                        <p class="text-2xl font-bold text-gray-800" id="paidAmount">—</p>
                     </div>
                     <div class="text-green-500 text-3xl">
-                        <i class="bi bi-check-circle-fill"></i>
+                        <i class="bi bi-check-circle-fill" aria-hidden="true"></i>
                     </div>
                 </div>
             </div>
             <div class="bg-white rounded-lg shadow p-4 border-l-4 border-orange-500">
                 <div class="flex items-center">
                     <div class="flex-1">
-                        <p class="text-gray-500 text-sm">Por Aprobar</p>
-                        <p class="text-2xl font-bold text-gray-800" id="approvedAmount">$0</p>
+                        <p class="text-gray-500 text-sm">Aprobados pendientes de pago</p>
+                        <p class="text-2xl font-bold text-gray-800" id="approvedAmount">—</p>
                     </div>
                     <div class="text-orange-500 text-3xl">
-                        <i class="bi bi-hourglass-split"></i>
+                        <i class="bi bi-hourglass-split" aria-hidden="true"></i>
                     </div>
                 </div>
             </div>
@@ -78,41 +89,51 @@
         <div class="bg-white rounded-lg shadow p-4 mb-6">
             <div class="flex flex-wrap gap-3 items-end">
                 <div class="flex-1 min-w-[200px]">
-                    <label class="form-label">Buscar:</label>
-                    <input type="text" id="filterText" class="form-input" placeholder="Proveedor, categoría o descripción">
+                    <label for="filterText" class="form-label">Buscar:</label>
+                    <div id="expenseSearch" class="expenses-search">
+                        <div class="expenses-search-input">
+                            <input type="text" id="filterText" class="form-input" role="combobox" aria-autocomplete="list" aria-controls="expenseSearchOptions" aria-expanded="false" aria-describedby="expenseSearchHelp" autocomplete="off" placeholder="Proveedor, categoría o descripción">
+                            <button id="expenseSearchToggle" type="button" class="btn btn-secondary" tabindex="-1" aria-label="Mostrar sugerencias de búsqueda" aria-controls="expenseSearchOptions" aria-expanded="false" disabled><span aria-hidden="true">▾</span></button>
+                        </div>
+                        <div id="expenseSearchPanel" class="expenses-search-panel" hidden>
+                            <div id="expenseSearchOptions" role="listbox" aria-label="Sugerencias de egresos"></div>
+                            <p id="expenseSearchHint" class="expenses-search-hint" role="status" aria-live="polite"></p>
+                        </div>
+                    </div>
+                    <p id="expenseSearchHelp" class="expenses-help">Escriba o despliegue las opciones de los egresos registrados. Puede elegir con las flechas y Enter.</p>
                 </div>
                 <div class="min-w-[150px]">
-                    <label class="form-label">Estado:</label>
+                    <label for="filterStatus" class="form-label">Estado:</label>
                     <select id="filterStatus" class="form-input">
-                        <option value="">Todos</option>
-                        <option value="pending">Pendiente</option>
+                        <option value="">Seleccione una opción</option>
                         <option value="approved">Aprobado</option>
                         <option value="paid">Pagado</option>
+                        <option value="pending">Pendiente</option>
                     </select>
                 </div>
                 <div class="min-w-[150px]">
-                    <label class="form-label">Desde:</label>
+                    <label for="filterDateFrom" class="form-label">Desde:</label>
                     <input type="date" id="filterDateFrom" class="form-input">
                 </div>
                 <div class="min-w-[150px]">
-                    <label class="form-label">Hasta:</label>
+                    <label for="filterDateTo" class="form-label">Hasta:</label>
                     <input type="date" id="filterDateTo" class="form-input">
                 </div>
-                <div class="flex gap-2">
+                <div class="expenses-actions">
                     <button onclick="applyFilters()" class="btn btn-primary">
-                        <i class="bi bi-funnel"></i> Filtrar
+                        <i class="bi bi-funnel" aria-hidden="true"></i> Filtrar
                     </button>
                     <button onclick="clearFilters()" class="btn btn-secondary">
-                        <i class="bi bi-x-circle"></i> Limpiar
+                        <i class="bi bi-x-circle" aria-hidden="true"></i> Limpiar
                     </button>
-                    <button type="button" onclick="openExpenseModal()" class="btn btn-success">
-                        <i class="bi bi-plus-lg"></i> Nuevo Egreso
+                    <button id="newExpenseBtn" type="button" data-permission="finance.write" onclick="openExpenseModal()" class="btn btn-success" disabled>
+                        <i class="bi bi-plus-lg" aria-hidden="true"></i> Nuevo Egreso
                     </button>
-                    <button type="button" onclick="exportData()" class="bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded shadow transition">
-                        <i class="bi bi-file-excel"></i> Exportar
+                    <button data-expense-report="export" type="button" onclick="exportData()" class="btn btn-success" disabled>
+                        <i class="bi bi-file-excel" aria-hidden="true"></i> Exportar CSV
                     </button>
-                    <button type="button" onclick="printData()" class="bg-yellow-500 hover:bg-yellow-600 text-white px-4 py-2 rounded shadow transition">
-                        <i class="bi bi-printer"></i> Imprimir
+                    <button data-expense-report="print" type="button" onclick="printData()" class="btn btn-secondary" disabled>
+                        <i class="bi bi-printer" aria-hidden="true"></i> Imprimir
                     </button>
                 </div>
             </div>
@@ -120,7 +141,7 @@
 
         <!-- Table -->
         <div class="bg-white rounded-lg shadow overflow-hidden">
-            <div class="overflow-x-auto">
+            <div class="expenses-table-scroll overflow-x-auto">
                 <table class="w-full" id="expensesTable">
                     <thead class="bg-gray-50">
                         <tr>
@@ -141,7 +162,7 @@
             </div>
             
             <!-- Pagination -->
-            <div class="p-4 border-t flex justify-between items-center">
+            <div class="p-4 border-t expenses-toolbar">
                 <div class="text-sm text-gray-600" id="paginationInfo">
                     Mostrando 0 de 0 registros
                 </div>
@@ -153,84 +174,100 @@
     </main>
 
     <!-- Expense Modal -->
-    <div class="modal-overlay" id="expenseModal">
-        <div class="modal-content max-w-2xl">
-            <div class="p-6 border-b border-gray-200 flex justify-between items-center">
+    <div class="modal-overlay" id="expenseModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle" aria-hidden="true">
+        <div class="modal-content expenses-dialog">
+            <div class="expenses-dialog-header expenses-toolbar">
                 <h3 class="text-xl font-bold text-gray-800" id="modalTitle">Nuevo Egreso</h3>
-                <button onclick="closeModal('expenseModal')" class="text-gray-500 hover:text-gray-700">
-                    <i class="bi bi-x-lg text-2xl"></i>
+                <button data-expense-close type="button" onclick="closeModal('expenseModal')" class="text-gray-500 hover:text-gray-700" aria-label="Cerrar formulario de egreso">
+                    <i class="bi bi-x-lg text-2xl" aria-hidden="true"></i>
                 </button>
             </div>
-            <form id="expenseForm" class="p-6 space-y-4">
+            <form id="expenseForm" class="expenses-form">
+                <div class="expenses-form-scroll"><fieldset id="expenseFields" class="p-6 space-y-4">
                 <input type="hidden" id="expenseId">
                 
-                <div class="grid grid-cols-2 gap-4">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                        <label class="form-label">Fecha *</label>
+                        <label for="expenseDate" class="form-label">Fecha *</label>
                         <input type="date" id="expenseDate" class="form-input" required>
                     </div>
                     <div>
-                        <label class="form-label">Monto *</label>
-                        <input type="number" id="expenseAmount" class="form-input" min="0" step="0.01" required>
+                        <label for="expenseAmount" class="form-label">Monto en pesos *</label>
+                        <input type="number" id="expenseAmount" class="form-input" min="1" step="1" required>
                     </div>
                 </div>
 
                 <div>
-                    <label class="form-label">Proveedor *</label>
+                    <label for="expenseProvider" class="form-label">Proveedor *</label>
                     <select id="expenseProvider" class="form-input" required>
-                        <option value="">Seleccionar proveedor</option>
+                        <option value="">Seleccione una opción</option>
                     </select>
+                    <p id="expenseProviderHelp" class="expenses-help"></p>
+                    <button type="button" data-permission="finance.write" onclick="openExpenseProviderModal()" class="btn btn-secondary mt-2">Nuevo proveedor</button>
+                    <button id="refreshExpenseCatalogBtn" type="button" onclick="loadExpenses()" class="btn btn-secondary mt-2">Actualizar proveedores</button>
                 </div>
 
                 <div>
-                    <label class="form-label">Categoría *</label>
+                    <label for="expenseCategory" class="form-label">Categoría *</label>
                     <select id="expenseCategory" class="form-input" required>
-                        <option value="">Seleccionar categoría</option>
+                        <option value="">Seleccione una opción</option>
                     </select>
                 </div>
 
                 <div>
-                    <label class="form-label">Descripción</label>
+                    <label for="expenseDescription" class="form-label">Descripción / referencia del gasto</label>
                     <textarea id="expenseDescription" class="form-input" rows="3"></textarea>
                 </div>
 
                 <div>
-                    <label class="form-label">Estado</label>
-                    <select id="expenseStatus" class="form-input">
-                        <option value="pending">Pendiente</option>
-                        <option value="approved">Aprobado</option>
-                        <option value="paid">Pagado</option>
-                    </select>
+                    <p class="expenses-state-info"><strong id="expenseStatusLabel">Estado inicial:</strong> <span id="expenseStatusText">Pendiente</span></p>
+                    <p class="expenses-help">Un egreso nuevo queda pendiente. La aprobación y el registro de pago se realizan con las acciones del listado.</p>
                 </div>
+                <div><label for="expenseReceipt" class="form-label">Comprobante opcional (PDF, PNG o JPEG; hasta 10 MB)</label><input id="expenseReceipt" type="file" class="form-input" accept="application/pdf,image/png,image/jpeg"><div id="expenseSavedReceipt" class="expenses-help"></div></div>
+                </fieldset></div>
+                <p id="expenseFormError" class="expenses-form-error" role="alert"></p>
             </form>
-            <div class="p-6 border-t border-gray-200 flex justify-end gap-3">
-                <button type="button" onclick="closeModal('expenseModal')" class="btn btn-secondary">
+            <div class="expenses-dialog-actions expenses-actions">
+                <button data-expense-close type="button" onclick="closeModal('expenseModal')" class="btn btn-secondary">
                     Cancelar
                 </button>
-                <button type="button" onclick="saveExpense()" class="btn btn-primary">
-                    <i class="bi bi-check-lg"></i> Guardar
-                </button>
+                <button id="expenseSaveBtn" type="submit" form="expenseForm" class="btn btn-primary">Guardar</button>
             </div>
         </div>
     </div>
 
     <!-- Detail Modal -->
-    <div class="modal-overlay" id="detailModal">
-        <div class="modal-content max-w-xl">
-            <div class="p-6 border-b border-gray-200 flex justify-between items-center">
-                <h3 class="text-xl font-bold text-gray-800">Detalle de Egreso</h3>
-                <button onclick="closeModal('detailModal')" class="text-gray-500 hover:text-gray-700">
-                    <i class="bi bi-x-lg text-2xl"></i>
+    <div class="modal-overlay" id="detailModal" role="dialog" aria-modal="true" aria-labelledby="expenseDetailTitle" aria-hidden="true">
+        <div class="modal-content expenses-dialog">
+            <div class="expenses-dialog-header expenses-toolbar">
+                <h3 id="expenseDetailTitle" class="text-xl font-bold text-gray-800">Detalle de Egreso</h3>
+                <button type="button" onclick="closeModal('detailModal')" class="text-gray-500 hover:text-gray-700" aria-label="Cerrar detalle de egreso">
+                    <i class="bi bi-x-lg text-2xl" aria-hidden="true"></i>
                 </button>
             </div>
-            <div class="p-6" id="detailContent">
+            <div class="expenses-form-scroll p-6" id="detailContent">
                 <!-- Dynamic content -->
             </div>
-            <div class="p-6 border-t border-gray-200 flex justify-end">
+            <div class="expenses-dialog-actions expenses-actions">
                 <button onclick="closeModal('detailModal')" class="btn btn-secondary">
                     Cerrar
                 </button>
             </div>
+        </div>
+    </div>
+
+    <div id="expenseProviderModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="expenseProviderTitle" aria-hidden="true">
+        <div class="modal-content expenses-dialog">
+            <div class="expenses-dialog-header expenses-toolbar"><h3 id="expenseProviderTitle" class="text-xl font-bold">Registrar proveedor de esta comunidad</h3><button data-expense-close type="button" onclick="closeModal('expenseProviderModal')" class="btn btn-secondary">Cerrar</button></div>
+            <form id="expenseProviderForm" class="expenses-form"><div class="expenses-form-scroll"><fieldset id="expenseProviderFields" class="p-6 space-y-4">
+                <div><label for="newExpenseProviderRut" class="form-label">RUT *</label><input id="newExpenseProviderRut" class="form-input" required></div>
+                <div><label for="newExpenseProviderName" class="form-label">Nombre / razón social *</label><input id="newExpenseProviderName" class="form-input" required></div>
+                <div><label for="newExpenseProviderEmail" class="form-label">Correo</label><input id="newExpenseProviderEmail" type="email" class="form-input"></div>
+                <div><label for="newExpenseProviderPhone" class="form-label">Teléfono</label><input id="newExpenseProviderPhone" type="tel" class="form-input"></div>
+                <div><label for="newExpenseProviderAddress" class="form-label">Dirección</label><input id="newExpenseProviderAddress" class="form-input"></div>
+                <p class="expenses-help">No se importan propietarios ni proveedores de otras comunidades. Se conserva el borrador del egreso al registrar este proveedor.</p>
+            </fieldset></div><p id="expenseProviderError" class="expenses-form-error" role="alert"></p></form>
+            <div class="expenses-dialog-actions expenses-actions"><button data-expense-close type="button" onclick="closeModal('expenseProviderModal')" class="btn btn-secondary">Cancelar</button><button id="saveExpenseProviderBtn" type="submit" form="expenseProviderForm" class="btn btn-primary">Guardar proveedor</button></div>
         </div>
     </div>
 
@@ -240,13 +277,16 @@
     <!-- Footer -->
     <footer class="bg-gray-800 text-white mt-12 py-6">
         <div class="container mx-auto px-4 text-center">
-            <p class="text-gray-400 text-sm">&copy; 2024 Condominio Manager. Todos los derechos reservados.</p>
+            <p class="text-gray-400 text-sm">&copy; 2024 Administrador Condominio. Todos los derechos reservados.</p>
         </div>
     </footer>
 
     <!-- Scripts -->
+    <script src="../js/shared.js"></script>
+    <script src="../js/auth.js"></script>
     <script src="../js/api.js"></script>
     <script src="../js/main.js"></script>
+    <script src="/js/document-preview.js"></script>
     <script src="../js/egresos.js"></script>
 </body>
 </html>

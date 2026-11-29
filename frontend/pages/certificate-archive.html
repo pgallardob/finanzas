@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Documentos anteriores - Administrador Condominio</title><link rel="stylesheet" href="/css/tailwind.css"><link rel="stylesheet" href="/css/styles.css"><link rel="stylesheet" href="/css/certificates.css"><link rel="stylesheet" href="/css/footer.css"><script src="/js/footer.js" defer></script>
+</head><body class="bg-gray-100 min-h-screen certificates-page">
+    <header class="bg-blue-600 text-white p-5 flex justify-between"><div><h1 class="text-2xl font-bold">Documentos publicados anteriormente</h1><span id="userName"></span></div><nav class="flex gap-4" aria-label="Navegación"><a id="certificatesBackBtn" href="/pages/certificates.html" data-module-back class="btn btn-secondary certificates-header-button">Volver</a><button id="logoutBtn" type="button" class="btn btn-secondary certificates-header-button">Cerrar sesión</button></nav></header>
+    <main id="legacyCertificates" class="max-w-6xl mx-auto p-6 space-y-6" hidden>
+        <p class="certificate-help">Gestión administrativa de PDFs anteriores. Para obtener los formatos completados por el sistema, use <a href="/pages/certificates.html">Emitir certificados y comprobantes</a>.</p>
+        <p id="certificateDataNotice" class="certificate-notice" data-state="loading" role="status" aria-live="polite">Consultando certificados autorizados...</p><p id="certificateOperationNotice" class="certificate-notice" role="status" aria-live="polite"></p><button id="reviewCertificateAttemptBtn" type="button" class="btn btn-secondary" hidden>Dar por revisado este intento</button>
+        <section id="certificatePublishSection" class="bg-white p-6 rounded-xl shadow"><h2 class="text-xl font-bold mb-2">Publicar un documento PDF</h2><p id="certificatePublishHelp" class="certificate-help">Carga administrativa opcional de un documento auténtico; no es el trámite de solicitud de certificados.</p>
+            <form id="certificateForm" method="post" aria-describedby="certificatePublishHelp"><fieldset id="certificateFields" class="certificate-form-grid" data-document-storage disabled><legend class="sr-only">Datos de la publicación</legend>
+                <div><label for="certificateProperty" class="form-label">Unidad</label><select id="certificateProperty" required class="form-input"><option value="">Seleccione una opción</option></select></div>
+                <div><label for="certificateType" class="form-label">Tipo permitido por su cargo</label><select id="certificateType" required class="form-input"><option value="">Seleccione una opción</option></select></div>
+                <div><label for="certificateTitle" class="form-label">Título</label><input id="certificateTitle" required maxlength="200" class="form-input"></div>
+                <div><label for="certificateFile" class="form-label">Documento PDF (hasta 10 MB)</label><input id="certificateFile" type="file" accept="application/pdf" required class="form-input"></div>
+                <div class="certificate-actions"><button id="publishCertificateBtn" type="submit" class="btn btn-primary">Publicar certificado</button><button id="clearCertificateDraftBtn" type="button" class="btn btn-secondary">Limpiar borrador</button></div>
+            </fieldset><p id="certificateError" role="alert" class="text-red-700"></p></form>
+        </section>
+        <section class="bg-white p-6 rounded-xl shadow" aria-labelledby="certificatesListTitle"><h2 id="certificatesListTitle" class="text-xl font-bold mb-4">Documentos registrados</h2>
+            <form id="certificateFilterForm" class="certificate-filter-grid">
+                <div><label for="certificateFilterSearch" class="form-label">Buscar por título o unidad</label><input id="certificateFilterSearch" type="search" class="form-input"></div>
+                <div><label for="certificateFilterUnit" class="form-label">Unidad</label><select id="certificateFilterUnit" class="form-input"><option value="">Seleccione una opción</option></select></div>
+                <div><label for="certificateFilterType" class="form-label">Tipo</label><select id="certificateFilterType" class="form-input"><option value="">Seleccione una opción</option></select></div>
+                <div><label for="certificateFilterStatus" class="form-label">Estado</label><select id="certificateFilterStatus" class="form-input"><option value="">Seleccione una opción</option></select></div>
+                <div class="certificate-actions"><button type="submit" class="btn btn-primary">Filtrar</button><button id="clearCertificateFiltersBtn" type="button" class="btn btn-secondary">Limpiar filtros</button></div>
+            </form>
+            <div class="certificate-actions"><button id="refreshCertificatesBtn" type="button" class="btn btn-secondary">Actualizar</button><button id="exportCertificatesBtn" type="button" class="btn btn-secondary" disabled>Exportar CSV</button><button id="printCertificatesBtn" type="button" class="btn btn-secondary" disabled>Imprimir listado</button></div>
+            <p id="certificateFilterNotice" class="certificate-help" role="status"></p><div class="certificate-table-wrap"><table class="data-table"><caption class="sr-only">Documentos de la comunidad y filtros aplicados</caption><thead><tr><th scope="col">Unidad</th><th scope="col">Título</th><th scope="col">Tipo</th><th scope="col">Estado</th><th scope="col">Fecha de registro</th><th scope="col">Acciones</th></tr></thead><tbody id="certificatesBody"><tr><td colspan="6">Consultando información...</td></tr></tbody></table></div>
+            <p id="certificatePaginationInfo" class="certificate-help" role="status"></p><nav id="certificatePagination" class="certificate-actions" aria-label="Páginas de documentos"></nav>
+        </section>
+    </main><script src="/js/shared.js"></script><script src="/js/auth.js"></script><script src="/js/api.js"></script><script src="/js/utils.js"></script><script src="/js/form-selects.js"></script><script src="/js/certificates.js"></script>
+</body></html>

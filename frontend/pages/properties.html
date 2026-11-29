@@ -3,137 +3,88 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Propiedades - Sistema de Condominio</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+    <title>Propiedades - Administrador Condominio</title>
+    <link rel="stylesheet" href="/css/tailwind.css">
+    <link rel="stylesheet" href="/css/vendor/bootstrap-icons.css">
     <link rel="stylesheet" href="../css/styles.css">
+    <link rel="stylesheet" href="../css/properties.css">
+    <link rel="stylesheet" href="/css/footer.css">
+    <script src="/js/footer.js" defer></script>
 </head>
-<body class="bg-gray-100">
-    <!-- Header Navigation -->
-    <header class="bg-white shadow-sm border-b">
-        <div class="max-w-7xl mx-auto px-4 py-4 flex justify-between items-center">
-            <h1 class="text-2xl font-bold text-gray-800">Gestión de Propiedades</h1>
-            <div class="flex items-center gap-4">
-                <a href="../index.html" class="bg-blue-700 hover:bg-blue-800 px-4 py-2 rounded-lg transition text-white">
-                    <i class="bi bi-arrow-left"></i> Volver
-                </a>
-                <button id="logoutBtn" class="bg-blue-700 hover:bg-blue-800 px-4 py-2 rounded-lg transition text-white">
-                    <i class="bi bi-box-arrow-right"></i> Salir
-                </button>
-            </div>
+<body class="units-page bg-gray-100 min-h-screen">
+    <header class="bg-blue-600 text-white shadow-lg">
+        <div class="container mx-auto px-4 py-4 units-toolbar">
+            <div><h1 class="text-2xl font-bold">Administrador Condominio</h1><p class="text-sm text-blue-200">Gestión de unidades</p></div>
+            <nav class="units-actions" aria-label="Navegación">
+                <a href="../index.html" data-module-back class="bg-blue-700 px-4 py-2 rounded-lg"><i class="bi bi-arrow-left" aria-hidden="true"></i> Volver</a>
+                <button id="logoutBtn" class="bg-blue-700 px-4 py-2 rounded-lg"><i class="bi bi-box-arrow-right" aria-hidden="true"></i> Salir</button>
+            </nav>
         </div>
     </header>
-
-    <!-- Main Content -->
-    <main class="max-w-7xl mx-auto p-6">
-        <div class="bg-white rounded-lg shadow p-4 mb-6">
-            <div class="flex justify-between items-center">
-                <div>
-                    <h2 class="text-2xl font-bold text-gray-800">Propiedades</h2>
-                    <p class="text-gray-600">Administre las unidades del condominio</p>
-                </div>
-                <button type="button" onclick="openPropertyModal()" class="btn btn-primary">
-                    <i class="bi bi-plus-lg pointer-events-none"></i> Nueva Propiedad
-                </button>
+    <main id="propertiesContent" class="container mx-auto px-4 py-8" aria-busy="true">
+        <div class="units-toolbar mb-6">
+            <div><h2 class="text-3xl font-bold text-gray-800">Propiedades</h2><p class="text-gray-600">Unidades y sus estados en la comunidad actual</p></div>
+            <div class="units-actions">
+                <button id="refreshPropertiesBtn" data-property-action onclick="loadProperties()" class="btn btn-secondary">Actualizar</button>
+                <button id="newPropertyBtn" data-property-action onclick="openPropertyModal()" class="btn btn-primary">Seleccionar unidad</button>
             </div>
         </div>
-
-        <!-- Filter Section -->
-        <div class="bg-white rounded-lg shadow p-4 mb-6">
-            <div class="flex flex-wrap gap-3 items-end">
-                <div class="flex-1 min-w-[200px]">
-                    <label class="form-label">Buscar (N° Casa, Nombre o RUT):</label>
-                    <input type="text" id="filterText" class="form-input" placeholder="Ej: 101, Juan o 12345678-9">
-                </div>
-                <div class="flex gap-2">
-                    <button onclick="applyFilters()" class="btn btn-primary">
-                        <i class="bi bi-funnel"></i> Filtrar
-                    </button>
-                    <button onclick="clearFilters()" class="btn btn-secondary">
-                        <i class="bi bi-x-circle"></i> Limpiar
-                    </button>
-                    <button onclick="exportData()" class="btn btn-success">
-                        <i class="bi bi-file-earmark-excel"></i> Excel
-                    </button>
-                    <button onclick="printData()" class="btn btn-secondary">
-                        <i class="bi bi-printer"></i> Imprimir
-                    </button>
-                </div>
+        <p id="propertiesStatus" class="units-status" role="status" aria-live="polite" data-state="loading">Cargando unidades...</p>
+        <p id="propertyCommunityNotice" class="units-notice" hidden>El superadmin debe definir primero el tipo y las cantidades de la comunidad. <a href="community.html" data-permission="users.manage">Configurar comunidad</a></p>
+        <p id="propertyActionError" class="units-form-error" role="alert"></p>
+        <form id="propertyFilters" class="filters-section units-filters" aria-label="Filtrar unidades">
+            <div><label for="filterUnit" class="form-label">Unidad</label><input id="filterUnit" class="form-input" placeholder="Número o identificador"></div>
+            <div><label for="filterOwnerRut" class="form-label">RUT del propietario</label><input id="filterOwnerRut" class="form-input" placeholder="RUT completo o parcial"></div>
+            <div><label for="filterOwnerName" class="form-label">Nombre del propietario</label><input id="filterOwnerName" class="form-input" placeholder="Nombre completo o parcial"></div>
+            <div><label for="filterPropertyOccupancy" class="form-label">Ocupación</label><select id="filterPropertyOccupancy" class="form-input"><option value="">Seleccione una opción</option></select></div>
+            <div><label for="filterPropertyCommercial" class="form-label">Situación comercial</label><select id="filterPropertyCommercial" class="form-input"><option value="">Seleccione una opción</option></select></div>
+            <div><label for="filterPropertyActive" class="form-label">Estado administrativo</label><select id="filterPropertyActive" class="form-input"><option value="">Seleccione una opción</option></select></div>
+            <div class="units-actions units-filter-actions">
+                <button type="submit" class="btn btn-primary">Filtrar</button>
+                <button type="button" onclick="clearFilters()" class="btn btn-secondary">Limpiar</button>
+                <button type="button" data-property-action onclick="exportData()" class="btn btn-success">Exportar CSV</button>
+                <button type="button" data-property-action onclick="printData()" class="btn btn-secondary">Imprimir</button>
             </div>
-        </div>
-
-        <!-- Table Section -->
-        <div class="bg-white rounded-xl shadow-md overflow-hidden">
-            <div class="p-4 border-b border-gray-200 flex justify-between items-center">
-                <h3 class="font-bold text-gray-800">Lista de Propiedades</h3>
-                <span id="totalRecords" class="text-sm text-gray-500">0 registros</span>
-            </div>
-            <div class="overflow-x-auto">
-                <table class="data-table" id="propertiesTable">
-                    <thead>
-                        <tr>
-                            <th>N° Casa</th>
-                            <th>RUT Propietario</th>
-                            <th>Propietario</th>
-                            <th>Estado</th>
-                            <th>Acciones</th>
-                        </tr>
-                    </thead>
-                    <tbody id="propertiesTableBody">
-                        <!-- Data loaded dynamically -->
-                    </tbody>
+            <p class="units-help units-filter-actions">Puede combinar los filtros. Una opción sin seleccionar no restringe los resultados.</p>
+        </form>
+        <section class="bg-white rounded-xl shadow-md overflow-hidden" aria-labelledby="propertiesListTitle">
+            <div class="p-4 units-toolbar"><h3 id="propertiesListTitle" class="font-bold">Lista de unidades</h3><span id="totalRecords">0 registros</span></div>
+            <div class="units-table-scroll" tabindex="0" role="region" aria-label="Listado de unidades">
+                <table id="propertiesTable" class="data-table">
+                    <thead><tr><th>Unidad</th><th>RUT del propietario</th><th>Propietario legal</th><th>Ocupante actual</th><th>Ocupación</th><th>Situación comercial</th><th>Estado administrativo</th><th>Acciones</th></tr></thead>
+                    <tbody id="propertiesTableBody"></tbody>
                 </table>
             </div>
-            <!-- Pagination -->
-            <div class="p-4 border-t border-gray-200 flex justify-between items-center">
-                <div id="paginationInfo" class="text-sm text-gray-500"></div>
-                <div id="paginationContainer"></div>
-            </div>
-        </div>
+            <div class="p-4 units-toolbar"><span id="paginationInfo">Sin registros</span><div id="paginationContainer"></div></div>
+        </section>
     </main>
-
-    <!-- Modal - New/Edit Property -->
-    <div class="modal-overlay" id="propertyModal">
+    <div id="propertyModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
         <div class="modal-content">
-            <div class="p-6 border-b border-gray-200 flex justify-between items-center">
-                <h3 class="text-xl font-bold text-gray-800" id="modalTitle">Nueva Propiedad</h3>
-                <button onclick="closeModal('propertyModal')" class="text-gray-500 hover:text-gray-700">
-                    <i class="bi bi-x-lg text-2xl"></i>
-                </button>
-            </div>
-            <form id="propertyForm" class="p-6" onsubmit="handleFormSubmit(event)">
+            <div class="units-dialog-header units-toolbar"><h3 id="modalTitle" class="text-xl font-bold">Nueva unidad</h3><button onclick="closePropertyModal()" aria-label="Cerrar formulario de unidad"><i class="bi bi-x-lg" aria-hidden="true"></i></button></div>
+            <form id="propertyForm">
                 <input type="hidden" id="propertyId">
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div class="form-group">
-                        <label class="form-label">N° Casa *</label>
-                        <input type="text" id="unitNumber" class="form-input" required placeholder="Ej: 001, 002, Casa 1">
-                    </div>
-                    <div class="form-group">
-                        <label class="form-label">Estado</label>
-                        <select id="propertyStatus" class="form-input">
-                            <option value="true">Activa</option>
-                            <option value="false">Inactiva</option>
-                        </select>
-                    </div>
-                    <div class="form-group md:col-span-2">
-                        <label class="form-label">Propietario (RUT) *</label>
-                        <input type="text" id="ownerRut" class="form-input" required placeholder="Ej: 12345678-9" oninput="updateOwnerName()">
-                    </div>
-                    <div class="form-group md:col-span-2">
-                        <label class="form-label">Nombre del Propietario *</label>
-                        <input type="text" id="ownerName" class="form-input" required placeholder="Ingrese el nombre completo">
-                    </div>
+                <p id="propertySchemaNotice" class="units-notice" hidden></p>
+                <p id="propertyFormError" class="units-form-error" role="alert"></p>
+                <div class="units-modal-grid">
+                    <div><label for="unitNumber" class="form-label">Unidad del catálogo *</label><select id="unitNumber" class="form-input" required><option value="">Seleccione una opción</option></select></div>
+                    <div><label for="propertyStatus" class="form-label">Estado administrativo *</label><select id="propertyStatus" class="form-input" required><option value="">Seleccione una opción</option></select></div>
+                    <div><label for="propertyOccupancy" class="form-label">Ocupación *</label><select id="propertyOccupancy" class="form-input" required disabled><option value="">Seleccione una opción</option></select></div>
+                    <div><label for="propertyCommercial" class="form-label">Situación comercial *</label><select id="propertyCommercial" class="form-input" required disabled><option value="">Seleccione una opción</option></select></div>
+                    <div class="units-full-width"><label for="ownerRut" class="form-label">Propietario registrado (opcional)</label><select id="ownerRut" class="form-input"><option value="">Seleccione una opción</option></select><p id="propertyOwnerHelp" class="units-help"></p></div>
+                    <div class="units-full-width"><label for="ownerName" class="form-label">Nombre del propietario</label><input id="ownerName" class="form-input" readonly></div>
                 </div>
+                <p class="units-help">Cambiar el identificador no traslada cobros ni pagos a otra unidad. Inactivar conserva sus registros históricos.</p>
+                <div class="units-actions units-dialog-actions"><button type="button" onclick="closePropertyModal()" class="btn btn-secondary">Cancelar</button><button id="savePropertyBtn" type="submit" form="propertyForm" class="btn btn-primary">Guardar</button></div>
             </form>
-            <div class="modal-footer">
-                <button onclick="closeModal('propertyModal')" class="btn btn-secondary">Cancelar</button>
-                <button type="submit" form="propertyForm" class="btn btn-primary">Guardar</button>
-            </div>
         </div>
     </div>
-
-    <script src="/js/common.js"></script>
-    <script src="/js/api.js"></script>
-    <script src="/js/properties.js"></script>
+    <footer class="bg-gray-800 text-white mt-12 py-6"><div class="container mx-auto px-4 text-center"><p class="text-sm">&copy; 2026 Administrador Condominio. Todos los derechos reservados.</p></div></footer>
+    <script src="../js/shared.js"></script>
+    <script src="../js/auth.js"></script>
+    <script src="../js/api.js"></script>
+    <script src="../js/main.js"></script>
+    <script src="../js/form-selects.js"></script>
+    <script src="../js/unit-states.js"></script>
+    <script src="../js/properties.js"></script>
 </body>
 </html>

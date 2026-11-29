@@ -1,29 +1,32 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="es">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Sistema de Finanzas - Condominio</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+    <link rel="stylesheet" href="/css/tailwind.css">
+    <link rel="stylesheet" href="/css/vendor/bootstrap-icons.css">
     <link rel="stylesheet" href="css/styles.css">
+    <link rel="stylesheet" href="/css/footer.css">
+    <script src="/js/footer.js" defer></script>
 </head>
-<body class="bg-gray-100 min-h-screen">
+<body class="home-page bg-gray-100 min-h-screen">
     <!-- Header -->
     <header class="bg-blue-600 text-white shadow-lg">
         <div class="container mx-auto px-4 py-4">
             <div class="flex justify-between items-center">
                 <div class="flex items-center gap-3">
-                    <i class="bi bi-building text-3xl"></i>
+                    <i class="bi bi-building text-3xl" aria-hidden="true"></i>
                     <div>
-                        <h1 class="text-2xl font-bold">Condominio Manager</h1>
+                        <h1 class="text-2xl font-bold">Administrador Condominio</h1>
                         <p class="text-sm text-blue-200">Sistema de Administración Financiera</p>
                     </div>
                 </div>
-                <div class="flex items-center gap-4">
+                <div class="home-header-actions flex items-center gap-4">
                     <span id="userName" class="text-sm">Admin</span>
-                    <button id="logoutBtn" class="bg-blue-700 hover:bg-blue-800 px-4 py-2 rounded-lg transition">
-                        <i class="bi bi-box-arrow-right"></i> Salir
+                    <a href="pages/community.html" data-permission="users.manage" class="btn header-action text-sm">Administrar comunidades</a>
+                    <button id="logoutBtn" class="btn header-action">
+                        <i class="bi bi-box-arrow-right" aria-hidden="true"></i> Salir
                     </button>
                 </div>
             </div>
@@ -39,11 +42,11 @@
         </div>
 
         <!-- Cards Grid -->
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+        <div class="home-menu grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
             <!-- Dashboard -->
             <a href="pages/dashboard.html" class="card-hover bg-white rounded-xl shadow-md p-6 border-l-4 border-blue-500 hover:shadow-xl transition">
                 <div class="flex items-center justify-between mb-4">
-                    <i class="bi bi-speedometer2 text-4xl text-blue-500"></i>
+                    <i class="bi bi-speedometer2 text-4xl text-blue-500" aria-hidden="true"></i>
                     <span class="bg-blue-100 text-blue-800 text-xs font-semibold px-2 py-1 rounded">Principal</span>
                 </div>
                 <h3 class="text-xl font-bold text-gray-800 mb-2">Dashboard</h3>
@@ -53,7 +56,7 @@
             <!-- Propietarios -->
             <a href="pages/owners.html" class="card-hover bg-white rounded-xl shadow-md p-6 border-l-4 border-green-500 hover:shadow-xl transition">
                 <div class="flex items-center justify-between mb-4">
-                    <i class="bi bi-people-fill text-4xl text-green-500"></i>
+                    <i class="bi bi-people-fill text-4xl text-green-500" aria-hidden="true"></i>
                     <span class="bg-green-100 text-green-800 text-xs font-semibold px-2 py-1 rounded">Gestión</span>
                 </div>
                 <h3 class="text-xl font-bold text-gray-800 mb-2">Propietarios</h3>
@@ -63,7 +66,7 @@
             <!-- Propiedades -->
             <a href="pages/properties.html" class="card-hover bg-white rounded-xl shadow-md p-6 border-l-4 border-purple-500 hover:shadow-xl transition">
                 <div class="flex items-center justify-between mb-4">
-                    <i class="bi bi-houses-fill text-4xl text-purple-500"></i>
+                    <i class="bi bi-houses-fill text-4xl text-purple-500" aria-hidden="true"></i>
                     <span class="bg-purple-100 text-purple-800 text-xs font-semibold px-2 py-1 rounded">Gestión</span>
                 </div>
                 <h3 class="text-xl font-bold text-gray-800 mb-2">Propiedades</h3>
@@ -73,7 +76,7 @@
             <!-- Cobros Mensuales -->
             <a href="pages/charges.html" class="card-hover bg-white rounded-xl shadow-md p-6 border-l-4 border-orange-500 hover:shadow-xl transition">
                 <div class="flex items-center justify-between mb-4">
-                    <i class="bi bi-receipt text-4xl text-orange-500"></i>
+                    <i class="bi bi-receipt text-4xl text-orange-500" aria-hidden="true"></i>
                     <span class="bg-orange-100 text-orange-800 text-xs font-semibold px-2 py-1 rounded">Cobros</span>
                 </div>
                 <h3 class="text-xl font-bold text-gray-800 mb-2">Gastos Comunes</h3>
@@ -83,7 +86,7 @@
             <!-- Pagos -->
             <a href="pages/payments.html" class="card-hover bg-white rounded-xl shadow-md p-6 border-l-4 border-green-500 hover:shadow-xl transition">
                 <div class="flex items-center justify-between mb-4">
-                    <i class="bi bi-cash-coin text-4xl text-green-500"></i>
+                    <i class="bi bi-cash-coin text-4xl text-green-500" aria-hidden="true"></i>
                     <span class="bg-green-100 text-green-800 text-xs font-semibold px-2 py-1 rounded">Ingresos</span>
                 </div>
                 <h3 class="text-xl font-bold text-gray-800 mb-2">Pagos</h3>
@@ -93,7 +96,7 @@
             <!-- Morosidad -->
             <a href="pages/morosidad.html" class="card-hover bg-white rounded-xl shadow-md p-6 border-l-4 border-red-500 hover:shadow-xl transition">
                 <div class="flex items-center justify-between mb-4">
-                    <i class="bi bi-exclamation-triangle-fill text-4xl text-red-500"></i>
+                    <i class="bi bi-exclamation-triangle-fill text-4xl text-red-500" aria-hidden="true"></i>
                     <span class="bg-red-100 text-red-800 text-xs font-semibold px-2 py-1 rounded">Alertas</span>
                 </div>
                 <h3 class="text-xl font-bold text-gray-800 mb-2">Morosidad</h3>
@@ -103,7 +106,7 @@
             <!-- Egresos -->
             <a href="pages/egresos.html" class="card-hover bg-white rounded-xl shadow-md p-6 border-l-4 border-rose-500 hover:shadow-xl transition">
                 <div class="flex items-center justify-between mb-4">
-                    <i class="bi bi-cart-dash text-4xl text-rose-500"></i>
+                    <i class="bi bi-cart-dash text-4xl text-rose-500" aria-hidden="true"></i>
                     <span class="bg-rose-100 text-rose-800 text-xs font-semibold px-2 py-1 rounded">Egresos</span>
                 </div>
                 <h3 class="text-xl font-bold text-gray-800 mb-2">Egresos</h3>
@@ -113,7 +116,7 @@
             <!-- Empleados -->
             <a href="pages/employees.html" class="card-hover bg-white rounded-xl shadow-md p-6 border-l-4 border-cyan-500 hover:shadow-xl transition">
                 <div class="flex items-center justify-between mb-4">
-                    <i class="bi bi-person-workspace text-4xl text-cyan-500"></i>
+                    <i class="bi bi-person-workspace text-4xl text-cyan-500" aria-hidden="true"></i>
                     <span class="bg-cyan-100 text-cyan-800 text-xs font-semibold px-2 py-1 rounded">Recursos</span>
                 </div>
                 <h3 class="text-xl font-bold text-gray-800 mb-2">Empleados</h3>
@@ -123,7 +126,7 @@
             <!-- Liquidaciones -->
             <a href="pages/payslips.html" class="card-hover bg-white rounded-xl shadow-md p-6 border-l-4 border-indigo-500 hover:shadow-xl transition">
                 <div class="flex items-center justify-between mb-4">
-                    <i class="bi bi-file-earmark-text text-4xl text-indigo-500"></i>
+                    <i class="bi bi-file-earmark-text text-4xl text-indigo-500" aria-hidden="true"></i>
                     <span class="bg-indigo-100 text-indigo-800 text-xs font-semibold px-2 py-1 rounded">Nómina</span>
                 </div>
                 <h3 class="text-xl font-bold text-gray-800 mb-2">Liquidaciones</h3>
@@ -133,7 +136,7 @@
             <!-- Historial -->
             <a href="pages/history.html" class="card-hover bg-white rounded-xl shadow-md p-6 border-l-4 border-teal-500 hover:shadow-xl transition">
                 <div class="flex items-center justify-between mb-4">
-                    <i class="bi bi-clock-history text-4xl text-teal-500"></i>
+                    <i class="bi bi-clock-history text-4xl text-teal-500" aria-hidden="true"></i>
                     <span class="bg-teal-100 text-teal-800 text-xs font-semibold px-2 py-1 rounded">Registro</span>
                 </div>
                 <h3 class="text-xl font-bold text-gray-800 mb-2">Historial</h3>
@@ -143,26 +146,40 @@
             <!-- Reportes -->
             <a href="pages/reports.html" class="card-hover bg-white rounded-xl shadow-md p-6 border-l-4 border-amber-500 hover:shadow-xl transition">
                 <div class="flex items-center justify-between mb-4">
-                    <i class="bi bi-file-earmark-bar-graph text-4xl text-amber-500"></i>
+                    <i class="bi bi-file-earmark-bar-graph text-4xl text-amber-500" aria-hidden="true"></i>
                     <span class="bg-amber-100 text-amber-800 text-xs font-semibold px-2 py-1 rounded">Informes</span>
                 </div>
                 <h3 class="text-xl font-bold text-gray-800 mb-2">Reportes</h3>
                 <p class="text-gray-600 text-sm">Generar informes completos por período</p>
             </a>
 
+            <a href="pages/portal.html" data-permission="portal.read" class="card-hover bg-white rounded-xl shadow-md p-6 border-l-4 border-blue-500">
+                <div class="flex items-center justify-between mb-4"><i class="bi bi-house-door text-4xl text-blue-500" aria-hidden="true"></i><span class="bg-blue-100 text-blue-800 text-xs font-semibold px-2 py-1 rounded">Mi cuenta</span></div>
+                <h3 class="text-xl font-bold text-gray-800 mb-2">Mi portal de unidades</h3>
+                <p class="text-gray-600 text-sm">Consultar únicamente sus unidades y operaciones autorizadas</p>
+            </a>
+
             <!-- Usuarios -->
-            <a href="pages/users.html" class="card-hover bg-white rounded-xl shadow-md p-6 border-l-4 border-gray-500 hover:shadow-xl transition">
+            <a href="pages/users.html" data-permission="users.manage" class="card-hover bg-white rounded-xl shadow-md p-6 border-l-4 border-gray-500">
                 <div class="flex items-center justify-between mb-4">
-                    <i class="bi bi-shield-lock text-4xl text-gray-500"></i>
+                    <i class="bi bi-shield-lock text-4xl text-gray-500" aria-hidden="true"></i>
                     <span class="bg-gray-100 text-gray-800 text-xs font-semibold px-2 py-1 rounded">Admin</span>
                 </div>
                 <h3 class="text-xl font-bold text-gray-800 mb-2">Usuarios</h3>
-                <p class="text-gray-600 text-sm">Gestión de usuarios y permisos del sistema</p>
+                <p class="text-gray-600 text-sm">Cuentas, roles, contraseñas y asignación de unidades</p>
+            </a>
+            <a href="pages/certificates.html" data-permission="certificates.read" class="card-hover bg-white rounded-xl shadow-md p-6 border-l-4 border-teal-500">
+                <div class="flex items-center justify-between mb-4"><i class="bi bi-patch-check text-4xl text-teal-500" aria-hidden="true"></i><span class="bg-teal-100 text-teal-800 text-xs font-semibold px-2 py-1 rounded">Documentos</span></div>
+                <h3 class="text-xl font-bold text-gray-800 mb-2">Certificados</h3><p class="text-gray-600 text-sm">Elegir, emitir, descargar e imprimir certificados y comprobantes</p>
+            </a>
+            <a href="change-password.html" class="card-hover bg-white rounded-xl shadow-md p-6 border-l-4 border-blue-500">
+                <div class="flex items-center justify-between mb-4"><i class="bi bi-key text-4xl text-blue-500" aria-hidden="true"></i><span class="bg-blue-100 text-blue-800 text-xs font-semibold px-2 py-1 rounded">Acceso</span></div>
+                <h3 class="text-xl font-bold text-gray-800 mb-2">Mi contraseña</h3><p class="text-gray-600 text-sm">Cambiar su contraseña de acceso</p>
             </a>
         </div>
 
         <!-- Resumen Rápido -->
-        <div class="mt-12 grid grid-cols-1 md:grid-cols-4 gap-6">
+        <div data-permission="finance.read" class="mt-12 grid grid-cols-1 md:grid-cols-4 gap-6">
             <div class="bg-white rounded-lg shadow p-4 border-l-4 border-blue-500">
                 <div class="text-gray-500 text-sm">Total Propiedades</div>
                 <div class="text-2xl font-bold text-gray-800" id="totalProperties">-</div>
@@ -182,7 +199,7 @@
         </div>
 
         <!-- Gráficos -->
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mt-8">
+        <div data-permission="finance.read" class="grid grid-cols-1 md:grid-cols-2 gap-6 mt-8">
             <div class="bg-white rounded-lg shadow p-6">
                 <h3 class="text-lg font-semibold mb-4">Ingresos vs Egresos</h3>
                 <div style="height: 300px; background: #f0f9ff; border: 2px solid #3b82f6;">
@@ -213,13 +230,16 @@
     <!-- Footer -->
     <footer class="bg-gray-800 text-white mt-12 py-6">
         <div class="container mx-auto px-4 text-center">
-            <p class="text-gray-400 text-sm">&copy; 2024 Condominio Manager. Todos los derechos reservados.</p>
+            <p class="text-gray-400 text-sm">&copy; 2026 Administrador Condominio. Todos los derechos reservados. Desarrollado por P.Gallardo.</p>
         </div>
     </footer>
 
+    <script src="js/shared.js"></script>
+    <script src="/js/password-feedback.js"></script>
+    <script src="js/auth.js"></script>
     <script src="js/api.js"></script>
     <script src="js/main.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="/vendor/chart.umd.js"></script>
     <script src="js/dashboard.js"></script>
 </body>
 </html>

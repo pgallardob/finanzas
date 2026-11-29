@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Comunidades - Administrador Condominio</title>
+<link rel="stylesheet" href="/css/tailwind.css"><link rel="stylesheet" href="../css/styles.css"><link rel="stylesheet" href="../css/community.css">
+    <link rel="stylesheet" href="/css/footer.css">
+    <script src="/js/footer.js" defer></script>
+</head>
+<body class="community-page bg-gray-100 min-h-screen">
+<header class="bg-blue-600 text-white"><div class="container mx-auto p-4 community-toolbar"><div><h1 class="text-2xl font-bold">Administrador Condominio</h1><p>Comunidades</p></div><nav class="community-toolbar"><a href="../index.html" data-community-back data-module-back class="btn header-action">Volver</a><button id="logoutBtn" class="btn header-action">Salir</button></nav></div></header>
+<main class="container mx-auto p-4">
+<div class="community-toolbar"><h2 class="text-2xl font-bold">Administrar comunidades</h2><button id="newCommunityBtn" type="button" class="btn btn-primary" disabled>Nueva comunidad</button></div>
+<p id="operatingCommunityInfo" class="community-help">Consultando comunidad en uso...</p>
+<section class="community-panel"><h3 class="text-lg font-bold">Datos y firma de documentos</h3><p class="community-help">RUT, domicilio, responsable, logo y firma electrónica se configuran por comunidad. El solicitante no debe completar estos datos.</p><a class="btn btn-secondary" href="/pages/certificate-settings.html">Completar ficha de documentos</a> <a class="btn btn-secondary" href="/pages/certificate-settings.html#certificateSigningTitle">Configurar firma electrónica</a></section>
+<section class="community-panel community-registry" aria-labelledby="communityRegistryTitle"><h3 id="communityRegistryTitle" class="text-lg font-bold">Comunidades registradas</h3>
+<p id="communityRegistryStatus" role="status" aria-live="polite">Consultando registro...</p>
+<fieldset id="communityRegistryControls" class="community-details" disabled>
+<div class="community-grid">
+<div><label for="communityRegistrySearch">Buscar comunidad</label><input id="communityRegistrySearch" class="form-input" type="search" autocomplete="off" placeholder="Buscar por nombre" aria-describedby="communityRegistryCount"></div>
+<div><label for="communityRegistryState">Filtrar por estado (opcional)</label><select id="communityRegistryState" class="form-input"><option value="">Seleccione una opción</option></select></div>
+</div>
+<div class="community-registry-picker"><label for="communityRegistryPicker">Seleccionar registro</label><select id="communityRegistryPicker" class="form-input" aria-describedby="communityRegistryCount"><option value="">Seleccione una opción</option></select></div>
+<button id="clearCommunityRegistryFilters" class="btn btn-secondary" type="button">Limpiar búsqueda</button>
+</fieldset>
+<p id="communityRegistryCount" class="community-help" role="status" aria-live="polite"></p><div id="communityRegistryList"></div>
+<p id="communityRegistryHelp" class="community-help">Las comunidades nuevas quedan registradas con operación pendiente. No reemplazan la comunidad en uso ni crean unidades físicas, cuentas o cobros.</p></section>
+<h3 id="communityFormTitle" class="text-xl font-bold mb-4">Configuración de la comunidad en uso</h3>
+<p id="communityStatus" role="status" aria-live="polite">Consultando configuración...</p>
+<p class="community-help">Cada comunidad conserva sus propias cantidades. No se generarán cobros ni cuentas al preparar las unidades.</p>
+<form id="communityForm" class="community-panel">
+<p id="communityRegistrationNotice" class="community-help" hidden>Este formulario guarda únicamente el registro administrativo. La operación entre comunidades no está habilitada: los datos financieros y administrativos deben separarse antes de cambiar de contexto.</p>
+<p id="communityError" role="alert"></p>
+<fieldset id="communityDetailsFields" class="community-details">
+<div class="community-grid">
+<div><label for="communityName">Nombre de la comunidad *</label><input id="communityName" class="form-input" required maxlength="120" placeholder="Ingrese el nombre"></div>
+<div><label for="communityType">Tipo de comunidad *</label><select id="communityType" class="form-input" required><option value="">Seleccione una opción</option></select></div>
+<div id="houseCountFields" hidden><label for="communityUnitCount">Cantidad total de unidades *</label><input id="communityUnitCount" class="form-input" type="number" min="1" max="10000" step="1" placeholder="Ingrese la cantidad"></div>
+<div id="buildingNameFields" hidden><label for="communityBuildingName">Identificador del edificio *</label><input id="communityBuildingName" class="form-input" maxlength="80" placeholder="Por ejemplo: A o Torre Central"></div>
+<div id="floorCountFields" hidden><label for="communityFloorCount">Cantidad de pisos físicos *</label><input id="communityFloorCount" class="form-input" type="number" min="1" max="200" step="1" placeholder="Ingrese la cantidad"></div>
+<div id="departmentCountFields" hidden><label for="communityDepartmentsPerFloor">Departamentos por piso *</label><input id="communityDepartmentsPerFloor" class="form-input" type="number" min="1" max="10000" step="1" placeholder="Ingrese la cantidad" aria-describedby="communityBuildingHelp"></div>
+</div>
+<fieldset id="communityFloorOverrides" class="community-floor-overrides" hidden disabled><legend class="font-bold">Pisos con una cantidad distinta (opcional)</legend>
+<p id="communityBuildingHelp" class="community-help">La cantidad ingresada se aplica a todos los pisos. Agregue un ajuste solo si un piso tiene otra cantidad de departamentos.</p>
+<div id="communityFloorRows"></div><button id="addCommunityFloorOverride" class="btn btn-secondary" type="button">Agregar piso con cantidad distinta</button></fieldset>
+<p id="communityPreview" class="community-help"></p>
+<section id="communityMappings" hidden><h3 class="text-lg font-bold">Vincular unidades ya registradas</h3><p class="community-help">Elija una posición distinta para cada unidad. Se conservarán sus propietarios, ocupantes e historial; no se reemplazarán sus UUID.</p><div id="communityMappingRows"></div></section>
+</fieldset>
+<section id="communitySaveFeedback" class="community-save-feedback" role="status" aria-live="polite" aria-atomic="true" tabindex="-1" hidden>
+<h4 id="communitySaveFeedbackTitle" class="font-bold"></h4><p id="communitySaveFeedbackMessage"></p>
+<div class="community-actions"><button id="prepareSavedCommunityBtn" class="btn btn-primary" type="button" hidden>Preparar para trabajar</button><button id="workSavedCommunityBtn" class="btn btn-primary" type="button" hidden>Trabajar en esta comunidad</button></div>
+</section>
+<div class="community-actions"><button id="saveCommunityBtn" class="btn btn-primary" type="submit" disabled>Guardar configuración</button><button id="clearCommunityBtn" class="btn btn-secondary" type="button" aria-describedby="communityActionsHelp">Limpiar</button><button id="cancelCommunityRegistrationBtn" class="btn btn-secondary" type="button" hidden>Volver a comunidad en uso</button><button id="reloadCommunityBtn" class="btn btn-secondary" type="button" aria-describedby="communityActionsHelp">Recargar datos guardados</button><a id="backCommunityBtn" class="btn btn-secondary" href="../index.html" data-community-back data-module-back>Volver</a></div>
+<p id="communityActionsHelp" class="community-help">Limpiar vacía solo el formulario, sin borrar registros. Recargar consulta nuevamente los datos guardados y el listado; no guarda cambios. Volver regresa al módulo de origen o al inicio si abrió esta pantalla directamente.</p>
+</form>
+<p class="community-help"><a href="charges.html">Continuar revisión: Gastos Comunes de la comunidad en uso</a></p>
+</main>
+<script src="../js/shared.js"></script><script src="../js/auth.js"></script><script src="../js/api.js"></script><script src="../js/main.js"></script><script src="../js/form-selects.js"></script><script src="../js/community.js"></script>
+</body></html>

@@ -3,260 +3,71 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Historial - Condominio Manager</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+    <title>Historial - Administrador Condominio</title>
+    <link rel="stylesheet" href="/css/tailwind.css">
+    <link rel="stylesheet" href="/css/vendor/bootstrap-icons.css">
     <link rel="stylesheet" href="../css/styles.css">
+    <link rel="stylesheet" href="/css/history.css">
+    <link rel="stylesheet" href="/css/footer.css">
+    <script src="/js/footer.js" defer></script>
 </head>
-<body class="bg-gray-100 min-h-screen">
-    <!-- Header -->
+<body class="bg-gray-100 min-h-screen history-page">
     <header class="bg-blue-600 text-white shadow-lg">
-        <div class="container mx-auto px-4 py-4">
-            <div class="flex justify-between items-center">
-                <div class="flex items-center gap-3">
-                    <i class="bi bi-clock-history text-3xl"></i>
-                    <div>
-                        <h1 class="text-2xl font-bold">Historial</h1>
-                        <p class="text-sm text-blue-200">Registro completo de actividades del sistema</p>
-                    </div>
-                </div>
-                <div class="flex gap-2">
-                    <a href="../index.html" class="bg-blue-700 hover:bg-blue-800 px-4 py-2 rounded-lg transition">
-                        <i class="bi bi-arrow-left"></i> Volver
-                    </a>
-                    <button onclick="logout()" class="bg-red-600 hover:bg-red-700 px-4 py-2 rounded-lg transition">
-                        <i class="bi bi-box-arrow-right"></i> Salir
-                    </button>
-                </div>
-            </div>
+        <div class="container mx-auto px-4 py-4 flex justify-between items-center gap-4">
+            <div><h1 class="text-2xl font-bold">Historial</h1><p class="text-sm">Consulta de registros de su comunidad</p></div>
+            <div class="flex gap-2"><a href="../index.html" data-module-back class="btn btn-secondary">Volver</a><button id="logoutBtn" type="button" class="btn btn-secondary">Salir</button></div>
         </div>
     </header>
-
-    <!-- Main Content -->
-    <main class="container mx-auto px-4 py-8">
-        <!-- Summary Cards -->
-        <div class="grid grid-cols-1 md:grid-cols-5 gap-4 mb-8">
-            <div class="bg-white rounded-xl shadow-md p-5 border-l-4 border-green-500">
-                <div class="flex justify-between items-start">
-                    <div>
-                        <p class="text-gray-500 text-xs mb-1">Total Ingresos</p>
-                        <h3 class="text-xl font-bold text-gray-800" id="totalIncome">$0</h3>
-                    </div>
-                    <div class="bg-green-100 p-2 rounded-lg">
-                        <i class="bi bi-arrow-down-circle text-green-600"></i>
-                    </div>
-                </div>
-                <p class="text-green-600 text-xs mt-2" id="incomeCount">0 transacciones</p>
-            </div>
-
-            <div class="bg-white rounded-xl shadow-md p-5 border-l-4 border-red-500">
-                <div class="flex justify-between items-start">
-                    <div>
-                        <p class="text-gray-500 text-xs mb-1">Total Egresos</p>
-                        <h3 class="text-xl font-bold text-gray-800" id="totalExpenses">$0</h3>
-                    </div>
-                    <div class="bg-red-100 p-2 rounded-lg">
-                        <i class="bi bi-arrow-up-circle text-red-600"></i>
-                    </div>
-                </div>
-                <p class="text-red-600 text-xs mt-2" id="expenseCount">0 transacciones</p>
-            </div>
-
-            <div class="bg-white rounded-xl shadow-md p-5 border-l-4 border-blue-500">
-                <div class="flex justify-between items-start">
-                    <div>
-                        <p class="text-gray-500 text-xs mb-1">Balance</p>
-                        <h3 class="text-xl font-bold text-gray-800" id="balance">$0</h3>
-                    </div>
-                    <div class="bg-blue-100 p-2 rounded-lg">
-                        <i class="bi bi-wallet2 text-blue-600"></i>
-                    </div>
-                </div>
-                <p class="text-blue-600 text-xs mt-2">Ingresos - Egresos</p>
-            </div>
-
-            <div class="bg-white rounded-xl shadow-md p-5 border-l-4 border-orange-500">
-                <div class="flex justify-between items-start">
-                    <div>
-                        <p class="text-gray-500 text-xs mb-1">Total Cobros</p>
-                        <h3 class="text-xl font-bold text-gray-800" id="totalCharges">$0</h3>
-                    </div>
-                    <div class="bg-orange-100 p-2 rounded-lg">
-                        <i class="bi bi-receipt text-orange-600"></i>
-                    </div>
-                </div>
-                <p class="text-orange-600 text-xs mt-2" id="chargesCount">0 cobros</p>
-            </div>
-
-            <div class="bg-white rounded-xl shadow-md p-5 border-l-4 border-purple-500">
-                <div class="flex justify-between items-start">
-                    <div>
-                        <p class="text-gray-500 text-xs mb-1">Período</p>
-                        <h3 class="text-xl font-bold text-gray-800" id="periodLabel">Todo</h3>
-                    </div>
-                    <div class="bg-purple-100 p-2 rounded-lg">
-                        <i class="bi bi-calendar text-purple-600"></i>
-                    </div>
-                </div>
-                <p class="text-purple-600 text-xs mt-2" id="dateRange">-</p>
-            </div>
+    <main class="container mx-auto px-4 py-6">
+        <p class="history-help">Solo consulta, filtros e impresión. Para modificar o dar de baja un registro, use su módulo correspondiente. Esta vista muestra los registros consultables actuales; no reemplaza la auditoría de todas sus modificaciones ni un documento firmado.</p>
+        <div class="history-toolbar">
+            <p id="historyDataNotice" role="status" aria-live="polite" data-state="loading">Consultando los registros...</p>
+            <div class="flex flex-wrap gap-2"><button id="refreshHistoryBtn" type="button" onclick="loadHistoryData()" class="btn btn-primary" disabled>Actualizar</button><button id="printHistoryBtn" type="button" onclick="printHistoryResults()" class="btn btn-secondary" disabled>Imprimir resultados</button></div>
         </div>
-
-        <!-- Filters -->
-        <div class="bg-white rounded-xl shadow-md p-6 mb-6">
-            <div class="flex flex-wrap gap-4 items-end">
-                <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-1">Desde</label>
-                    <input type="date" id="filterStart" class="border rounded-lg px-3 py-2 w-40">
-                </div>
-                <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-1">Hasta</label>
-                    <input type="date" id="filterEnd" class="border rounded-lg px-3 py-2 w-40">
-                </div>
-                <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-1">Tipo</label>
-                    <select id="filterType" class="border rounded-lg px-3 py-2 w-44">
-                        <option value="">Todos</option>
-                        <option value="income">Ingresos (Pagos)</option>
-                        <option value="expense">Egresos (Gastos)</option>
-                        <option value="owner">Propietarios</option>
-                        <option value="property">Propiedades</option>
-                        <option value="employee">Empleados</option>
-                        <option value="payslip">Liquidaciones</option>
-                        <option value="charge">Cobros</option>
-                    </select>
-                </div>
-                <div class="flex-1 min-w-48">
-                    <label class="block text-sm font-medium text-gray-700 mb-1">Buscar</label>
-                    <input type="text" id="filterSearch" placeholder="Propietario, descripción..." class="border rounded-lg px-3 py-2 w-full">
-                </div>
-                <div class="flex gap-2">
-                    <button onclick="applyFilters()" class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700">
-                        <i class="bi bi-funnel"></i> Filtrar
-                    </button>
-                    <button onclick="clearFilters()" class="bg-gray-500 text-white px-4 py-2 rounded-lg hover:bg-gray-600">
-                        <i class="bi bi-x-circle"></i> Limpiar
-                    </button>
-                </div>
-            </div>
+        <div class="grid grid-cols-1 md:grid-cols-5 gap-4 mb-6">
+            <div class="history-card"><p>Ingresos aprobados (filtrados)</p><h2 id="totalIncome">—</h2><p id="incomeCount">—</p></div>
+            <div class="history-card"><p>Egresos pagados (filtrados)</p><h2 id="totalExpenses">—</h2><p id="expenseCount">—</p></div>
+            <div class="history-card"><p>Diferencia registrada</p><h2 id="balance">—</h2><p>Ingresos − egresos; no es un saldo bancario</p></div>
+            <div class="history-card"><p>Total cobros (filtrados)</p><h2 id="totalCharges">—</h2><p id="chargesCount">—</p></div>
+            <div class="history-card"><p>Período</p><h2 id="periodLabel">Todo</h2><p id="dateRange">Sin límite de fechas</p></div>
         </div>
-
-        <!-- Tabs -->
-        <div class="bg-white rounded-xl shadow-md mb-6">
-            <div class="flex flex-wrap border-b">
-                <button onclick="switchTab('all')" id="tabAll" class="flex-1 py-3 px-4 text-center font-medium border-b-2 border-blue-500 text-blue-600 text-sm">
-                    <i class="bi bi-list mr-1"></i>Todo
-                </button>
-                <button onclick="switchTab('payments')" id="tabPayments" class="flex-1 py-3 px-4 text-center font-medium border-b-2 border-transparent text-gray-500 hover:text-gray-700 text-sm">
-                    <i class="bi bi-cash-coin mr-1"></i>Pagos
-                </button>
-                <button onclick="switchTab('expenses')" id="tabExpenses" class="flex-1 py-3 px-4 text-center font-medium border-b-2 border-transparent text-gray-500 hover:text-gray-700 text-sm">
-                    <i class="bi bi-cart-dash mr-1"></i>Egresos
-                </button>
-                <button onclick="switchTab('owners')" id="tabOwners" class="flex-1 py-3 px-4 text-center font-medium border-b-2 border-transparent text-gray-500 hover:text-gray-700 text-sm">
-                    <i class="bi bi-people mr-1"></i>Propietarios
-                </button>
-                <button onclick="switchTab('properties')" id="tabProperties" class="flex-1 py-3 px-4 text-center font-medium border-b-2 border-transparent text-gray-500 hover:text-gray-700 text-sm">
-                    <i class="bi bi-houses mr-1"></i>Propiedades
-                </button>
-                <button onclick="switchTab('charges')" id="tabCharges" class="flex-1 py-3 px-4 text-center font-medium border-b-2 border-transparent text-gray-500 hover:text-gray-700 text-sm">
-                    <i class="bi bi-receipt mr-1"></i>Cobros
-                </button>
-                <button onclick="switchTab('employees')" id="tabEmployees" class="flex-1 py-3 px-4 text-center font-medium border-b-2 border-transparent text-gray-500 hover:text-gray-700 text-sm">
-                    <i class="bi bi-person-workspace mr-1"></i>Empleados
-                </button>
-                <button onclick="switchTab('payslips')" id="tabPayslips" class="flex-1 py-3 px-4 text-center font-medium border-b-2 border-transparent text-gray-500 hover:text-gray-700 text-sm">
-                    <i class="bi bi-file-earmark-text mr-1"></i>Liquidaciones
-                </button>
-            </div>
+        <p class="history-help">Los contadores incluyen todos los estados consultados. Los importes de ingresos y egresos solo suman aprobados y pagados, respectivamente. Los filtros se combinan con la pestaña seleccionada.</p>
+        <div class="bg-white rounded-lg shadow p-4 mb-6">
+            <form id="historyFilterForm" class="history-filters" onsubmit="submitHistoryFilters(event)">
+                <div><label for="filterStart">Desde</label><input id="filterStart" type="date" class="form-input"></div>
+                <div><label for="filterEnd">Hasta</label><input id="filterEnd" type="date" class="form-input"></div>
+                <div><label for="filterType">Tipo</label><select id="filterType" class="form-input"><option value="">Seleccione una opción</option><option value="charge">Cobros</option><option value="expense">Egresos</option><option value="employee">Empleados</option><option value="income">Ingresos (pagos)</option><option value="payslip">Liquidaciones</option><option value="owner">Propietarios</option><option value="property">Unidades</option></select></div>
+                <div class="history-search"><label for="filterSearch">Buscar</label><input id="filterSearch" type="search" placeholder="Nombre, RUT, unidad, descripción..." class="form-input"></div>
+                <button id="filterHistoryBtn" type="submit" class="btn btn-primary">Filtrar</button><button type="button" onclick="clearFilters()" class="btn btn-secondary">Limpiar</button>
+            </form>
+            <p id="historyFilterError" class="history-error" role="alert"></p>
+            <p id="historyFilterNotice" class="history-help" role="status" aria-live="polite"></p>
+            <p class="history-help">Pagos y egresos usan su fecha informada; los otros tipos usan su fecha de registro. Las fechas se muestran según el calendario de Chile.</p>
         </div>
-
-        <!-- Table -->
-        <div class="bg-white rounded-xl shadow-md overflow-hidden">
-            <div class="overflow-x-auto">
-                <table class="w-full">
-                    <thead class="bg-gray-50">
-                        <tr>
-                            <th class="px-4 py-3 text-left text-sm font-medium text-gray-600">Fecha</th>
-                            <th class="px-4 py-3 text-left text-sm font-medium text-gray-600">Tipo</th>
-                            <th class="px-4 py-3 text-left text-sm font-medium text-gray-600">Descripción/Propietario</th>
-                            <th class="px-4 py-3 text-left text-sm font-medium text-gray-600">Categoría/Propiedad</th>
-                            <th class="px-4 py-3 text-right text-sm font-medium text-gray-600">Monto</th>
-                            <th class="px-4 py-3 text-center text-sm font-medium text-gray-600">Estado</th>
-                            <th class="px-4 py-3 text-center text-sm font-medium text-gray-600">Acciones</th>
-                        </tr>
-                    </thead>
-                    <tbody id="historyTableBody">
-                        <!-- Data loaded dynamically -->
-                    </tbody>
-                </table>
-            </div>
-            <div class="px-4 py-3 bg-gray-50 flex justify-between items-center">
-                <span id="paginationInfo" class="text-sm text-gray-600">Cargando...</span>
-                <div id="paginationContainer"></div>
-            </div>
+        <nav class="history-tabs" aria-label="Tipos de registro">
+            <button id="tabAll" type="button" data-history-tab="all" aria-pressed="true" onclick="switchTab('all')" class="history-tab history-tab-active">Todo</button>
+            <button id="tabPayments" type="button" data-history-tab="payments" aria-pressed="false" onclick="switchTab('payments')" class="history-tab">Pagos</button>
+            <button id="tabExpenses" type="button" data-history-tab="expenses" aria-pressed="false" onclick="switchTab('expenses')" class="history-tab">Egresos</button>
+            <button id="tabOwners" type="button" data-history-tab="owners" aria-pressed="false" onclick="switchTab('owners')" class="history-tab">Propietarios</button>
+            <button id="tabProperties" type="button" data-history-tab="properties" aria-pressed="false" onclick="switchTab('properties')" class="history-tab">Unidades</button>
+            <button id="tabCharges" type="button" data-history-tab="charges" aria-pressed="false" onclick="switchTab('charges')" class="history-tab">Cobros</button>
+            <button id="tabEmployees" type="button" data-history-tab="employees" aria-pressed="false" onclick="switchTab('employees')" class="history-tab">Empleados</button>
+            <button id="tabPayslips" type="button" data-history-tab="payslips" aria-pressed="false" onclick="switchTab('payslips')" class="history-tab">Liquidaciones</button>
+        </nav>
+        <div class="bg-white rounded-lg shadow overflow-hidden">
+            <div class="history-table-scroll"><table class="w-full"><thead><tr><th>Fecha</th><th>Tipo</th><th>Descripción / persona</th><th>Referencia / unidad</th><th class="text-right">Monto de referencia</th><th>Estado</th><th>Consulta / módulo</th></tr></thead><tbody id="historyTableBody"></tbody></table></div>
+            <div class="history-pagination"><p id="paginationInfo">Consultando...</p><div id="paginationContainer" aria-label="Páginas"></div></div>
         </div>
     </main>
-
-    <!-- Detail Modal -->
-    <div id="detailModal" class="fixed inset-0 bg-black bg-opacity-50 hidden items-center justify-center z-50">
-        <div class="bg-white rounded-xl shadow-xl max-w-lg w-full mx-4 p-6">
-            <div class="flex justify-between items-center mb-4">
-                <h3 class="text-xl font-bold text-gray-800">Detalle</h3>
-                <button onclick="closeModal('detailModal')" class="text-gray-400 hover:text-gray-600">
-                    <i class="bi bi-x-lg text-xl"></i>
-                </button>
-            </div>
-            <div id="detailContent" class="space-y-4">
-                <!-- Detail content loaded dynamically -->
-            </div>
-            <div class="mt-6 flex justify-end gap-2">
-                <button onclick="closeModal('detailModal')" class="bg-gray-500 text-white px-4 py-2 rounded-lg hover:bg-gray-600">
-                    Cerrar
-                </button>
-                <button id="modalEditBtn" onclick="editCurrentItem()" class="bg-yellow-500 text-white px-4 py-2 rounded-lg hover:bg-yellow-600">
-                    <i class="bi bi-pencil"></i> Editar
-                </button>
-                <button id="modalPrintBtn" onclick="printCurrentItem()" class="bg-purple-500 text-white px-4 py-2 rounded-lg hover:bg-purple-600">
-                    <i class="bi bi-printer"></i> Imprimir
-                </button>
-                <button id="modalDeleteBtn" onclick="deleteCurrentItem()" class="bg-red-500 text-white px-4 py-2 rounded-lg hover:bg-red-600">
-                    <i class="bi bi-trash"></i> Eliminar
-                </button>
-            </div>
+    <div id="detailModal" class="history-modal hidden" role="dialog" aria-modal="true" aria-labelledby="historyDetailTitle">
+        <div class="bg-white rounded-lg shadow-xl">
+            <div class="history-detail-header"><h2 id="historyDetailTitle" class="text-lg font-semibold">Consulta de registro</h2><button id="closeHistoryDetailBtn" type="button" onclick="closeModal('detailModal')" aria-label="Cerrar consulta" class="btn btn-secondary">×</button></div>
+            <div id="detailContent" class="history-detail-content"></div>
+            <div class="history-detail-actions"><button type="button" onclick="closeModal('detailModal')" class="btn btn-secondary">Cerrar</button><button id="modalPrintBtn" type="button" onclick="printCurrentItem()" class="btn btn-primary">Imprimir consulta</button><a id="historyManageLink" target="_blank" rel="noopener noreferrer" class="btn btn-secondary" hidden>Abrir módulo correspondiente</a></div>
         </div>
     </div>
-
-    <!-- Edit Modal -->
-    <div id="editModal" class="fixed inset-0 bg-black bg-opacity-50 hidden items-center justify-center z-50">
-        <div class="bg-white rounded-xl shadow-xl max-w-md w-full mx-4 p-6">
-            <div class="flex justify-between items-center mb-4">
-                <h3 id="editModalTitle" class="text-xl font-bold text-gray-800">Editar</h3>
-                <button onclick="closeModal('editModal')" class="text-gray-400 hover:text-gray-600">
-                    <i class="bi bi-x-lg text-xl"></i>
-                </button>
-            </div>
-            <div id="editFormContent" class="space-y-4 max-h-96 overflow-y-auto">
-                <!-- Edit form loaded dynamically -->
-            </div>
-            <div class="mt-6 flex justify-end gap-2">
-                <button onclick="closeModal('editModal')" class="bg-gray-500 text-white px-4 py-2 rounded-lg hover:bg-gray-600">
-                    Cancelar
-                </button>
-                <button onclick="saveEdit()" class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700">
-                    <i class="bi bi-check-lg"></i> Guardar Cambios
-                </button>
-            </div>
-        </div>
-    </div>
-
-    <!-- Footer -->
-    <footer class="bg-gray-800 text-white mt-12 py-6">
-        <div class="container mx-auto px-4 text-center">
-            <p class="text-gray-400 text-sm">&copy; 2024 Condominio Manager. Todos los derechos reservados.</p>
-        </div>
-    </footer>
-
+    <script src="../js/shared.js"></script>
+    <script src="../js/auth.js"></script>
     <script src="../js/api.js"></script>
     <script src="../js/utils.js"></script>
     <script src="../js/history.js"></script>

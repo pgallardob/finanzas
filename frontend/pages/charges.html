@@ -3,216 +3,125 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Cobros - Finanzas Condominio</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+    <title>Gastos Comunes - Administrador Condominio</title>
+    <link rel="stylesheet" href="/css/tailwind.css">
+    <link rel="stylesheet" href="/css/vendor/bootstrap-icons.css">
     <link rel="stylesheet" href="../css/styles.css">
+    <link rel="stylesheet" href="../css/charges.css">
+    <link rel="stylesheet" href="/css/footer.css">
+    <script src="/js/footer.js" defer></script>
 </head>
-<body class="bg-gray-50">
-    <!-- Header -->
-    <header class="bg-white shadow-sm border-b">
-        <div class="max-w-7xl mx-auto px-4 py-4 flex justify-between items-center">
-            <h1 class="text-2xl font-bold text-gray-800">Cobros Mensuales</h1>
-            <div class="flex items-center gap-4">
-                <a href="../index.html" class="bg-blue-700 hover:bg-blue-800 px-4 py-2 rounded-lg transition text-white">
-                    <i class="bi bi-arrow-left"></i> Volver
-                </a>
-                <button id="logoutBtn" class="bg-blue-700 hover:bg-blue-800 px-4 py-2 rounded-lg transition text-white">
-                    <i class="bi bi-box-arrow-right"></i> Salir
-                </button>
-            </div>
+<body class="charges-page bg-gray-100 min-h-screen">
+    <header class="bg-blue-600 text-white shadow">
+        <div class="container mx-auto p-4 charges-toolbar">
+            <div><h1 class="text-2xl font-bold">Administrador Condominio</h1><p>Gastos Comunes</p></div>
+            <nav class="charges-toolbar"><a href="../index.html" data-module-back class="btn btn-primary">Volver</a><button id="logoutBtn" class="btn btn-primary">Salir</button></nav>
         </div>
     </header>
-
-    <!-- Main Content -->
-    <main class="max-w-7xl mx-auto px-4 py-6">
-        <!-- KPI Cards -->
-        <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
-            <div class="bg-white rounded-lg shadow p-4 border-l-4 border-blue-500">
-                <div class="text-sm text-gray-600">Total Cobros</div>
-                <div class="text-2xl font-bold" id="totalCharges">$0</div>
-            </div>
-            <div class="bg-white rounded-lg shadow p-4 border-l-4 border-green-500">
-                <div class="text-sm text-gray-600">Pagados</div>
-                <div class="text-2xl font-bold" id="paidCharges">$0</div>
-            </div>
-            <div class="bg-white rounded-lg shadow p-4 border-l-4 border-yellow-500">
-                <div class="text-sm text-gray-600">Pendientes</div>
-                <div class="text-2xl font-bold" id="pendingCharges">$0</div>
-            </div>
-            <div class="bg-white rounded-lg shadow p-4 border-l-4 border-red-500">
-                <div class="text-sm text-gray-600">Vencidos</div>
-                <div class="text-2xl font-bold" id="overdueCharges">$0</div>
+    <main class="container mx-auto p-4" id="chargesContent" aria-busy="true">
+        <div class="charges-toolbar mb-4">
+            <div><h2 class="text-2xl font-bold">Gastos Comunes</h2><p id="chargeCommunityName">Consultando comunidad...</p></div>
+            <div class="charges-toolbar">
+                <button id="refreshChargesBtn" class="btn btn-secondary" onclick="loadCharges()">Actualizar</button>
+                <button id="generateChargesBtn" data-charge-write hidden class="btn btn-primary" onclick="openGenerateModal()">Generar mes</button>
+                <button id="newChargeBtn" data-charge-write hidden class="btn btn-success" onclick="openChargeModal()">Nuevo cobro</button>
             </div>
         </div>
-
-        <!-- Action Buttons -->
-        <div class="flex gap-2 mb-6">
-            <button onclick="openGenerateModal()" class="btn btn-primary">
-                <i class="bi bi-lightning"></i> Generar Mes
-            </button>
-            <button onclick="openChargeModal()" class="btn btn-success">
-                <i class="bi bi-plus-lg"></i> Nuevo Cobro
-            </button>
-        </div>
-
-        <!-- Filters -->
-        <div class="bg-white rounded-lg shadow mb-6 p-4">
-            <div class="flex flex-wrap gap-3 items-end">
-                <div class="w-48">
-                    <label class="block text-sm font-medium text-gray-700 mb-1">Período</label>
-                    <input type="month" id="filterPeriod" class="form-input">
-                </div>
-                <div class="w-48">
-                    <label class="block text-sm font-medium text-gray-700 mb-1">Estado</label>
-                    <select id="filterStatus" class="form-input">
-                        <option value="">Todos</option>
-                        <option value="pending">Pendiente</option>
-                        <option value="partial">Parcial</option>
-                        <option value="paid">Pagado</option>
-                        <option value="overdue">Vencido</option>
-                    </select>
-                </div>
-                <div class="w-48">
-                    <label class="block text-sm font-medium text-gray-700 mb-1">Propiedad (N° Casa)</label>
-                    <input type="text" id="filterProperty" class="form-input" placeholder="Ej: 101">
-                </div>
-                <button onclick="applyFilters()" class="btn btn-primary">
-                    <i class="bi bi-search"></i> Filtrar
-                </button>
-                <button onclick="clearFilters()" class="btn btn-secondary">
-                    <i class="bi bi-x-circle"></i> Limpiar
-                </button>
+        <p id="chargesStatus" class="charges-status" role="status" aria-live="polite" data-state="loading">Cargando gastos comunes...</p>
+        <p id="chargeCommunityNotice" class="charges-help" hidden>El superadmin debe configurar primero la comunidad y su catálogo. <a href="community.html" data-permission="users.manage">Configurar comunidad</a></p>
+        <p id="chargeRoleNotice" class="charges-help">Los importes son propios de esta comunidad y los ingresa manualmente el superadmin. No hay una tarifa ni una tasa de interés predeterminadas.</p>
+        <section aria-label="Resumen de todos los períodos" class="charges-summary">
+            <div class="charges-panel"><h3>Total emitido</h3><strong id="totalCharges">—</strong></div>
+            <div class="charges-panel"><h3>Abonos aprobados</h3><strong id="paidCharges">—</strong></div>
+            <div class="charges-panel"><h3>Saldo pendiente / parcial</h3><strong id="pendingCharges">—</strong></div>
+            <div class="charges-panel"><h3>Saldo vencido</h3><strong id="overdueCharges">—</strong></div>
+        </section>
+        <p class="charges-help">Resumen de todos los períodos registrados. Los filtros siguientes se aplican al listado y sus reportes.</p>
+        <form id="chargeFilters" class="charges-panel mb-4">
+            <div class="charges-grid">
+                <div><label for="filterPeriod">Período</label><input type="month" id="filterPeriod" class="form-input"></div>
+                <div><label for="filterStatus">Estado</label><select id="filterStatus" class="form-input"><option value="">Seleccione una opción</option></select></div>
+                <div><label for="filterProperty">Unidad</label><input id="filterProperty" class="form-input" placeholder="Número o identificador"></div>
+                <div><label for="filterOwnerRut">RUT del propietario</label><input id="filterOwnerRut" class="form-input" placeholder="RUT completo o parcial"></div>
+                <div><label for="filterOwnerName">Nombre del propietario</label><input id="filterOwnerName" class="form-input" placeholder="Nombre completo o parcial"></div>
             </div>
-        </div>
-
-        <!-- Table -->
-        <div class="bg-white rounded-lg shadow overflow-hidden">
-            <table class="min-w-full divide-y divide-gray-200">
-                <thead class="bg-gray-50">
-                    <tr>
-                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Propiedad</th>
-                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Propietario</th>
-                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Período</th>
-                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Concepto</th>
-                        <th class="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase">Monto</th>
-                        <th class="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase">Interés</th>
-                        <th class="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase">Total</th>
-                        <th class="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase">Estado</th>
-                        <th class="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase">Vencimiento</th>
-                        <th class="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase">Acciones</th>
-                    </tr>
-                </thead>
-                <tbody id="chargesTableBody" class="divide-y divide-gray-200">
-                    <!-- Dynamic content -->
-                </tbody>
-            </table>
-            <div class="bg-gray-50 px-4 py-3 border-t flex justify-between items-center">
-                <span id="paginationInfo" class="text-sm text-gray-600">Sin registros</span>
-                <div id="paginationControls" class="flex gap-2"></div>
+            <div class="charges-toolbar mt-4">
+                <button type="submit" class="btn btn-primary">Filtrar</button>
+                <button type="button" onclick="clearFilters()" class="btn btn-secondary">Limpiar</button>
+                <button id="exportChargesBtn" type="button" onclick="exportCharges()" class="btn btn-success">Exportar CSV</button>
+                <button id="printChargesBtn" type="button" onclick="printCharges()" class="btn btn-secondary">Imprimir</button>
             </div>
-        </div>
+        </form>
+        <section class="charges-panel">
+            <div class="charges-toolbar mb-4"><h3 class="font-bold">Cobros registrados</h3><span id="totalChargeRecords">0 registros</span></div>
+            <div class="charges-table-scroll">
+                <table class="data-table">
+                    <thead><tr><th>Unidad</th><th>Propietario legal</th><th>Período</th><th>Concepto</th><th>Monto base</th><th>Interés</th><th>Recargo</th><th>Total</th><th>Abonos</th><th>Saldo</th><th>Estado</th><th>Vencimiento</th><th>Acciones</th></tr></thead>
+                    <tbody id="chargesTableBody"></tbody>
+                </table>
+            </div>
+            <div class="charges-toolbar mt-4"><span id="paginationInfo">Sin registros</span><div id="paginationControls"></div></div>
+        </section>
     </main>
 
-    <!-- Generate Modal -->
-    <div id="generateModal" class="modal hidden fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center">
-        <div class="bg-white rounded-lg shadow-xl max-w-md w-full mx-4">
-            <div class="px-6 py-4 border-b flex justify-between items-center">
-                <h3 class="text-lg font-semibold">Generar Cobros Mensuales Masivos</h3>
-                <button onclick="closeModal('generateModal')" class="text-gray-400 hover:text-gray-600">
-                    <i class="bi bi-x-lg"></i>
-                </button>
-            </div>
-            <div class="p-6">
-                <div class="bg-blue-50 border border-blue-200 rounded p-3 mb-4 text-sm text-blue-800">
-                    <i class="bi bi-info-circle"></i>
-                    Esta función crea automáticamente cobros de <strong>gasto común</strong> para <strong>TODAS las propiedades activas</strong> con el mismo monto base.
-                </div>
-                <div class="space-y-4">
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-1">Período (Mes a cobrar)</label>
-                        <input type="month" id="genPeriod" class="form-input w-full" required>
+    <div id="generateModal" class="charges-modal" hidden role="dialog" aria-modal="true" aria-labelledby="generateTitle">
+        <div class="charges-dialog">
+            <div class="charges-toolbar"><h2 id="generateTitle" class="text-xl font-bold">Generar Gastos Comunes</h2><button type="button" onclick="closeModal('generateModal')" aria-label="Cerrar generación">✕</button></div>
+            <p class="charges-help">Ingrese el monto para esta comunidad y seleccione expresamente las unidades. El mismo monto se aplica solo a las seleccionadas; los cobros existentes del período se omiten sin modificarlos.</p>
+            <form id="generateChargeForm">
+                <fieldset id="generateChargeFields">
+                    <div class="charges-grid">
+                        <div><label for="genPeriod">Período *</label><input id="genPeriod" type="month" class="form-input" required></div>
+                        <div><label for="genAmount">Monto base por unidad ($) *</label><input id="genAmount" type="number" min="1" step="1" class="form-input" required placeholder="Ingrese el monto"></div>
+                        <div><label for="genDueDate">Fecha de vencimiento *</label><input id="genDueDate" type="date" class="form-input" required></div>
                     </div>
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-1">Monto Base por Propiedad ($)</label>
-                        <input type="number" id="genAmount" class="form-input w-full" placeholder="Ej: 50000" required>
-                    </div>
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-1">Fecha Límite de Pago</label>
-                        <input type="date" id="genDueDate" class="form-input w-full" required>
-                    </div>
-                </div>
-            </div>
-            <div class="px-6 py-4 border-t bg-gray-50 flex justify-end gap-2">
-                <button onclick="closeModal('generateModal')" class="btn btn-secondary">Cancelar</button>
-                <button onclick="generateCharges()" class="btn btn-primary">Generar</button>
-            </div>
-        </div>
-    </div>
-
-    <!-- Charge Modal -->
-    <div id="chargeModal" class="modal hidden fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center">
-        <div class="bg-white rounded-lg shadow-xl max-w-md w-full mx-4">
-            <div class="px-6 py-4 border-b flex justify-between items-center">
-                <h3 id="chargeModalTitle" class="text-lg font-semibold">Nuevo Cobro</h3>
-                <button onclick="closeModal('chargeModal')" class="text-gray-400 hover:text-gray-600">
-                    <i class="bi bi-x-lg"></i>
-                </button>
-            </div>
-            <form id="chargeForm" onsubmit="handleChargeSubmit(event)">
-                <input type="hidden" id="chargeId">
-                <div class="p-6 space-y-4">
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-1">Propiedad</label>
-                        <select id="chargePropertyId" class="form-input w-full" required>
-                            <option value="">Seleccionar...</option>
-                        </select>
-                    </div>
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-1">Período</label>
-                        <input type="month" id="chargePeriod" class="form-input w-full" required>
-                    </div>
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-1">Concepto</label>
-                        <input type="text" id="chargeConcept" class="form-input w-full" placeholder="Gasto común">
-                    </div>
-                    <div class="grid grid-cols-2 gap-3">
-                        <div>
-                            <label class="block text-sm font-medium text-gray-700 mb-1">Monto</label>
-                            <input type="number" id="chargeAmount" class="form-input w-full" required>
-                        </div>
-                        <div>
-                            <label class="block text-sm font-medium text-gray-700 mb-1">Interés</label>
-                            <input type="number" id="chargeInterest" class="form-input w-full" value="0">
-                        </div>
-                    </div>
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-1">Fecha Vencimiento</label>
-                        <input type="date" id="chargeDueDate" class="form-input w-full" required>
-                    </div>
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-1">Estado</label>
-                        <select id="chargeStatus" class="form-input w-full" required>
-                            <option value="pending">Pendiente</option>
-                            <option value="partial">Parcial</option>
-                            <option value="paid">Pagado</option>
-                            <option value="overdue">Vencido</option>
-                        </select>
-                    </div>
-                </div>
-                <div class="px-6 py-4 border-t bg-gray-50 flex justify-end gap-2">
-                    <button type="button" onclick="closeModal('chargeModal')" class="btn btn-secondary">Cancelar</button>
-                    <button type="submit" class="btn btn-success">Guardar</button>
-                </div>
+                    <div class="charges-toolbar mt-4"><button type="button" class="btn btn-secondary" onclick="selectGenerationUnits(true)">Seleccionar todas las disponibles</button><button type="button" class="btn btn-secondary" onclick="selectGenerationUnits(false)">Quitar selección</button></div>
+                    <fieldset class="mt-4"><legend class="font-bold">Unidades de la comunidad *</legend><div id="generationUnitChoices" class="charges-unit-choices"></div></fieldset>
+                    <p id="generationPreview" class="charges-help" aria-live="polite"></p>
+                </fieldset>
+                <p id="generateChargeError" role="alert" class="charges-error"></p>
+                <div class="charges-toolbar"><button type="button" class="btn btn-secondary" onclick="closeModal('generateModal')">Cancelar</button><button type="submit" class="btn btn-primary">Confirmar generación</button></div>
             </form>
         </div>
     </div>
-
-    <!-- Toast Container -->
-    <div id="toastContainer" class="fixed bottom-4 right-4 z-50 space-y-2"></div>
-
-    <script src="../js/api.js"></script>
-    <script src="../js/utils.js"></script>
-    <script src="../js/charges.js"></script>
+    <div id="chargeModal" class="charges-modal" hidden role="dialog" aria-modal="true" aria-labelledby="chargeModalTitle">
+        <div class="charges-dialog">
+            <div class="charges-toolbar"><h2 id="chargeModalTitle" class="text-xl font-bold">Nuevo cobro</h2><button type="button" onclick="closeModal('chargeModal')" aria-label="Cerrar cobro">✕</button></div>
+            <form id="chargeForm" aria-describedby="chargeStatusExplanation">
+                <input id="chargeId" type="hidden">
+                <fieldset id="chargeFields">
+                    <div class="charges-grid">
+                        <div id="chargeBuildingField" hidden><label for="chargeBuilding">Edificio / torre *</label><select id="chargeBuilding" class="form-input" disabled><option value="">Seleccione una opción</option></select></div>
+                        <div id="chargeFloorField" hidden><label for="chargeFloor">Piso *</label><select id="chargeFloor" class="form-input" disabled><option value="">Seleccione una opción</option></select></div>
+                        <div><label id="chargePropertyLabel" for="chargePropertyId">Unidad del catálogo *</label><select id="chargePropertyId" class="form-input" required><option value="">Seleccione una opción</option></select></div>
+                        <div><label for="chargePeriod">Período *</label><input id="chargePeriod" type="month" class="form-input" required></div>
+                        <div><label for="chargeConcept">Concepto</label><input id="chargeConcept" class="form-input" placeholder="Gasto común"></div>
+                        <div><label for="chargeAmount">Monto base ($) *</label><input id="chargeAmount" type="number" min="1" step="1" class="form-input" required placeholder="Ingrese el monto"></div>
+                        <div><label for="chargeInterest">Interés ($) *</label><input id="chargeInterest" type="number" min="0" step="1" class="form-input" required placeholder="Ingrese 0 si no corresponde"></div>
+                        <div><label for="chargeLateFee">Recargo ($) *</label><input id="chargeLateFee" type="number" min="0" step="1" class="form-input" required placeholder="Ingrese 0 si no corresponde"></div>
+                        <div><label for="chargeDueDate">Vencimiento *</label><input id="chargeDueDate" type="date" class="form-input" required></div>
+                    </div>
+                    <p id="chargeLocationHelp" class="charges-help" hidden></p>
+                    <p id="chargeStatusExplanation" class="charges-help">El sistema calcula el estado según el vencimiento y los pagos aprobados. No se elige manualmente; se muestra en el listado de cobros. Para importes distintos por unidad, registre un cobro individual para cada una.</p>
+                </fieldset>
+                <p id="chargeFormError" role="alert" class="charges-error"></p>
+                <div class="charges-toolbar"><button type="button" onclick="closeModal('chargeModal')" class="btn btn-secondary">Cancelar</button><button type="submit" class="btn btn-success">Guardar</button></div>
+            </form>
+        </div>
+    </div>
+    <div id="interestModal" class="charges-modal" hidden role="dialog" aria-modal="true" aria-labelledby="interestTitle">
+        <div class="charges-dialog">
+            <h2 id="interestTitle" class="text-xl font-bold">Aplicar interés manual</h2>
+            <p id="interestChargeDescription" class="charges-help"></p>
+            <form id="interestForm">
+                <input id="interestChargeId" type="hidden">
+                <label for="interestRate">Porcentaje explícito (%) *</label><input id="interestRate" type="number" min="0" max="100" step="any" class="form-input" required placeholder="Ingrese el porcentaje autorizado">
+                <p class="charges-help">No hay tasa predeterminada. Se conserva el cálculo plano existente sobre el monto base; no es un interés diario ni se acumula en cada repetición.</p>
+                <p id="interestFormError" role="alert" class="charges-error"></p>
+                <div class="charges-toolbar"><button type="button" onclick="closeModal('interestModal')" class="btn btn-secondary">Cancelar</button><button type="submit" class="btn btn-primary">Aplicar</button></div>
+            </form>
+        </div>
+    </div>
+    <script src="../js/shared.js"></script><script src="../js/auth.js"></script><script src="../js/api.js"></script><script src="../js/utils.js"></script><script src="../js/form-selects.js"></script><script src="../js/charges.js"></script>
 </body>
 </html>

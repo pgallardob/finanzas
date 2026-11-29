@@ -1,242 +1,67 @@
-# Sistema de Finanzas - Condominio Manager
+# Administrador Condominio
 
-Sistema web para la administración de finanzas de condominios, incluyendo gestión de propietarios, propiedades, pagos, gastos comunes, empleados y reportes.
+Administración de comunidades, unidades, propietarios, arrendatarios, cobros, pagos, egresos, personal y documentos. Backend Express/TypeScript, frontend JavaScript y PostgreSQL compatible con Neon.
 
-## Tecnologías Utilizadas
+**Esquema vigente: 10. Estado de publicación: bloqueado hasta validar el entorno de producción.** Las prioridades, evidencia E2E y límites están en [Preparación para producción](docs/PRODUCTION_READINESS.md).
 
-### Backend
-- **Node.js** + **Express** - Servidor web
-- **TypeScript** - Tipado estático
-- **Supabase** - Base de datos PostgreSQL y autenticación
-- **ES Modules** - Módulos modernos de JavaScript
+## Iniciar una instalación ya configurada
 
-### Frontend
-- **HTML5** semántico
-- **Tailwind CSS** - Framework CSS utilitario
-- **Chart.js** - Gráficos y visualizaciones
-- **Bootstrap Icons** - Iconos vectoriales
-- **Vanilla JavaScript** - Sin frameworks pesados
+Desde la raíz:
 
-## Estructura del Proyecto
-
-```
-condominiofrontback/
-├── backend/                    # API REST
-│   ├── scr/                   # Código fuente
-│   │   ├── app.ts            # Punto de entrada
-│   │   ├── config/           # Configuraciones
-│   │   │   └── supabase.ts   # Cliente Supabase
-│   │   ├── controllers/      # Controladores HTTP
-│   │   │   ├── ownersController.ts
-│   │   │   └── propertiesController.ts
-│   │   ├── routes/           # Definición de rutas
-│   │   │   ├── owners.ts
-│   │   │   └── properties.ts
-│   │   └── services/         # Lógica de negocio
-│   │       ├── ownersService.ts
-│   │       └── propertiesService.ts
-│   ├── package.json
-│   └── tsconfig.json
-├── frontend/                  # Aplicación web
-│   ├── index.html            # Página principal
-│   ├── css/
-│   │   └── styles.css        # Estilos personalizados
-│   ├── js/
-│   │   ├── api.js            # Cliente API
-│   │   ├── main.js           # Funciones utilitarias
-│   │   ├── dashboard.js      # Gráficos del dashboard
-│   │   ├── owners.js         # Lógica de propietarios
-│   │   └── properties.js     # Lógica de propiedades
-│   └── pages/                # Páginas del sistema
-│       ├── dashboard.html    # Dashboard con gráficos
-│       ├── owners.html       # CRUD propietarios
-│       └── properties.html   # CRUD propiedades
-└── docs/                     # Documentación
-    ├── detalles.md           # Requerimientos detallados
-    ├── architecture.md       # Arquitectura del sistema
-    ├── database.md           # Modelo de datos
-    ├── api-spec.md           # Especificación API
-    └── strategy.md           # Estrategia de desarrollo
+```powershell
+pnpm --dir backend dev
 ```
 
-## Funcionalidades Implementadas
+Abrir **http://127.0.0.1:3001/** en Chrome. Mantener abierta la consola; el modo desarrollo no instala un servicio. Si el puerto ya está ocupado, comprobar la instancia existente antes de iniciar otra. `/ping` verifica el servidor; `/api/health`, la conexión y capacidades.
 
-### 1. Página Principal (index.html)
-- Cards de navegación para cada módulo
-- Resumen rápido de KPIs
-- Diseño responsivo con Tailwind CSS
+**No ejecutar `db:setup`, bootstrap, semillas ni migraciones para arrancar esta instalación con datos.** Si falla una consulta, comprobar el servidor y actualizar sin borrar cuentas, permisos, movimientos o almacenamiento del navegador.
 
-### 2. Dashboard (pages/dashboard.html)
-- Gráficos de ingresos vs egresos (6 meses)
-- Distribución de deuda (doughnut chart)
-- Gastos por categoría (horizontal bar)
-- Estado de pagos del mes (pie chart)
-- Desglose detallado de gastos:
-  - Gastos Comunes ($1.104.000)
-  - Sueldos Personal ($539.000)
-  - Jardín y Plaza ($85.000)
-  - Mantención Equipamiento ($120.000)
-  - Materiales ($65.000)
-  - Administración ($400.000)
+## Producción e instalaciones nuevas
 
-### 3. Módulo Propietarios (pages/owners.html)
-- **CRUD Completo:**
-  - Crear nuevo propietario (modal)
-  - Ver listado con paginación (5 registros por página)
-  - Editar propietario
-  - Eliminar propietario (soft delete)
-- **Filtros avanzados:**
-  - Por RUT
-  - Por Nombre
-  - Por N° de Casa/Depto
-  - Por todos los campos
-- **Botones de acción:**
-  - Filtrar / Limpiar
-  - Exportar a Excel
-  - Imprimir
-- **Campos:**
-  - RUT (PK)
-  - Nombre Completo
-  - Email
-  - Teléfono
-  - Dirección
-  - Estado (Activo/Inactivo)
+Cada cliente utiliza su propia base, almacenamiento, secretos y superadministrador; no existe una cuenta universal del desarrollador. Seguir [INSTALL.md](deploy/INSTALL.md) y resolver los [bloqueos P0](docs/PRODUCTION_READINESS.md#p0--bloquean-la-puesta-en-producción).
 
-### 4. Módulo Propiedades (pages/properties.html)
-- **CRUD Completo:**
-  - Crear nueva propiedad (modal)
-  - Ver listado con paginación
-  - Editar propiedad
-  - Eliminar propiedad
-- **Filtros avanzados:**
-  - Por N° Unidad
-  - Por Torre
-  - Por Propietario
-- **Campos:**
-  - N° Unidad
-  - Torre
-  - Piso
-  - Propietario (relación)
-  - Coeficiente
-  - Estado
+El usuario autorizó [Render gratuito con frontend y API juntos](deploy/RENDER.md), manteniendo Neon, en modo de emisión y descarga sin archivo de adjuntos. El [Blueprint](render.yaml) no incluye discos o servicios de pago. La cuenta SQL técnica limitada ya fue creada y validada; falta publicar el código revisado y configurar el servicio. El [ejecutable de escritorio](desktop/README.md) abrirá su URL HTTPS real; no sustituye el backend ni instala un servidor en el PC.
 
-## API Endpoints
+La entrega incluye solo runtime compilado, frontend, activos/licencias y configuración de ejemplo. No incluye pruebas, datos, `.env`, `conecnueva.txt`, documentos ni claves. No usar candidatos antiguos eliminados como si fueran una entrega vigente.
 
-### Propietarios
-```
-GET    /api/owners          # Listar todos
-GET    /api/owners/:rut     # Obtener uno
-POST   /api/owners          # Crear
-PUT    /api/owners/:rut     # Actualizar
-DELETE /api/owners/:rut     # Eliminar (soft delete)
+## Pruebas
+
+Se requiere Node 22 o superior; la evidencia reciente usa **22.23.5**. Las pruebas ejecutan HTTP/Chrome sobre bases y almacenamiento aislados, no sobre la base configurada.
+
+```powershell
+pnpm --dir backend typecheck
+pnpm --dir backend test
+pnpm --dir backend audit --prod
 ```
 
-### Propiedades
-```
-GET    /api/properties      # Listar todas
-GET    /api/properties/:id  # Obtener una
-POST   /api/properties      # Crear
-PUT    /api/properties/:id  # Actualizar
-DELETE /api/properties/:id  # Eliminar
-```
+Para compilar sin retirar archivos generados existentes: desde `backend`, `pnpm exec tsc`. Las pruebas activas son una protección del proyecto, no versiones antiguas. Ver [estrategia y comandos E2E](docs/testing-strategy.md).
 
-### Arrendatarios (Tenants)
-```
-GET    /api/tenants         # Listar todos
-GET    /api/tenants/:rut    # Obtener uno
-POST   /api/tenants         # Crear
-PUT    /api/tenants/:rut    # Actualizar
-DELETE /api/tenants/:rut    # Eliminar (soft delete)
-```
+## Reglas que se conservan
 
-## Modelo de Datos (Supabase)
+- Usuario de acceso, correo, cargo, comunidades y unidades son datos distintos. Usar el usuario exacto al ingresar, especialmente con correo compartido.
+- Solo pagos aprobados y no eliminados descuentan deuda; estados de pago y morosidad son conceptos independientes. El sistema registra movimientos, no ejecuta transferencias bancarias.
+- Los montos se expresan en pesos chilenos enteros; no se cambian fórmulas o redondeos por limpieza.
+- Una pestaña opera en una comunidad autorizada. No se transfieren registros, valores o documentos entre comunidades.
+- Estado de unidad, propiedad legal, ocupación y acceso de cuentas son independientes. Los colores no conceden permisos ni prueban una venta.
+- Documentos y firmas originales se conservan. Confirmación/reenvío/recuperación mantienen respuestas públicas genéricas, sin garantizar llegada a un buzón.
 
-### Tablas Principales
-- `owners` - Propietarios (RUT como PK)
-- `properties` - Propiedades (UUID como PK)
-- `tenants` - Arrendatarios (RUT como PK, incluye family_group y status)
-- `charges` - Gastos comunes/cobros
-- `payments` - Pagos registrados
-- `expenses` - Egresos/gastos
-- `employees` - Empleados
-- `payslips` - Liquidaciones
-- `providers` - Proveedores
-- `audit_logs` - Logs de auditoría
+## Guías operativas
 
-## Cómo ejecutar el proyecto
+| Área | Guías |
+| --- | --- |
+| Configuración y datos | [Comunidades](docs/COMMUNITY_SETUP.md), [aislamiento](docs/COMMUNITY_ISOLATION.md), [modelo](docs/database.md) |
+| Seguridad | [Usuarios](docs/USUARIOS.md), [ingreso](docs/LOGIN_RBAC.md), [registro/recuperación](docs/REGISTRATION_RECOVERY.md), [privilegios](docs/ROLE_PRIVILEGES.md), [matriz](docs/roles-permissions.md) |
+| Unidades y personas | [Unidades](docs/PROPERTIES.md), [estados/colores](docs/UNIT_STATES.md), [propietarios y arrendatarios](docs/OWNERS.md) |
+| Finanzas | [Gastos comunes](docs/COMMON_CHARGES.md), [pagos](docs/PAGOS.md), [morosidad](docs/MOROSIDAD.md), [egresos](docs/EGRESOS.md) |
+| Personal | [Empleados](docs/EMPLEADOS.md), [ampliación laboral](docs/EMPLOYEE_LABOR_SETUP.md), [liquidaciones](docs/LIQUIDACIONES.md) |
+| Consultas y documentos | [Historial](docs/HISTORIAL.md), [reportes](docs/REPORTES.md), [Mi cuenta](docs/MI_CUENTA.md), [certificados](docs/CERTIFICADOS.md), [firmas](docs/FIRMAS_ELECTRONICAS.md), [formatos](docs/CERTIFICATE_TEMPLATES.md) |
+| Interfaz | [Navegación](docs/NAVIGATION.md), [footer](docs/FOOTER.md) |
+| Instalación y desarrollo | [Instalaciones independientes](docs/CLIENT_INSTALLATION.md), [arquitectura](docs/architecture.md), [API](docs/api-spec.md), [variables](docs/env-spec.md), [Neon](docs/NEON_SETUP.md) |
 
-### 1. Configurar Base de Datos (Supabase)
+## Archivos privados
 
-#### Paso 1: Crear proyecto en Supabase
-1. Ir a https://supabase.com
-2. Crear nuevo proyecto
-3. Guardar las credenciales (URL y Service Key)
+`conecnueva.txt` se conserva y no se incluye en Git ni paquetes. La configuración real, documentos y firmas deben permanecer privados; las dependencias, activos/licencias y pruebas necesarias no se eliminan por no ejecutarse en producción.
 
-#### Paso 2: Crear tablas
-Ejecutar el script SQL ubicado en `CREAR BASE DE DATOS.txt` en el SQL Editor de Supabase.
+Los informes, roadmaps y capturas históricos retirados fueron sustituidos por el estado actual y las guías anteriores. No restaurar cargas antiguas ni recuentos de ejemplo sobre movimientos posteriores.
 
-#### Paso 3: Ejecutar migraciones adicionales
-Para agregar campos adicionales a arrendatarios, ejecutar:
-```sql
--- docs/migration_add_tenant_fields.sql
-ALTER TABLE tenants ADD COLUMN IF NOT EXISTS family_group INTEGER DEFAULT 1;
-ALTER TABLE tenants ADD COLUMN IF NOT EXISTS status TEXT DEFAULT 'activo';
-```
-
-### 2. Configurar Variables de Entorno
-
-Crear archivo `backend/.env`:
-```
-SUPABASE_URL=https://your-project.supabase.co
-SUPABASE_SERVICE_KEY=your-service-role-key
-```
-
-### 3. Levantar Backend
-```bash
-cd backend
-pnpm install
-pnpm dev
-```
-Servidor correrá en http://localhost:3000
-
-### 4. Levantar Frontend
-```bash
-cd frontend
-npx serve .
-```
-O usar Live Server en VS Code.
-
-## Características del Sistema
-
-### Diseño UI/UX
-- **Moderno y elegante** con Tailwind CSS
-- **Totalmente responsivo** (mobile-first)
-- **Iconos Bootstrap** para mejor UX
-- **Animaciones suaves** en cards y modales
-- **Color coding** por módulo (cada sección tiene su color distintivo)
-
-### Funcionalidades
-- **Soft Delete** - Los registros se marcan como inactivos, no se eliminan físicamente
-- **Paginación** - 5 registros por página con navegación
-- **Filtros combinados** - Múltiples criterios de búsqueda
-- **Exportación** - A formato CSV/Excel
-- **Impresión** - Optimizada para tablas
-- **Validación de formularios** - Campos obligatorios marcados
-
-### Seguridad
-- **ES Modules** - Código modular y mantenible
-- **Soft Delete** - Prevención de pérdida de datos
-- **Validación de tipos** - TypeScript en backend
-
-## Próximos Pasos Sugeridos
-
-1. **Autenticación** - Implementar login con Supabase Auth
-2. **Módulo de Pagos** - Registrar pagos de propietarios
-3. **Módulo de Gastos** - Control de egresos del condominio
-4. **Módulo de Empleados** - Gestión de personal
-5. **Reportes** - Generación de informes PDF
-6. **Notificaciones** - Alertas de morosidad
-7. **Backup automático** - Respaldos de la base de datos
-
-## Desarrollado por
-Sistema desarrollado siguiendo las especificaciones del proyecto Condominio Manager.
+Los créditos personalizados de **P.Gallardo** permanecen en la interfaz. Cambios locales, sin publicación automática. Continuación: [gu?a de despliegue](deploy/RENDER.md).

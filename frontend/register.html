@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Registrarse - Administrador Condominio</title>
+    <link rel="stylesheet" href="/css/styles.css"><link rel="stylesheet" href="/css/auth.css">
+    <link rel="stylesheet" href="/css/password-controls.css">
+    <link rel="stylesheet" href="/css/footer.css">
+    <script src="/js/footer.js" defer></script>
+</head>
+<body class="auth-shell auth-registration-shell"><main class="auth-card auth-wide auth-registration">
+    <h1 class="auth-title">Crear una cuenta</h1><p class="auth-intro">Crea tu cuenta y confirma tu correo para comenzar.</p>
+    <div id="registerMessage" role="status" class="auth-status"></div>
+    <form id="registerForm" method="post" class="auth-form">
+        <div><label for="registerName" class="form-label">Nombre completo</label><input id="registerName" autocomplete="name" required maxlength="200" class="form-input"></div>
+        <div><label for="registerEmail" class="form-label">Correo electrónico</label><input id="registerEmail" type="email" autocomplete="email" required maxlength="254" class="form-input"></div>
+        <div id="registerUsernameGroup" class="auth-full" hidden><label for="registerUsername" class="form-label">Usuario de acceso único</label><input id="registerUsername" autocomplete="username" minlength="3" maxlength="48" pattern="[A-Za-z0-9][A-Za-z0-9._-]{2,47}" class="form-input" disabled><p class="auth-small">Identifica esta cuenta, no su cargo. Use letras sin acentos, números, puntos o guiones.</p></div>
+        <div class="auth-full"><label for="registerRole" class="form-label">Cargo solicitado</label><select id="registerRole" required class="form-input"><option value="user">Usuario</option><option value="treasurer">Tesorero</option><option value="secretary">Secretario</option></select></div>
+        <div id="rolePreview" class="role-preview auth-full" aria-live="polite"></div>
+        <div><label for="registerPassword" class="form-label">Contraseña (12 a 128 caracteres)</label><div class="password-wrap"><input id="registerPassword" type="password" autocomplete="new-password" required minlength="12" maxlength="128" class="form-input"><button type="button" class="password-toggle" data-password-target="registerPassword" aria-label="Mostrar contraseña"></button></div></div>
+        <div><label for="registerRepeat" class="form-label">Repetir contraseña</label><div class="password-wrap"><input id="registerRepeat" type="password" autocomplete="new-password" required minlength="12" maxlength="128" class="form-input"><button type="button" class="password-toggle" data-password-target="registerRepeat" aria-label="Mostrar contraseña"></button></div></div>
+        <p id="registerError" role="alert" class="auth-error auth-full"></p><button id="registerSubmit" type="submit" class="btn btn-primary auth-full">Registrarme</button>
+    </form>
+    <nav class="auth-links" aria-label="Opciones de registro"><a href="/login.html">Ya tengo una cuenta</a><a href="/verify-email.html">Reenviar verificación</a></nav>
+    <p class="auth-small">Tesorero y secretario requieren aprobación. El administrador asigna las unidades.</p>
+    <script src="/js/legacy-storage.js"></script><script src="/js/password-visibility.js"></script><script src="/js/password-feedback.js"></script><script src="/js/register.js"></script>
+</main></body></html>

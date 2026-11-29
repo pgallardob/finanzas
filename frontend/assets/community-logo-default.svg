@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-labelledby="logoTitle logoDescription">
+  <title id="logoTitle">Logo provisional de comunidad</title>
+  <desc id="logoDescription">Viviendas y edificio junto a un árbol, como símbolo de convivencia.</desc>
+  <rect x="8" y="8" width="240" height="240" rx="56" fill="#eff6ff"/>
+  <path d="M40 128 86 90l46 38" fill="none" stroke="#1e40af" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M52 128v64h68v-64" fill="#ffffff" stroke="#1e40af" stroke-width="10" stroke-linejoin="round"/>
+  <path d="M78 192v-36h20v36" fill="#1e40af"/>
+  <rect x="128" y="60" width="64" height="132" rx="8" fill="#1e40af"/>
+  <path d="M145 82h12v14h-12zm0 30h12v14h-12zm0 30h12v14h-12zm24-60h12v14h-12zm0 30h12v14h-12zm0 30h12v14h-12z" fill="#ffffff"/>
+  <path d="M154 192v-20h14v20" fill="#dbeafe"/>
+  <path d="M211 192v-40" fill="none" stroke="#166534" stroke-width="8" stroke-linecap="round"/>
+  <circle cx="211" cy="142" r="19" fill="#16a34a"/>
+  <path d="M40 200h180" fill="none" stroke="#166534" stroke-width="10" stroke-linecap="round"/>
+</svg>

@@ -1,12 +1,13 @@
-import { Router, type Express } from "express";
-import * as ownersController from "../controllers/ownersController.js";
+import { Router } from 'express';
+import * as ownersController from '../controllers/ownersController.js';
+import { handle } from '../http/handlers.js';
+import { getPersonArchives } from '../services/personArchivesService.js';
 
-const router: ReturnType<typeof Router> = Router();
-
-router.get("/", ownersController.getOwners);        // GET /owners
-router.get("/:rut", ownersController.getOwner);      // GET /owners/:rut
-router.post("/", ownersController.createOwner);     // POST /owners
-router.put("/:rut", ownersController.updateOwner);   // PUT /owners/:rut
-router.delete("/:rut", ownersController.deleteOwner); // DELETE /owners/:rut
-
+const router = Router();
+router.get('/', ownersController.getOwners);
+router.get('/archives', handle(() => getPersonArchives('owner')));
+router.get('/:rut', ownersController.getOwner);
+router.post('/', ownersController.createOwner);
+router.put('/:rut', ownersController.updateOwner);
+router.delete('/:rut', ownersController.deleteOwner);
 export default router;

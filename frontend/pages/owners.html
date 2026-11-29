@@ -3,29 +3,32 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Propietarios - Condominio Manager</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+    <title>Propietarios - Administrador Condominio</title>
+    <link rel="stylesheet" href="/css/tailwind.css">
+    <link rel="stylesheet" href="/css/vendor/bootstrap-icons.css">
     <link rel="stylesheet" href="../css/styles.css">
+    <link rel="stylesheet" href="../css/owners.css">
+    <link rel="stylesheet" href="/css/footer.css">
+    <script src="/js/footer.js" defer></script>
 </head>
-<body class="bg-gray-100 min-h-screen">
+<body class="owners-page bg-gray-100 min-h-screen">
     <!-- Header -->
     <header class="bg-blue-600 text-white shadow-lg">
         <div class="container mx-auto px-4 py-4">
-            <div class="flex justify-between items-center">
+            <div class="directory-toolbar">
                 <div class="flex items-center gap-3">
-                    <i class="bi bi-building text-3xl"></i>
+                    <i class="bi bi-building text-3xl" aria-hidden="true"></i>
                     <div>
-                        <h1 class="text-2xl font-bold">Condominio Manager</h1>
+                        <h1 class="text-2xl font-bold">Administrador Condominio</h1>
                         <p class="text-sm text-blue-200">Gestión de Propietarios</p>
                     </div>
                 </div>
-                <div class="flex items-center gap-4">
-                    <a href="../index.html" class="bg-blue-700 hover:bg-blue-800 px-4 py-2 rounded-lg transition">
-                        <i class="bi bi-arrow-left"></i> Volver
+                <div class="directory-actions">
+                    <a href="../index.html" data-module-back class="bg-blue-700 hover:bg-blue-800 px-4 py-2 rounded-lg transition">
+                        <i class="bi bi-arrow-left" aria-hidden="true"></i> Volver
                     </a>
                     <button id="logoutBtn" class="bg-blue-700 hover:bg-blue-800 px-4 py-2 rounded-lg transition">
-                        <i class="bi bi-box-arrow-right"></i> Salir
+                        <i class="bi bi-box-arrow-right" aria-hidden="true"></i> Salir
                     </button>
                 </div>
             </div>
@@ -33,86 +36,84 @@
     </header>
 
     <!-- Main Content -->
-    <main class="container mx-auto px-4 py-8">
+    <main id="directoryContent" class="container mx-auto px-4 py-8" aria-busy="true">
         <!-- Tabs for Owners/Tenants -->
         <div class="mb-6">
-            <div class="flex border-b border-gray-200">
-                <button id="tabOwners" onclick="switchTab('owners')" class="px-6 py-3 font-medium text-blue-600 border-b-2 border-blue-600 bg-blue-50">
-                    <i class="bi bi-house-door"></i> Propietarios
+            <div class="directory-tabs" role="tablist" aria-label="Tipo de contacto">
+                <button id="tabOwners" role="tab" aria-selected="true" aria-controls="directoryList" onclick="switchTab('owners')">
+                    <i class="bi bi-house-door" aria-hidden="true"></i> Propietarios
                 </button>
-                <button id="tabTenants" onclick="switchTab('tenants')" class="px-6 py-3 font-medium text-gray-500 border-b-2 border-transparent hover:text-gray-700 hover:border-gray-300">
-                    <i class="bi bi-people"></i> Arrendatarios
+                <button id="tabTenants" role="tab" aria-selected="false" aria-controls="directoryList" data-permission="tenants.read" onclick="switchTab('tenants')">
+                    <i class="bi bi-people" aria-hidden="true"></i> Arrendatarios
                 </button>
             </div>
         </div>
 
         <!-- Page Title -->
-        <div class="mb-8 flex justify-between items-center">
+        <div class="mb-8 directory-toolbar">
             <div>
                 <h2 id="pageTitle" class="text-3xl font-bold text-gray-800 mb-2">Propietarios</h2>
-                <p id="pageSubtitle" class="text-gray-600">Administre los propietarios del condominio</p>
+                <p id="pageSubtitle" class="text-gray-600">Contactos y sus unidades en la comunidad actual</p>
             </div>
-            <div class="flex gap-2">
-                <button id="btnNewOwner" onclick="openNewOwnerModal()" class="btn btn-success">
-                    <i class="bi bi-plus-lg"></i> Nuevo Propietario
+            <div class="directory-actions">
+                <button id="refreshDirectory" data-directory-action onclick="loadDirectory()" class="btn btn-secondary">Actualizar</button>
+                <button id="btnNewOwner" data-directory-action onclick="openNewOwnerModal()" class="btn btn-success">
+                    <i class="bi bi-plus-lg" aria-hidden="true"></i> Nuevo Propietario
                 </button>
-                <button id="btnNewTenant" onclick="openNewTenantModal()" class="btn btn-primary hidden">
-                    <i class="bi bi-plus-lg"></i> Nuevo Arrendatario
+                <button id="btnNewTenant" data-directory-action onclick="openNewTenantModal()" class="btn btn-primary" hidden>
+                    <i class="bi bi-plus-lg" aria-hidden="true"></i> Nuevo Arrendatario
                 </button>
             </div>
         </div>
+        <p id="directoryStatus" class="directory-status" role="status" aria-live="polite" data-state="loading">Cargando contactos...</p>
+        <button id="showContactArchivesBtn" type="button" class="btn btn-secondary" onclick="loadContactArchives()">Ver historial de bajas</button>
+        <section id="contactArchivesSection" class="bg-white rounded-xl p-4 mb-6" hidden>
+            <h3 class="text-lg font-bold">Historial separado de bajas</h3>
+            <p class="directory-help">La unidad física, el propietario legal y los movimientos financieros se conservan. Las cuentas de acceso se revisan por separado en Usuarios.</p>
+            <div id="contactArchivesList"></div>
+        </section>
 
         <!-- Filters Section -->
-        <div class="filters-section">
-            <div class="flex flex-wrap gap-4 items-end">
-                <div class="flex-1 min-w-[200px]">
-                    <label class="form-label">Buscar por:</label>
-                    <select id="filterType" class="form-input" onchange="updateFilterFields()">
-                        <option value="">Seleccione...</option>
-                        <option value="rut">RUT</option>
-                        <option value="name">Nombre</option>
-                        <option value="property">N° Casa/Depto</option>
-                    </select>
-                </div>
-                <!-- Campo RUT -->
-                <div id="filterRutContainer" class="flex-1 min-w-[200px] hidden">
-                    <label class="form-label">RUT:</label>
+        <form id="directoryFilters" class="filters-section directory-filters" aria-label="Filtrar contactos">
+                <div>
+                    <label for="filterRut" class="form-label">RUT</label>
                     <input type="text" id="filterRut" class="form-input" placeholder="12345678-9">
                 </div>
-                <!-- Campo Nombre -->
-                <div id="filterNameContainer" class="flex-1 min-w-[200px] hidden">
-                    <label class="form-label">Nombre:</label>
+                <div>
+                    <label for="filterName" class="form-label">Nombre</label>
                     <input type="text" id="filterName" class="form-input" placeholder="Ingrese nombre...">
                 </div>
-                <!-- Campo N° Casa -->
-                <div id="filterPropertyContainer" class="flex-1 min-w-[200px] hidden">
-                    <label class="form-label">N° Casa/Depto:</label>
-                    <input type="text" id="filterProperty" class="form-input" placeholder="Ej: 101, A-201...">
+                <div>
+                    <label for="filterProperty" class="form-label">Unidad</label>
+                    <input type="text" id="filterProperty" class="form-input" placeholder="Número o identificador">
                 </div>
-                <div class="flex gap-2">
-                    <button onclick="applyFilters()" class="btn btn-primary">
-                        <i class="bi bi-funnel"></i> Filtrar
+                <div>
+                    <label for="filterStatus" class="form-label">Estado</label>
+                    <select id="filterStatus" class="form-input"><option value="">Seleccione una opción</option><option value="active">Activo</option><option value="inactive">Inactivo</option></select>
+                </div>
+                <div class="directory-actions directory-filter-actions">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-funnel" aria-hidden="true"></i> Filtrar
                     </button>
-                    <button onclick="clearFilters()" class="btn btn-secondary">
-                        <i class="bi bi-x-circle"></i> Limpiar
+                    <button type="button" onclick="clearFilters()" class="btn btn-secondary">
+                        <i class="bi bi-x-circle" aria-hidden="true"></i> Limpiar
                     </button>
-                    <button onclick="exportData()" class="btn btn-success">
-                        <i class="bi bi-file-earmark-excel"></i> Excel
+                    <button type="button" data-directory-action onclick="exportData()" class="btn btn-success">
+                        <i class="bi bi-download" aria-hidden="true"></i> Exportar CSV
                     </button>
-                    <button onclick="printTableData()" class="btn btn-secondary">
-                        <i class="bi bi-printer"></i> Imprimir
+                    <button type="button" data-directory-action onclick="printTableData()" class="btn btn-secondary">
+                        <i class="bi bi-printer" aria-hidden="true"></i> Imprimir
                     </button>
                 </div>
-            </div>
-        </div>
+        </form>
 
         <!-- Table Section -->
-        <div class="bg-white rounded-xl shadow-md overflow-hidden">
-            <div class="p-4 border-b border-gray-200 flex justify-between items-center">
-                <h3 class="font-bold text-gray-800">Lista de Propietarios</h3>
+        <div id="directoryList" class="bg-white rounded-xl shadow-md overflow-hidden">
+            <div class="p-4 border-b border-gray-200 directory-toolbar">
+                <h3 id="listTitle" class="font-bold text-gray-800">Lista de Propietarios</h3>
                 <span id="totalRecords" class="text-sm text-gray-500">0 registros</span>
             </div>
-            <div class="overflow-x-auto">
+            <div class="directory-table-scroll" tabindex="0" role="region" aria-label="Listado de contactos">
                 <table class="data-table" id="ownersTable">
                     <thead>
                         <tr>
@@ -120,8 +121,8 @@
                             <th>Nombre Completo</th>
                             <th>Email</th>
                             <th>Teléfono</th>
-                            <th>Propiedad Asignada</th>
-                            <th>Estado</th>
+                            <th>Unidades</th>
+                            <th>Estado del contacto</th>
                             <th>Acciones</th>
                         </tr>
                     </thead>
@@ -131,7 +132,7 @@
                 </table>
             </div>
             <!-- Pagination -->
-            <div class="p-4 border-t border-gray-200 flex justify-between items-center">
+            <div class="p-4 border-t border-gray-200 directory-toolbar">
                 <div id="paginationInfo" class="text-sm text-gray-500"></div>
                 <div id="paginationContainer"></div>
             </div>
@@ -139,51 +140,79 @@
     </main>
 
     <!-- Modal - New/Edit Owner -->
-    <div class="modal-overlay" id="ownerModal">
+    <div class="modal-overlay" id="ownerModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
         <div class="modal-content">
             <div class="p-6 border-b border-gray-200 flex justify-between items-center">
                 <h3 class="text-xl font-bold text-gray-800" id="modalTitle">Nuevo Propietario</h3>
-                <button onclick="closeModal('ownerModal')" class="text-gray-400 hover:text-gray-600">
-                    <i class="bi bi-x-lg text-xl"></i>
+                <button onclick="closeDirectoryModal('ownerModal')" aria-label="Cerrar formulario de propietario" class="text-gray-400 hover:text-gray-600">
+                    <i class="bi bi-x-lg text-xl" aria-hidden="true"></i>
                 </button>
             </div>
             <form id="ownerForm" class="p-6">
                 <input type="hidden" id="ownerRutOriginal">
+                <p class="directory-help">Este contacto no crea una cuenta de acceso. Las cuentas y permisos se administran en Usuarios.</p>
+                <p id="ownerFormError" class="directory-form-error" role="alert"></p>
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div class="form-group">
-                        <label class="form-label">RUT *</label>
+                        <label for="ownerRut" class="form-label">RUT *</label>
                         <input type="text" id="ownerRut" class="form-input" required placeholder="12345678-9">
                     </div>
                     <div class="form-group">
-                        <label class="form-label">Nombre Completo *</label>
-                        <input type="text" id="ownerName" class="form-input" required placeholder="Juan Pérez">
+                        <label for="ownerName" class="form-label">Nombre Completo *</label>
+                        <input type="text" id="ownerName" class="form-input" required placeholder="Nombre completo">
                     </div>
                     <div class="form-group">
-                        <label class="form-label">Email</label>
+                        <label for="ownerEmail" class="form-label">Email</label>
                         <input type="email" id="ownerEmail" class="form-input" placeholder="juan@email.com">
                     </div>
                     <div class="form-group">
-                        <label class="form-label">Teléfono</label>
+                        <label for="ownerPhone" class="form-label">Teléfono</label>
                         <input type="tel" id="ownerPhone" class="form-input" placeholder="+56 9 1234 5678">
                     </div>
                     <div class="form-group">
-                        <label class="form-label">N° de Casa/Depto</label>
-                        <input type="text" id="ownerPropertyNumber" class="form-input" placeholder="Ej: 101, A-201">
+                        <label for="ownerAddress" class="form-label">Dirección de contacto</label>
+                        <input type="text" id="ownerAddress" class="form-input" placeholder="Dirección opcional">
                     </div>
                     <div class="form-group">
-                        <label class="form-label">Estado</label>
-                        <select id="ownerStatus" class="form-input">
+                        <label for="ownerStatus" class="form-label">Estado del contacto</label>
+                        <select id="ownerStatus" class="form-input" required>
+                            <option value="">Seleccione una opción</option>
                             <option value="active">Activo</option>
                             <option value="inactive">Inactivo</option>
                         </select>
                     </div>
                 </div>
+                <fieldset id="ownerUnitsFieldset" class="directory-units" aria-describedby="ownerUnitsHelp">
+                    <legend>Unidades vinculadas</legend>
+                    <p id="ownerUnitsHelp" class="directory-help"></p>
+                    <p id="ownerCommunityNotice" class="directory-help" hidden>Primero el superadmin debe definir la comunidad y sus cantidades. <a href="community.html" data-permission="users.manage">Configurar comunidad</a></p>
+                    <div id="ownerUnitChoices"></div>
+                    <button id="showOwnerUnitRegistration" type="button" data-permission="properties.write" class="btn btn-secondary" onclick="toggleOwnerUnitRegistration()">Registrar unidad</button>
+                    <p id="ownerUnitRegistrationStatus" class="directory-help" role="status"></p>
+                    <div id="ownerUnitRegistration" hidden>
+                        <p class="directory-help">Registre la unidad sin cerrar este formulario. Después pulse Guardar para vincularla al propietario.</p>
+                        <p id="ownerUnitSchemaNotice" class="directory-form-error" hidden>Estos estados requieren autorizar y aplicar la actualización de la base de datos. Todavía no se guardó ninguna unidad.</p>
+                        <fieldset id="ownerNewUnitFields">
+                            <label for="ownerNewUnitNumber" class="form-label">Identificador de unidad</label>
+                            <select id="ownerNewUnitNumber" class="form-input" aria-describedby="ownerUnitAvailabilityNotice"><option value="">Seleccione una opción</option></select>
+                            <p id="ownerUnitAvailabilityNotice" class="directory-help" role="status"></p>
+                            <label for="ownerNewUnitOccupancy" class="form-label">Ocupación</label>
+                            <select id="ownerNewUnitOccupancy" class="form-input"><option value="">Seleccione una opción</option></select>
+                            <label for="ownerNewUnitCommercial" class="form-label">Situación comercial</label>
+                            <select id="ownerNewUnitCommercial" class="form-input"><option value="">Seleccione una opción</option></select>
+                        </fieldset>
+                        <div class="directory-actions">
+                            <button id="registerOwnerUnitBtn" type="button" class="btn btn-primary" onclick="registerOwnerUnit()">Preparar y seleccionar unidad</button>
+                            <button type="button" class="btn btn-secondary" onclick="clearOwnerUnitRegistration()">Cancelar registro de unidad</button>
+                        </div>
+                    </div>
+                </fieldset>
                 <div class="flex justify-end gap-3 mt-6">
-                    <button type="button" onclick="closeModal('ownerModal')" class="btn btn-secondary">
-                        <i class="bi bi-x"></i> Cancelar
+                    <button type="button" onclick="closeDirectoryModal('ownerModal')" class="btn btn-secondary">
+                        <i class="bi bi-x" aria-hidden="true"></i> Cancelar
                     </button>
                     <button type="submit" class="btn btn-primary">
-                        <i class="bi bi-check"></i> Guardar
+                        <i class="bi bi-check" aria-hidden="true"></i> Guardar
                     </button>
                 </div>
             </form>
@@ -191,12 +220,12 @@
     </div>
 
     <!-- Modal - New Tenant -->
-    <div class="modal-overlay" id="tenantModal">
+    <div class="modal-overlay" id="tenantModal" role="dialog" aria-modal="true" aria-labelledby="tenantModalTitle">
         <div class="modal-content">
             <div class="p-6 border-b border-gray-200 flex justify-between items-center">
                 <h3 class="text-xl font-bold text-gray-800" id="tenantModalTitle">Nuevo Arrendatario</h3>
-                <button onclick="closeModal('tenantModal')" class="text-gray-400 hover:text-gray-600">
-                    <i class="bi bi-x-lg text-xl"></i>
+                <button onclick="closeDirectoryModal('tenantModal')" aria-label="Cerrar formulario de arrendatario" class="text-gray-400 hover:text-gray-600">
+                    <i class="bi bi-x-lg text-xl" aria-hidden="true"></i>
                 </button>
             </div>
             <form id="tenantForm" class="p-6">
@@ -208,7 +237,7 @@
                     </div>
                     <div class="form-group">
                         <label class="form-label">Nombre Completo *</label>
-                        <input type="text" id="tenantName" class="form-input" required placeholder="Juan Pérez">
+                        <input type="text" id="tenantName" class="form-input" required placeholder="Nombre completo">
                     </div>
                     <div class="form-group">
                         <label class="form-label">Teléfono</label>
@@ -223,12 +252,16 @@
                         <input type="number" id="tenantFamilyGroup" class="form-input" placeholder="3" min="1">
                     </div>
                     <div class="form-group">
-                        <label class="form-label">N° de Casa/Depto</label>
-                        <input type="text" id="tenantPropertyNumber" class="form-input" placeholder="Ej: 101, A-201">
+                        <label for="tenantPropertyNumber" class="form-label">Unidad</label>
+                        <select id="tenantPropertyNumber" class="form-input"><option value="">Seleccione una opción</option></select>
+                        <label for="tenantOccupancyStart" class="form-label">Fecha de inicio de uso</label>
+                        <input id="tenantOccupancyStart" type="date" class="form-input">
+                        <p class="directory-help">Cambiar el ocupante no reemplaza al propietario legal. Una ocupación vigente conserva su fecha al editar el contacto.</p>
                     </div>
                     <div class="form-group">
                         <label class="form-label">Estado</label>
-                        <select id="tenantStatus" class="form-input">
+                        <select id="tenantStatus" class="form-input" required>
+                            <option value="">Seleccione una opción</option>
                             <option value="activo">Activo</option>
                             <option value="arrendada">Arrendada</option>
                             <option value="inactivo">Inactivo</option>
@@ -236,11 +269,11 @@
                     </div>
                 </div>
                 <div class="flex justify-end gap-3 mt-6">
-                    <button type="button" onclick="closeModal('tenantModal')" class="btn btn-secondary">
-                        <i class="bi bi-x"></i> Cancelar
+                    <button type="button" onclick="closeDirectoryModal('tenantModal')" class="btn btn-secondary">
+                        <i class="bi bi-x" aria-hidden="true"></i> Cancelar
                     </button>
                     <button type="submit" class="btn btn-primary">
-                        <i class="bi bi-check"></i> Guardar
+                        <i class="bi bi-check" aria-hidden="true"></i> Guardar
                     </button>
                 </div>
             </form>
@@ -250,12 +283,16 @@
     <!-- Footer -->
     <footer class="bg-gray-800 text-white mt-12 py-6">
         <div class="container mx-auto px-4 text-center">
-            <p class="text-gray-400 text-sm">&copy; 2024 Condominio Manager. Todos los derechos reservados.</p>
+            <p class="text-gray-400 text-sm">&copy; 2024 Administrador Condominio. Todos los derechos reservados.</p>
         </div>
     </footer>
 
+    <script src="../js/shared.js"></script>
+    <script src="../js/auth.js"></script>
     <script src="../js/api.js"></script>
     <script src="../js/main.js"></script>
+    <script src="../js/form-selects.js"></script>
+    <script src="../js/unit-states.js"></script>
     <script src="../js/owners.js"></script>
 </body>
 </html>

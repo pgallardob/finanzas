@@ -1,8 +1,9 @@
-// Common utility functions for Condominio Manager
+// Common utility functions for Administrador Condominio
 
 function showLoading(element) {
     if (element) {
-        element.innerHTML = '<div class="text-center py-4"><i class="bi bi-arrow-repeat spin text-2xl text-blue-600"></i><p class="text-gray-500 mt-2">Cargando...</p></div>';
+        const content = '<div class="text-center py-4"><i class="bi bi-arrow-repeat spin text-2xl text-blue-600" aria-hidden="true"></i><p class="text-gray-500 mt-2">Cargando...</p></div>';
+        element.innerHTML = element.tagName === 'TBODY' ? `<tr><td colspan="10">${content}</td></tr>` : content;
     }
 }
 
@@ -20,7 +21,7 @@ function showToast(message, type = 'success') {
     };
     
     toast.className = `fixed top-4 right-4 ${colors[type] || colors.success} text-white px-6 py-3 rounded-lg shadow-lg z-50 animate-fade-in`;
-    toast.innerHTML = `<div class="flex items-center gap-2"><i class="bi ${type === 'success' ? 'bi-check-circle' : type === 'error' ? 'bi-x-circle' : 'bi-info-circle'}"></i><span>${message}</span></div>`;
+    toast.innerHTML = `<div class="flex items-center gap-2"><i class="bi ${type === 'success' ? 'bi-check-circle' : type === 'error' ? 'bi-x-circle' : 'bi-info-circle'}" aria-hidden="true"></i><span>${escapeHtml(message)}</span></div>`;
     
     document.body.appendChild(toast);
     
@@ -45,17 +46,7 @@ function formatRut(rut) {
 }
 
 function logout() {
-    localStorage.removeItem('token');
-    localStorage.removeItem('user');
-    window.location.href = '/login.html';
-}
-
-// Setup auth guard - TEMPORALMENTE DESHABILITADO
-function setupAuthGuard() {
-    // const token = localStorage.getItem('token');
-    // if (!token && !window.location.href.includes('login')) {
-    //     window.location.href = '/login.html';
-    // }
+    return AppAuth.logout();
 }
 
 // Print table function
@@ -112,8 +103,3 @@ function exportTableToExcel(tableId, filename) {
     
     showToast('Datos exportados exitosamente');
 }
-
-// Initialize on DOM ready
-document.addEventListener('DOMContentLoaded', () => {
-    setupAuthGuard();
-});

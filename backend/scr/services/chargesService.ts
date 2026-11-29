@@ -1,242 +1,107 @@
-import { supabase } from "../config/supabase.js";
+import { db, type Row } from '../config/database.js';
+import { HttpError } from '../http/errors.js';
+import { date, money, period, text } from '../http/handlers.js';
+import { fields, insert, softDelete, update } from './repository.js';
+import { chargeById, chargeSelection, lockProperty, refreshCharges } from './finance.js';
 
-export const getAllCharges = async () => {
-  const { data, error } = await supabase
-    .from("charges")
-    .select(`
-      *,
-      properties!inner(
-        unit_number,
-        tower,
-        owners!inner(full_name, rut)
-      )
-    `)
-    .is("deleted_at", null)
-    .order("period", { ascending: false });
-  
-  if (error) throw new Error(error.message);
+const columns = ['property_id', 'period', 'concept', 'amount', 'interest', 'late_fee', 'due_date'];
+function inputData(input: Row): Row {
+  const data = fields(input, columns);
+  if (data.period !== undefined) data.period = period(data.period);
+  if (data.due_date !== undefined) data.due_date = date(data.due_date, 'Vencimiento');
+  for (const name of ['amount', 'interest', 'late_fee']) {
+    if (data[name] !== undefined) money(data[name], name, name !== 'amount');
+  }
   return data;
-};
+}
 
+export const getAllCharges = () => db.query(`${chargeSelection} ORDER BY c.period DESC, c.id`);
 export const getChargeById = async (id: string) => {
-  const { data, error } = await supabase
-    .from("charges")
-    .select(`
-      *,
-      properties!inner(
-        unit_number,
-        tower,
-        owners!inner(full_name, rut)
-      ),
-      payment_details(
-        amount,
-        payments(payment_date, method, status)
-      )
-    `)
-    .eq("id", id)
-    .is("deleted_at", null)
-    .single();
-  
-  if (error) throw new Error(error.message);
-  return data;
+  const charge = await chargeById(id);
+  const payment_details = await db.query(`SELECT d.*, to_jsonb(p) AS payments FROM payment_details d
+    JOIN payments p ON p.id = d.payment_id WHERE d.charge_id = $1 AND p.deleted_at IS NULL ORDER BY p.payment_date`, [id]);
+  return { ...charge, payment_details };
 };
 
-export const createCharge = async (charge: any) => {
-  const total = (charge.amount || 0) + (charge.interest || 0);
-  
-  const { data, error } = await supabase
-    .from("charges")
-    .insert([{
-      ...charge,
-      total,
-      status: charge.status || 'pending',
-      created_at: new Date().toISOString()
-    }])
-    .select();
-  
-  if (error) throw new Error(error.message);
-  return data ? data[0] : null;
-};
+export const createCharge = (input: Row) => db.transaction(async client => {
+  const data = inputData(input);
+  data.property_id = text(data.property_id, 'Propiedad');
+  data.period = period(data.period);
+  money(data.amount, 'Monto');
+  date(data.due_date, 'Vencimiento');
+  await lockProperty(client, data.property_id, true);
+  const row = await insert('charges', data, client);
+  await refreshCharges(client, data.property_id);
+  return chargeById(row.id, client);
+});
 
-export const updateCharge = async (id: string, charge: any) => {
-  const updateData: any = { ...charge };
-  
-  if (charge.amount !== undefined || charge.interest !== undefined) {
-    const currentCharge = await getChargeById(id);
-    const amount = charge.amount !== undefined ? charge.amount : currentCharge.amount;
-    const interest = charge.interest !== undefined ? charge.interest : (currentCharge.interest || 0);
-    updateData.total = amount + interest;
-  }
-  
-  const { data, error } = await supabase
-    .from("charges")
-    .update(updateData)
-    .eq("id", id)
-    .select();
-  
-  if (error) throw new Error(error.message);
-  return data ? data[0] : null;
-};
+export const updateCharge = (id: string, input: Row) => db.transaction(async client => {
+  const current = await chargeById(id, client);
+  await lockProperty(client, current.property_id);
+  const data = inputData(input);
+  if (data.property_id && data.property_id !== current.property_id) throw new HttpError(409, 'No se puede trasladar un cobro a otra propiedad');
+  const fresh = await chargeById(id, client);
+  const total = (data.amount ?? fresh.amount) + (data.interest ?? fresh.interest) + (data.late_fee ?? fresh.late_fee);
+  if (!Number.isSafeInteger(total)) throw new HttpError(400, 'El total supera el rango permitido');
+  if (total < fresh.paid_amount) throw new HttpError(409, 'El total no puede ser inferior a los pagos aprobados');
+  // A charge's payment status is derived from allocations, never from a form.
+  await update('charges', 'id', id, data, client);
+  await refreshCharges(client, current.property_id);
+  return chargeById(id, client);
+});
 
-export const deleteCharge = async (id: string) => {
-  const { error } = await supabase
-    .from("charges")
-    .update({ deleted_at: new Date().toISOString() })
-    .eq("id", id);
-  
-  if (error) throw new Error(error.message);
+export const deleteCharge = (id: string) => db.transaction(async client => {
+  const charge = await chargeById(id, client);
+  await lockProperty(client, charge.property_id);
+  const allocations = await client.query(`SELECT d.id FROM payment_details d JOIN payments p ON p.id = d.payment_id
+    WHERE d.charge_id = $1 AND p.deleted_at IS NULL LIMIT 1`, [id]);
+  if (allocations.length) throw new HttpError(409, 'El cobro tiene pagos asociados; elimine o reasigne los pagos primero');
+  await softDelete('charges', 'id', id, {}, client);
   return true;
+});
+
+export const generateMonthlyCharges = (inputPeriod: string, amount: number, dueDate: string, propertyIds?: string[]) => db.transaction(async client => {
+  const target = period(inputPeriod);
+  money(amount, 'Monto');
+  date(dueDate, 'Vencimiento');
+  const selected = await client.query(`SELECT id FROM properties WHERE active AND deleted_at IS NULL
+    AND ($1::uuid[] IS NULL OR id=ANY($1::uuid[])) ORDER BY id FOR UPDATE`, [propertyIds ?? null]);
+  if (propertyIds && selected.length !== propertyIds.length) throw new HttpError(409, 'Una o más unidades están inactivas o ya no están disponibles');
+  const charges = await client.query(`INSERT INTO charges(property_id, period, concept, amount, due_date)
+    SELECT id, $1::date, $2, $3, $4::date FROM properties WHERE active AND deleted_at IS NULL
+    AND ($5::uuid[] IS NULL OR id=ANY($5::uuid[]))
+    ON CONFLICT (property_id, period) WHERE deleted_at IS NULL DO NOTHING RETURNING *`,
+  [target, `Gasto común ${target.slice(0, 7)}`, amount, dueDate, propertyIds ?? null]);
+  for (const charge of charges) await refreshCharges(client, charge.property_id);
+  return { count: charges.length, charges };
+});
+
+export const getChargesByProperty = (id: string) => db.query(`${chargeSelection} WHERE c.property_id = $1 ORDER BY c.period DESC`, [id]);
+export const getPendingCharges = () => db.query(`${chargeSelection} WHERE c.balance > 0 ORDER BY c.due_date, c.id`);
+export const getOverdueCharges = () => db.query(`${chargeSelection} WHERE c.balance > 0 AND c.due_date < current_date ORDER BY c.due_date, c.id`);
+
+export const applyInterest = async (id: string, rate = 0.02) => {
+  if (typeof rate !== 'number' || !Number.isFinite(rate) || rate < 0 || rate > 1) throw new HttpError(400, 'Tasa de interés no válida');
+  const charge = await chargeById(id);
+  if (!charge.balance || charge.due_date >= new Date().toISOString().slice(0, 10)) throw new HttpError(409, 'El cobro no está vencido o ya fue pagado');
+  // Preserve the existing explicit flat-rate action; do not invent daily policy.
+  return updateCharge(id, { interest: Math.round(charge.amount * rate) });
 };
 
-export const generateMonthlyCharges = async (period: string, amount: number, dueDate: string) => {
-  const { data: properties, error: propError } = await supabase
-    .from("properties")
-    .select("id")
-    .eq("active", true);
-  
-  if (propError) throw new Error(propError.message);
-  if (!properties || properties.length === 0) {
-    return { count: 0, message: "No hay propiedades activas" };
-  }
-  
-  const charges = properties.map((prop: any) => ({
-    property_id: prop.id,
-    period,
-    concept: `Gasto común ${period}`,
-    amount,
-    interest: 0,
-    total: amount,
-    status: 'pending',
-    due_date: dueDate
-  }));
-  
-  const { data, error } = await supabase
-    .from("charges")
-    .insert(charges)
-    .select();
-  
-  if (error) throw new Error(error.message);
-  return { count: data ? data.length : 0, charges: data };
-};
-
-export const getChargesByProperty = async (propertyId: string) => {
-  const { data, error } = await supabase
-    .from("charges")
-    .select(`
-      *,
-      payment_details(
-        amount,
-        payments(payment_date, method, status)
-      )
-    `)
-    .eq("property_id", propertyId)
-    .is("deleted_at", null)
-    .order("period", { ascending: false });
-  
-  if (error) throw new Error(error.message);
-  return data;
-};
-
-export const applyInterest = async (chargeId: string, rate: number = 0.02) => {
-  const charge = await getChargeById(chargeId);
-  if (!charge || charge.status === 'paid') {
-    throw new Error("Cobro no encontrado o ya está pagado");
-  }
-  
-  const interest = Math.round(charge.amount * rate * 100) / 100;
-  const total = charge.amount + interest;
-  
-  return await updateCharge(chargeId, { 
-    interest, 
-    total,
-    status: charge.status === 'pending' ? 'overdue' : charge.status
-  });
-};
-
-export const getPendingCharges = async () => {
-  const { data, error } = await supabase
-    .from("charges")
-    .select(`
-      *,
-      properties!inner(
-        unit_number,
-        tower,
-        owners!inner(full_name, rut)
-      )
-    `)
-    .in("status", ['pending', 'partial', 'overdue'])
-    .is("deleted_at", null)
-    .order("due_date", { ascending: true });
-  
-  if (error) throw new Error(error.message);
-  return data;
-};
-
-export const getOverdueCharges = async () => {
-  const today = new Date().toISOString().split('T')[0];
-  
-  const { data, error } = await supabase
-    .from("charges")
-    .select(`
-      *,
-      properties!inner(
-        unit_number,
-        tower,
-        owners!inner(full_name, rut)
-      )
-    `)
-    .lt("due_date", today)
-    .in("status", ['pending', 'partial'])
-    .is("deleted_at", null)
-    .order("due_date", { ascending: true });
-  
-  if (error) throw new Error(error.message);
-  return data;
-};
-
-export const recalculateTotals = async () => {
-  const { data, error } = await supabase
-    .from("charges")
-    .select("id, amount, interest")
-    .is("deleted_at", null);
-  
-  if (error) throw new Error(error.message);
-  if (!data) return { updated: 0 };
-  
-  let updated = 0;
-  for (const charge of data) {
-    const total = (charge.amount || 0) + (charge.interest || 0);
-    await supabase
-      .from("charges")
-      .update({ total })
-      .eq("id", charge.id);
-    updated++;
-  }
-  
-  return { updated };
-};
+export const recalculateTotals = () => db.transaction(async client => {
+  const properties = await client.query('SELECT id FROM properties ORDER BY id FOR UPDATE');
+  for (const property of properties) await refreshCharges(client, property.id);
+  const rows = await client.query('SELECT count(*)::integer AS count FROM charge_balances');
+  return { updated: rows[0].count };
+});
 
 export const getChargesSummary = async () => {
-  const { data, error } = await supabase
-    .from("charges")
-    .select("status, total")
-    .is("deleted_at", null);
-  
-  if (error) throw new Error(error.message);
-  
-  const summary = {
-    total: 0,
-    pending: 0,
-    partial: 0,
-    paid: 0,
-    overdue: 0,
-    count: data?.length || 0
-  };
-  
-  data?.forEach((charge: any) => {
-    summary.total += charge.total || 0;
-    summary[charge.status] += charge.total || 0;
-  });
-  
+  const rows = await db.query('SELECT total, paid_amount, balance, effective_status FROM charge_balances');
+  const summary: Record<string, number> = { total: 0, pending: 0, partial: 0, paid: 0, overdue: 0, count: rows.length };
+  for (const row of rows) {
+    summary.total += row.total;
+    summary.paid += row.paid_amount;
+    if (row.balance > 0) summary[row.effective_status] += row.balance;
+  }
   return summary;
 };

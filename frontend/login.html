@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ingresar - Administrador Condominio</title>
+    <link rel="stylesheet" href="/css/styles.css"><link rel="stylesheet" href="/css/auth.css">
+    <link rel="stylesheet" href="/css/password-controls.css">
+    <link rel="stylesheet" href="/css/footer.css">
+    <script src="/js/footer.js" defer></script>
+</head>
+<body class="auth-shell">
+    <main class="auth-card auth-login">
+        <h1 class="auth-title">Administrador Condominio</h1>
+        <p class="auth-intro">Bienvenido a tu comunidad. Inicia sesión para continuar.</p>
+        <div id="loginMessage" role="status" class="auth-status"></div>
+        <form id="loginForm" method="post" action="/api/auth/login" class="auth-form">
+            <div><label for="loginEmail" class="form-label">Usuario de acceso o correo anterior</label>
+                <input id="loginEmail" name="username" type="text" autocomplete="username" required maxlength="254" class="form-input"></div>
+            <div><label for="loginPassword" class="form-label">Contraseña</label><div class="password-wrap">
+                <input id="loginPassword" name="password" type="password" autocomplete="current-password" required maxlength="128" class="form-input">
+                <button class="password-toggle" type="button" data-password-target="loginPassword" aria-label="Mostrar contraseña"></button></div></div>
+            <p id="loginError" role="alert" class="auth-error"></p>
+            <button id="loginSubmit" type="submit" class="btn btn-primary">Ingresar</button>
+        </form>
+        <nav class="auth-links" aria-label="Opciones de cuenta"><a href="/forgot-password.html">¿Olvidaste tu contraseña?</a><a href="/register.html">Regístrate aquí</a></nav>
+        <p class="auth-small">Si te registras, confirma tu correo para comenzar. El administrador principal revisará las solicitudes de tesorero y secretario.</p>
+    </main>
+    <script src="/js/legacy-storage.js"></script><script src="/js/password-visibility.js"></script><script src="/js/password-feedback.js"></script><script src="/js/login.js"></script>
+</body></html>

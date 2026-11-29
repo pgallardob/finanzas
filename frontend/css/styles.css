@@ -1,4 +1,44 @@
-/* Estilos personalizados para Condominio Manager */
+/* Estilos personalizados para Administrador Condominio */
+html { scroll-padding-top: var(--community-scope-height, 0px); }
+[hidden] { display: none !important; }
+
+.document-mode-notice { grid-column: 1 / -1; padding: 12px 16px; margin: 0 0 16px; border: 1px solid #f59e0b; border-radius: 8px; background: #fffbeb; color: #78350f; }
+.document-storage-unavailable { opacity: .6; cursor: not-allowed; }
+a.document-storage-unavailable::after, button.document-storage-unavailable::after { content: ' · No disponible'; font-size: .85em; }
+
+.community-scope-bar { position: sticky; top: 0; z-index: 30; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px 16px; background: #eff6ff; border-bottom: 1px solid #93c5fd; color: #172554; font: 14px/1.4 Arial,sans-serif; }
+.community-scope-bar label { font-weight: 700; }
+.unit-state-tags { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0; font-size: 12px; font-weight: 600; line-height: 1.5; white-space: normal; }
+.unit-state-badge { display: inline-block; padding: 2px 7px; border: 1px solid currentColor; border-radius: 999px; overflow-wrap: anywhere; }
+.unit-state-sale { color: #991b1b; background: #fef2f2; }
+.unit-state-rent-offer { color: #854d0e; background: #fef9c3; }
+.unit-state-rented { color: #1e40af; background: #eff6ff; }
+.unit-state-inhabited { color: #166534; background: #f0fdf4; }
+.unit-state-vacant { color: #78350f; background: #fef3e2; }
+.unit-state-available { color: #6b21a8; background: #faf5ff; }
+.unit-state-sold { color: #115e59; background: #f0fdfa; }
+.unit-state-inactive, .unit-state-neutral { color: #475569; background: #f1f5f9; }
+.unit-option-sale { color: #991b1b; }.unit-option-rent-offer { color: #854d0e; }.unit-option-rented { color: #1e40af; }
+.unit-option-inhabited { color: #166534; }.unit-option-vacant { color: #78350f; }.unit-option-available { color: #6b21a8; }
+.unit-option-sold { color: #115e59; }.unit-option-inactive, .unit-option-neutral { color: #475569; }
+.unit-reference, .unit-selection-state { min-width: 0; overflow-wrap: anywhere; }
+.unit-state-legend { max-width: 72rem; margin: 12px auto; padding: 10px 16px; border: 1px solid #cbd5e1; border-radius: 8px; background: #fff; color: #334155; font-size: 13px; }
+.unit-state-legend summary { cursor: pointer; min-height: 24px; font-weight: 600; }.unit-state-legend p { margin: 8px 0 0; }
+.unit-state-editor { width: min(480px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); overflow: auto; padding: 20px; border: 1px solid #cbd5e1; border-radius: 12px; color: #1e293b; background: #fff; }
+.unit-state-editor::backdrop { background: #0f172a99; }.unit-state-editor h2 { font-size: 20px; font-weight: 700; }
+.unit-state-editor form { display: grid; gap: 12px; }.unit-state-editor label { display: grid; gap: 6px; font-weight: 600; }
+.unit-state-editor p { margin: 12px 0; overflow-wrap: anywhere; }.unit-state-editor-help { font-size: 13px; color: #475569; }
+.unit-state-editor select { width: 100%; min-height: 44px; padding: 8px; border: 1px solid #94a3b8; border-radius: 6px; background: #fff; }
+.unit-state-editor-actions { display: flex; flex-wrap: wrap; gap: 10px; }.unit-state-editor button { min-height: 44px; padding: 8px 14px; border: 1px solid #94a3b8; border-radius: 6px; background: #eff6ff; color: #1e40af; }
+.unit-state-editor button:disabled { opacity: .6; cursor: wait; }
+@media print { .unit-state-badge { print-color-adjust: exact; -webkit-print-color-adjust: exact; } }
+.community-scope-bar select { width: min(100%, 360px); box-sizing: border-box; }
+.community-scope-bar p { margin: 0; }
+.community-selection-overlay { position: fixed; inset: 0; z-index: 2000; display: grid; place-items: center; padding: 16px; background: #172554ed; font-family: Arial,sans-serif; }
+.community-selection-panel { box-sizing: border-box; max-width: 540px; width: 100%; padding: 24px; border-radius: 12px; background: white; color: #172554; }
+.community-selection-panel h2 { font-size: 22px; font-weight: bold; }
+.community-selection-panel p, .community-selection-panel select { margin: 16px 0; }
+.community-selection-panel button { margin: 8px 8px 0 0; }
 
 /* Sidebar */
 .sidebar {
@@ -47,6 +87,17 @@
 .card-hover:hover {
     transform: translateY(-4px);
 }
+
+/* Compact only the main navigation, not financial summaries or module panels. */
+.home-menu { gap: 16px; }
+.home-menu .card-hover { padding: 16px; min-width: 0; }
+.home-menu .card-hover > div { margin-bottom: 8px; }
+.home-menu .card-hover .bi { font-size: 28px; line-height: 1; }
+.home-menu .card-hover h3 { font-size: 18px; line-height: 24px; margin-bottom: 4px; }
+.home-menu .card-hover p { font-size: 13px; line-height: 20px; }
+.home-page header > div > div, .home-header-actions { flex-wrap: wrap; gap: 12px; }
+.home-page header h1 { font-size: clamp(18px, 4vw, 24px); }
+.home-menu .card-hover:focus-visible { outline: 3px solid #2563eb; outline-offset: 3px; }
 
 /* Table styles */
 .data-table {
@@ -146,7 +197,19 @@
     cursor: pointer;
     transition: all 0.2s;
     border: none;
+    text-decoration: none;
 }
+
+.btn:focus-visible, table button[title]:focus-visible { outline: 3px solid #2563eb; outline-offset: 3px; }
+.btn:disabled { opacity: .5; cursor: not-allowed; }
+.header-action { min-height: 44px; justify-content: center; border: 1px solid #ffffffb3; background: #1e40af; color: white; }
+.header-action:hover { background: #1e3a8a; }
+.header-action:focus-visible { outline-color: white; }
+
+/* Icon-only row actions need a visible hit area, not a text-only glyph. */
+table button[title] { min-width: 36px; min-height: 36px; padding: 6px; border: 1px solid #cbd5e1; border-radius: 6px; background: #fff; cursor: pointer; }
+table button[title]:enabled:hover { background: #f1f5f9; }
+table button[title]:disabled { cursor: not-allowed; }
 
 .btn-primary {
     background-color: #3b82f6;
@@ -275,6 +338,13 @@
 .toast-error {
     background-color: #ef4444;
 }
+
+.password-feedback-toast { display: flex; align-items: center; gap: 12px; width: max-content; max-width: min(460px, calc(100vw - 32px)); box-sizing: border-box; top: 16px; right: 16px; z-index: 20000; overflow-wrap: anywhere; }
+.password-feedback-toast[data-state="success"] { background: #166534; }
+.password-feedback-toast[data-state="error"] { background: #991b1b; }
+.password-feedback-toast > span { min-width: 0; flex: 1; }
+.password-feedback-toast > button { flex: none; min-width: 44px; min-height: 44px; border: 1px solid #ffffff80; border-radius: 6px; background: transparent; color: white; cursor: pointer; font-size: 24px; }
+.password-feedback-toast > :focus-visible { outline: 3px solid white; outline-offset: 3px; }
 
 /* Loading spinner */
 .spinner {

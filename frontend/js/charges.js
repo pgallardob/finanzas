@@ -1,341 +1,304 @@
-// Charges Module
-
+// Monetary totals and balances remain server-owned. Values have no global defaults.
 let allCharges = [];
 let filteredCharges = [];
-let currentPage = 1;
-const itemsPerPage = 10;
 let allProperties = [];
+let currentPage = 1;
+let chargesLoaded = false;
+let chargesLoading = false;
+let chargeSaving = false;
+let chargeCommunity = null;
+let chargeUnitsReady = false;
+let chargeReturnFocus = null;
+let chargeUnitChoices = [];
+let chargeBuildingMode = false;
+const itemsPerPage = 5;
+const chargeStates = [{ value: 'paid', label: 'Pagado' }, { value: 'partial', label: 'Parcial' },
+    { value: 'pending', label: 'Pendiente' }, { value: 'overdue', label: 'Vencido' }];
+const chargeLabels = Object.fromEntries(chargeStates.map(state => [state.value, state.label]));
+const canEditCharges = () => AppAuth.user?.role === 'super_admin' && !!chargeCommunity && chargeUnitsReady && chargesLoaded;
 
 document.addEventListener('DOMContentLoaded', () => {
-    loadCharges();
-    loadProperties();
-    loadSummary();
-    
-    // Set default dates
-    const today = new Date();
-    document.getElementById('filterPeriod').value = today.toISOString().slice(0, 7);
-    document.getElementById('genPeriod').value = today.toISOString().slice(0, 7);
-    document.getElementById('chargePeriod').value = today.toISOString().slice(0, 7);
-    
-    // Set due date to end of month
-    const lastDay = new Date(today.getFullYear(), today.getMonth() + 1, 0);
-    document.getElementById('genDueDate').value = lastDay.toISOString().split('T')[0];
-    document.getElementById('chargeDueDate').value = lastDay.toISOString().split('T')[0];
+    FormSelects.populate('filterStatus', chargeStates);
+    document.getElementById('chargeFilters').addEventListener('submit', event => { event.preventDefault(); applyFilters(); });
+    document.getElementById('chargeForm').addEventListener('submit', handleChargeSubmit);
+    document.getElementById('chargeBuilding').addEventListener('change', () => populateChargeFloors());
+    document.getElementById('chargeFloor').addEventListener('change', () => populateChargeDepartments());
+    document.getElementById('generateChargeForm').addEventListener('submit', generateCharges);
+    document.getElementById('interestForm').addEventListener('submit', submitInterest);
+    document.getElementById('genAmount').addEventListener('input', updateGenerationPreview);
+    document.getElementById('generationUnitChoices').addEventListener('change', updateGenerationPreview);
+    for (const modal of document.querySelectorAll('.charges-modal')) modal.addEventListener('click', event => { if (event.target === modal) closeModal(modal.id); });
+    document.addEventListener('keydown', manageChargeKeyboard);
+    void loadCharges();
 });
 
+function setChargesStatus(message, state) {
+    const status = document.getElementById('chargesStatus'); status.textContent = message; status.dataset.state = state;
+}
+
 async function loadCharges() {
+    if (chargesLoading) return;
+    chargesLoading = true; updateChargeControls();
+    document.getElementById('chargesContent').setAttribute('aria-busy', 'true'); setChargesStatus('Actualizando gastos comunes...', 'loading');
     try {
-        const response = await api.getCharges();
-        allCharges = response.data || [];
-        filteredCharges = [...allCharges];
-        renderTable();
-    } catch (error) {
-        showToast('Error al cargar cobros', 'error');
-    }
-}
-
-async function loadProperties() {
-    try {
-        const response = await api.getProperties();
-        console.log('📦 Propiedades recibidas:', response);
-        allProperties = response.data || [];
-        
-        const select = document.getElementById('chargePropertyId');
-        
-        if (allProperties.length === 0) {
-            select.innerHTML = '<option value="">No hay propiedades activas</option>';
-            console.warn('⚠️ No hay propiedades activas en la base de datos');
-            return;
+        await AppAuth.ready;
+        if (!AppAuth.can('finance.read')) throw new Error('No se pudo verificar el acceso. Vuelva a ingresar.');
+        const mayReadUnits = AppAuth.can('properties.read');
+        const visibleCommunity = AppAuth.communities.find(row => row.id === AppAuth.communityId) || { name: 'Comunidad autorizada' };
+        const [charges, properties, community, summary] = await Promise.allSettled([api.getCharges(), mayReadUnits ? api.getProperties(true) : Promise.resolve({ data: [] }),
+            mayReadUnits ? api.getCommunity() : Promise.resolve({ data: { community: visibleCommunity } }), api.getChargesSummary()]);
+        chargeUnitsReady = mayReadUnits && properties.status === 'fulfilled';
+        chargeCommunity = community.status === 'fulfilled' ? community.value.data.community : null;
+        if (properties.status === 'fulfilled') allProperties = uniqueChargeUnits(properties.value.data);
+        document.getElementById('chargeCommunityName').textContent = chargeCommunity?.name || 'Comunidad pendiente de configuración';
+        document.getElementById('chargeCommunityNotice').hidden = !!chargeCommunity;
+        for (const id of ['totalCharges', 'paidCharges', 'pendingCharges', 'overdueCharges']) document.getElementById(id).textContent = '—';
+        if (summary.status === 'fulfilled') {
+            const s = summary.value.data;
+            document.getElementById('totalCharges').textContent = formatMoney(s.total);
+            document.getElementById('paidCharges').textContent = formatMoney(s.paid);
+            document.getElementById('pendingCharges').textContent = formatMoney(s.pending + s.partial);
+            document.getElementById('overdueCharges').textContent = formatMoney(s.overdue);
         }
-        
-        select.innerHTML = '<option value="">Seleccionar...</option>' +
-            allProperties.map(p => `<option value="${p.id}">${p.unit_number} - ${p.owners?.full_name || 'Sin propietario'}</option>`).join('');
-        console.log(`✅ ${allProperties.length} propiedades cargadas`);
+        if (charges.status === 'rejected') throw charges.reason;
+        allCharges = charges.value.data;
+        if (!mayReadUnits) allProperties = uniqueChargeUnits(allCharges.map(row => row.properties).filter(Boolean));
+        chargesLoaded = true; applyFilters(false);
+        const incomplete = [properties, community, summary].some(result => result.status === 'rejected');
+        setChargesStatus(incomplete ? 'Listado cargado. Alguna información adicional no pudo actualizarse; use Actualizar antes de modificar.'
+            : 'Gastos comunes actualizados. Los filtros se conservaron.', incomplete ? 'warning' : 'ready');
     } catch (error) {
-        console.error('❌ Error cargando propiedades:', error);
-        const select = document.getElementById('chargePropertyId');
-        select.innerHTML = '<option value="">Error al cargar propiedades</option>';
+        chargeUnitsReady = false;
+        setChargesStatus('No se pudo actualizar. Los datos visibles pueden estar desactualizados; use Actualizar para reintentar.', 'error');
+        showToast(error.message || 'No se pudieron consultar los gastos comunes', 'error');
+    } finally {
+        chargesLoading = false; document.getElementById('chargesContent').setAttribute('aria-busy', 'false'); updateChargeControls();
     }
 }
 
-async function loadSummary() {
-    try {
-        const response = await api.getChargesSummary();
-        const s = response.data;
-        
-        document.getElementById('totalCharges').textContent = formatMoney(s.total);
-        document.getElementById('paidCharges').textContent = formatMoney(s.paid);
-        document.getElementById('pendingCharges').textContent = formatMoney(s.pending + s.partial);
-        document.getElementById('overdueCharges').textContent = formatMoney(s.overdue);
-    } catch (error) {
-        console.error('Error cargando resumen:', error);
-    }
+function updateChargeControls() {
+    for (const button of document.querySelectorAll('[data-charge-write]')) { button.hidden = AppAuth.user?.role !== 'super_admin'; button.disabled = !canEditCharges() || chargesLoading || chargeSaving; }
+    document.getElementById('refreshChargesBtn').disabled = chargesLoading || chargeSaving;
+    for (const id of ['exportChargesBtn', 'printChargesBtn']) document.getElementById(id).disabled = !chargesLoaded;
 }
 
-function renderTable() {
-    const tbody = document.getElementById('chargesTableBody');
-    const start = (currentPage - 1) * itemsPerPage;
-    const pageData = filteredCharges.slice(start, start + itemsPerPage);
-    
-    if (pageData.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="10" class="text-center py-4 text-gray-500">No hay cobros</td></tr>';
-        return;
-    }
-    
-    tbody.innerHTML = pageData.map(charge => `
-        <tr>
-            <td class="px-4 py-3 font-medium">${charge.properties?.unit_number || '-'}</td>
-            <td class="px-4 py-3">${charge.properties?.owners?.full_name || '-'}</td>
-            <td class="px-4 py-3">${formatPeriod(charge.period)}</td>
-            <td class="px-4 py-3">${charge.concept || 'Gasto común'}</td>
-            <td class="px-4 py-3 text-right">${formatMoney(charge.amount)}</td>
-            <td class="px-4 py-3 text-right ${charge.interest > 0 ? 'text-red-600' : ''}">${formatMoney(charge.interest)}</td>
-            <td class="px-4 py-3 text-right font-semibold">${formatMoney(charge.total)}</td>
-            <td class="px-4 py-3 text-center">${renderStatus(charge.status)}</td>
-            <td class="px-4 py-3 text-center">${formatDate(charge.due_date)}</td>
-            <td class="px-4 py-3 text-center">
-                <div class="flex justify-center gap-2">
-                    <button onclick="editCharge('${charge.id}')" class="text-blue-500 hover:text-blue-700" title="Editar">
-                        <i class="bi bi-pencil-square"></i>
-                    </button>
-                    <button onclick="applyInterest('${charge.id}')" class="text-orange-500 hover:text-orange-700" title="Aplicar interés">
-                        <i class="bi bi-percent"></i>
-                    </button>
-                    <button onclick="deleteCharge('${charge.id}')" class="text-red-500 hover:text-red-700" title="Eliminar">
-                        <i class="bi bi-trash"></i>
-                    </button>
-                </div>
-            </td>
-        </tr>
-    `).join('');
-    
-    document.getElementById('paginationInfo').textContent = 
-        `Mostrando ${start + 1}-${Math.min(start + itemsPerPage, filteredCharges.length)} de ${filteredCharges.length}`;
-}
-
-function renderStatus(status) {
-    const colors = {
-        pending: 'bg-yellow-100 text-yellow-800',
-        partial: 'bg-blue-100 text-blue-800',
-        paid: 'bg-green-100 text-green-800',
-        overdue: 'bg-red-100 text-red-800'
-    };
-    const labels = {
-        pending: 'Pendiente',
-        partial: 'Parcial',
-        paid: 'Pagado',
-        overdue: 'Vencido'
-    };
-    return `<span class="px-2 py-1 rounded-full text-xs font-semibold ${colors[status] || 'bg-gray-100'}">${labels[status] || status}</span>`;
-}
-
-function applyFilters() {
+function normalizedChargeText(value) { return String(value ?? '').trim().toLocaleLowerCase('es-CL').normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
+function applyFilters(reset = true) {
     const period = document.getElementById('filterPeriod').value;
     const status = document.getElementById('filterStatus').value;
-    const property = document.getElementById('filterProperty').value.toLowerCase();
-    
-    console.log('🔍 Aplicando filtros:', { period, status, property });
-    console.log('📦 Total cobros cargados:', allCharges.length);
-
-    filteredCharges = allCharges.filter(charge => {
-        const matchesPeriod = !period || charge.period.startsWith(period);
-        const matchesStatus = !status || charge.status === status;
-        const matchesProperty = !property || 
-            (charge.properties?.unit_number && charge.properties.unit_number.toLowerCase().includes(property));
-        
-        return matchesPeriod && matchesStatus && matchesProperty;
-    });
-    
-    console.log('✅ Cobros filtrados:', filteredCharges.length);
-
-    currentPage = 1;
-    renderTable();
-    updatePaginationInfo();
-}
-
-function clearFilters() {
-    document.getElementById('filterPeriod').value = '';
-    document.getElementById('filterStatus').value = '';
-    document.getElementById('filterProperty').value = '';
-    filteredCharges = [...allCharges];
+    const unit = normalizedChargeText(document.getElementById('filterProperty').value);
+    const rut = normalizedChargeText(document.getElementById('filterOwnerRut').value).replace(/[.\-\s]/g, '');
+    const name = normalizedChargeText(document.getElementById('filterOwnerName').value);
+    filteredCharges = allCharges.filter(charge => (!period || charge.period.startsWith(period)) && (!status || charge.status === status)
+        && normalizedChargeText(charge.properties?.unit_number).includes(unit)
+        && normalizedChargeText(charge.properties?.owner_rut).replace(/[.\-\s]/g, '').includes(rut)
+        && normalizedChargeText(charge.properties?.owners?.full_name).includes(name));
+    if (reset) currentPage = 1;
     renderTable();
 }
+function clearFilters() { document.getElementById('chargeFilters').reset(); applyFilters(); }
+function changePage(page) { currentPage = page; renderTable(); }
 
-async function handleChargeSubmit(e) {
-    e.preventDefault();
-    
-    const chargeId = document.getElementById('chargeId').value;
-    const propertyId = document.getElementById('chargePropertyId').value;
-    const period = document.getElementById('chargePeriod').value;
-    const amount = document.getElementById('chargeAmount').value;
-    const dueDate = document.getElementById('chargeDueDate').value;
-    
-    // Validaciones
-    if (!propertyId) {
-        showToast('Debe seleccionar una propiedad', 'error');
-        return;
-    }
-    if (!period) {
-        showToast('Debe seleccionar un período', 'error');
-        return;
-    }
-    if (!amount || parseFloat(amount) <= 0) {
-        showToast('Debe ingresar un monto válido', 'error');
-        return;
-    }
-    if (!dueDate) {
-        showToast('Debe seleccionar una fecha de vencimiento', 'error');
-        return;
-    }
-    
-    // Verificar si ya existe un cobro para esta propiedad y período
-    if (!chargeId) {
-        const fullPeriod = period + '-01';
-        const existingCharge = allCharges.find(c => 
-            c.property_id === propertyId && c.period === fullPeriod
-        );
-        if (existingCharge) {
-            showToast('Ya existe un cobro para esta propiedad en este período. Use "Editar" para modificarlo.', 'error');
-            return;
-        }
-    }
-    
-    const charge = {
-        property_id: propertyId,
-        period: period + '-01',
-        concept: document.getElementById('chargeConcept').value,
-        amount: parseFloat(amount),
-        interest: parseFloat(document.getElementById('chargeInterest').value) || 0,
-        due_date: dueDate,
-        status: document.getElementById('chargeStatus').value
-    };
-    
-    try {
-        if (chargeId) {
-            // Update existing charge
-            await api.updateCharge(chargeId, charge);
-            showToast('Cobro actualizado correctamente');
-        } else {
-            // Create new charge
-            await api.createCharge(charge);
-            showToast('Cobro guardado correctamente');
-        }
-        closeModal('chargeModal');
-        loadCharges();
-        loadSummary();
-    } catch (error) {
-        console.error('Error guardando cobro:', error);
-        showToast(error.message || 'Error al guardar el cobro', 'error');
-    }
-}
-
-async function generateCharges() {
-    const period = document.getElementById('genPeriod').value;
-    const amount = parseFloat(document.getElementById('genAmount').value);
-    const dueDate = document.getElementById('genDueDate').value;
-    
-    if (!period || !amount || !dueDate) {
-        showToast('Complete todos los campos', 'error');
-        return;
-    }
-    
-    try {
-        const response = await api.generateCharges({ period: period + '-01', amount, dueDate });
-        const count = response.data?.count || 0;
-        showToast(`${count} cobro(s) generado(s) exitosamente para ${formatPeriod(period)}`);
-        closeModal('generateModal');
-        loadCharges();
-        loadSummary();
-    } catch (error) {
-        console.error('Error al generar cobros:', error);
-        showToast(error.message || 'Error al generar cobros. Verifique que existan propiedades activas.', 'error');
-    }
-}
-
-async function editCharge(id) {
-    try {
-        const response = await api.getCharge(id);
-        const charge = response.data;
-        
-        document.getElementById('chargeId').value = id;
-        document.getElementById('chargePropertyId').value = charge.property_id;
-        document.getElementById('chargePeriod').value = charge.period?.slice(0, 7);
-        document.getElementById('chargeConcept').value = charge.concept || '';
-        document.getElementById('chargeAmount').value = charge.amount;
-        document.getElementById('chargeInterest').value = charge.interest || 0;
-        document.getElementById('chargeDueDate').value = charge.due_date;
-        document.getElementById('chargeStatus').value = charge.status || 'pending';
-        
-        document.getElementById('chargeModalTitle').textContent = 'Editar Cobro';
-        openModal('chargeModal');
-    } catch (error) {
-        showToast('Error al cargar cobro', 'error');
-    }
-}
-
-async function applyInterest(id) {
-    if (!confirm('¿Aplicar interés de mora al cobro?')) return;
-    
-    try {
-        await api.applyInterest(id, { interestRate: 0.02 });
-        showToast('Interés aplicado exitosamente');
-        loadCharges();
-        loadSummary();
-    } catch (error) {
-        showToast(error.message || 'Error al aplicar interés', 'error');
-    }
-}
-
-async function deleteCharge(id) {
-    if (!confirm('¿Eliminar este cobro?')) return;
-    
-    try {
-        await api.deleteCharge(id);
-        showToast('Cobro eliminado');
-        loadCharges();
-        loadSummary();
-    } catch (error) {
-        showToast(error.message || 'Error al eliminar', 'error');
-    }
+function renderTable() {
+    currentPage = Math.min(currentPage, Math.max(1, Math.ceil(filteredCharges.length / itemsPerPage)));
+    const start = (currentPage - 1) * itemsPerPage;
+    document.getElementById('chargesTableBody').innerHTML = filteredCharges.slice(start, start + itemsPerPage).map(charge => `<tr data-id="${escapeHtml(charge.id)}">
+        <td>${UnitStates.reference(charge.properties||{id:charge.property_id,unit_number:'—'})}</td><td>${escapeHtml(charge.properties?.owners?.full_name || 'Sin propietario')}</td>
+        <td>${escapeHtml(formatPeriod(charge.period))}</td><td>${escapeHtml(charge.concept || 'Gasto común')}</td>
+        ${['amount', 'interest', 'late_fee', 'total', 'paid_amount', 'balance'].map(field => `<td>${escapeHtml(formatMoney(charge[field]))}</td>`).join('')}
+        <td>${escapeHtml(chargeLabels[charge.status] || charge.status)}</td><td>${escapeHtml(formatDate(charge.due_date))}</td>
+        <td>${AppAuth.user?.role === 'super_admin' ? `<div class="charges-toolbar">
+            <button data-charge-write onclick="editCharge(${jsArgument(charge.id)})" aria-label="Editar cobro de unidad ${escapeHtml(charge.properties?.unit_number || '')}">Editar</button>
+            <button data-charge-write onclick="applyInterest(${jsArgument(charge.id)})" aria-label="Interés de cobro ${escapeHtml(charge.id)}">Interés</button>
+            <button data-charge-write onclick="deleteCharge(${jsArgument(charge.id)})" aria-label="Eliminar cobro ${escapeHtml(charge.id)}">Eliminar</button></div>` : 'Solo consulta'}</td></tr>`).join('')
+        || '<tr><td colspan="13">No hay cobros que coincidan con los filtros.</td></tr>';
+    document.getElementById('totalChargeRecords').textContent = `${filteredCharges.length} registros`;
+    document.getElementById('paginationInfo').textContent = filteredCharges.length ? `Mostrando ${start + 1}-${Math.min(start + itemsPerPage, filteredCharges.length)} de ${filteredCharges.length}` : 'Sin registros';
+    document.getElementById('paginationControls').innerHTML = paginationMarkup(filteredCharges.length, itemsPerPage, currentPage, 'changePage');
+    updateChargeControls();
 }
 
 function openModal(id) {
-    document.getElementById(id).classList.remove('hidden');
+    if (!canEditCharges() || chargeSaving || chargesLoading) return;
+    chargeReturnFocus = document.activeElement;
+    const modal = document.getElementById(id); modal.hidden = false; document.body.style.overflow = 'hidden';
+    modal.querySelector('input:not([type="hidden"]):not(:disabled),select:not(:disabled),button')?.focus();
+}
+function closeModal(id) {
+    if (chargeSaving) return;
+    document.getElementById(id).hidden = true; document.body.style.overflow = '';
+    chargeReturnFocus?.focus();
+}
+function manageChargeKeyboard(event) {
+    const modal = [...document.querySelectorAll('.charges-modal')].find(element => !element.hidden);
+    if (!modal) return;
+    if (event.key === 'Escape') { event.preventDefault(); closeModal(modal.id); }
+    if (event.key !== 'Tab') return;
+    const controls = [...modal.querySelectorAll('button:not(:disabled),input:not([type="hidden"]):not(:disabled),select:not(:disabled)')].filter(element => element.getClientRects().length);
+    const edge = event.shiftKey ? controls[0] : controls.at(-1); const next = event.shiftKey ? controls.at(-1) : controls[0];
+    if (document.activeElement === edge || !modal.contains(document.activeElement)) { event.preventDefault(); next?.focus(); }
 }
 
-function closeModal(id) {
-    document.getElementById(id).classList.add('hidden');
-    if (id === 'chargeModal') {
-        document.getElementById('chargeForm').reset();
-        document.getElementById('chargeId').value = '';
-        document.getElementById('chargeModalTitle').textContent = 'Nuevo Cobro';
+function uniqueChargeUnits(units) {
+    const unique = new Map();
+    for (const unit of units) if (unit?.id && !unique.has(unit.id)) unique.set(unit.id, unit);
+    return [...unique.values()];
+}
+
+function chargeUnitLocation(unit) {
+    const parts = /^floor:([1-9][0-9]*):department:([1-9][0-9]*)$/.exec(unit?.unit_key || '');
+    const building = String(unit?.tower || chargeCommunity?.building_name || '').trim();
+    if (!parts || !building || !Number.isSafeInteger(Number(parts[1])) || !Number.isSafeInteger(Number(parts[2]))) return null;
+    return { building, floor: parts[1], department: parts[2] };
+}
+
+function configureChargeUnitSelectors(charge) {
+    const selected = charge?.property_id || '';
+    chargeUnitChoices = uniqueChargeUnits(allProperties.filter(unit => (unit.active || unit.id === selected)
+        && (!unit.community_id || unit.community_id === chargeCommunity.id)));
+    if (charge && !chargeUnitChoices.some(unit => unit.id === selected)) {
+        chargeUnitChoices.push({ ...charge.properties, id: selected, unit_number: charge.properties?.unit_number || 'Unidad histórica' });
+    }
+    const location = chargeUnitLocation(chargeUnitChoices.find(unit => unit.id === selected));
+    chargeBuildingMode = chargeCommunity.type === 'building' && (!charge || !!location);
+    document.getElementById('chargeBuildingField').hidden = !chargeBuildingMode;
+    document.getElementById('chargeFloorField').hidden = !chargeBuildingMode;
+    document.getElementById('chargeBuilding').required = chargeBuildingMode;
+    document.getElementById('chargeFloor').required = chargeBuildingMode;
+    document.getElementById('chargePropertyLabel').textContent = chargeBuildingMode ? 'Departamento *' : 'Unidad del catálogo *';
+    const help = document.getElementById('chargeLocationHelp'); help.hidden = !charge && !chargeBuildingMode;
+    help.textContent = charge ? 'La ubicación de un cobro guardado no se modifica: se conserva la unidad y su historial.'
+        : 'Seleccione el edificio o torre, después el piso y el departamento. Solo se ofrecen unidades activas de esta comunidad.';
+    if (chargeBuildingMode) {
+        const buildings = [...new Set(chargeUnitChoices.map(chargeUnitLocation).filter(Boolean).map(item => item.building))];
+        FormSelects.populate('chargeBuilding', buildings.map(building => ({ value: building, label: building })), location?.building || '');
+        document.getElementById('chargeBuilding').disabled = !!charge || !buildings.length;
+        populateChargeFloors(location?.floor || '', selected);
+        if (!buildings.length) help.textContent = 'No hay departamentos activos con ubicación disponible. Revise el catálogo de esta comunidad antes de crear el cobro.';
+    } else {
+        FormSelects.populate('chargeBuilding', []); FormSelects.populate('chargeFloor', []);
+        document.getElementById('chargeBuilding').disabled = true; document.getElementById('chargeFloor').disabled = true;
+        FormSelects.populate('chargePropertyId', chargeUnitChoices.map(unit => ({ value: unit.id, label: unit.unit_number })), selected);
+        UnitStates.select('chargePropertyId',chargeUnitChoices);
+        document.getElementById('chargePropertyId').disabled = !!charge;
     }
 }
 
-function openGenerateModal() {
-    openModal('generateModal');
+function populateChargeFloors(floor = '', propertyId = '') {
+    if (!chargeBuildingMode) return;
+    const building = document.getElementById('chargeBuilding').value;
+    const floors = [...new Set(chargeUnitChoices.map(chargeUnitLocation).filter(item => item?.building === building).map(item => item.floor))];
+    FormSelects.populate('chargeFloor', floors.map(value => ({ value, label: value })), floor);
+    document.getElementById('chargeFloor').disabled = !!document.getElementById('chargeId').value || !building || !floors.length;
+    populateChargeDepartments(propertyId);
 }
 
-async function openChargeModal() {
-    // Cargar propiedades primero
-    await loadProperties();
-    
-    // Reset form for new charge
-    document.getElementById('chargeForm').reset();
-    document.getElementById('chargeId').value = '';
-    document.getElementById('chargeModalTitle').textContent = 'Nuevo Cobro';
-    
-    // Set default dates
-    const today = new Date();
-    const currentPeriod = today.toISOString().slice(0, 7); // YYYY-MM
-    document.getElementById('chargePeriod').value = currentPeriod;
-    
-    // Due date = end of month
-    const lastDay = new Date(today.getFullYear(), today.getMonth() + 1, 0);
-    document.getElementById('chargeDueDate').value = lastDay.toISOString().slice(0, 10);
-    
-    // Set default status
-    document.getElementById('chargeStatus').value = 'pending';
-    
+function populateChargeDepartments(propertyId = '') {
+    if (!chargeBuildingMode) return;
+    const building = document.getElementById('chargeBuilding').value; const floor = document.getElementById('chargeFloor').value;
+    const units = chargeUnitChoices.filter(unit => {
+        const location = chargeUnitLocation(unit); return location?.building === building && location.floor === floor;
+    });
+    FormSelects.populate('chargePropertyId', units.map(unit => ({ value: unit.id, label: chargeUnitLocation(unit).department })), propertyId);
+    document.getElementById('chargePropertyId').disabled = !!document.getElementById('chargeId').value || !building || !floor || !units.length;
+}
+
+function openChargeModal(charge = null) {
+    if (!canEditCharges()) return;
+    document.getElementById('chargeForm').reset(); document.getElementById('chargeFormError').textContent = '';
+    document.getElementById('chargeId').value = charge?.id || '';
+    configureChargeUnitSelectors(charge);
+    document.getElementById('chargeModalTitle').textContent = charge ? 'Editar cobro' : 'Nuevo cobro';
+    for (const [id, value] of Object.entries({ chargePeriod: charge?.period?.slice(0, 7) || '', chargeConcept: charge?.concept || '', chargeAmount: charge?.amount ?? '',
+        chargeInterest: charge?.interest ?? '', chargeLateFee: charge?.late_fee ?? '', chargeDueDate: charge?.due_date || '' })) document.getElementById(id).value = value;
     openModal('chargeModal');
+}
+function editCharge(id) { const charge = allCharges.find(record => record.id === id); if (charge) openChargeModal(charge); }
+async function handleChargeSubmit(event) {
+    event.preventDefault(); if (!canEditCharges() || chargeSaving) return;
+    const id = document.getElementById('chargeId').value;
+    const propertyId = document.getElementById('chargePropertyId').value;
+    const unit = chargeUnitChoices.find(item => item.id === propertyId); const location = chargeUnitLocation(unit);
+    const saved = id ? allCharges.find(charge => charge.id === id) : null;
+    if (!unit || (!id && !unit.active) || (id && saved?.property_id !== propertyId)
+        || (chargeBuildingMode && (!location || location.building !== document.getElementById('chargeBuilding').value || location.floor !== document.getElementById('chargeFloor').value))) {
+        document.getElementById('chargeFormError').textContent = 'Seleccione una unidad válida de esta comunidad. En edificios debe elegir edificio o torre, piso y departamento.';
+        return;
+    }
+    const data = { property_id: propertyId, period: document.getElementById('chargePeriod').value,
+        concept: document.getElementById('chargeConcept').value, amount: Number(document.getElementById('chargeAmount').value),
+        interest: Number(document.getElementById('chargeInterest').value), late_fee: Number(document.getElementById('chargeLateFee').value), due_date: document.getElementById('chargeDueDate').value };
+    await saveChargeAction('chargeModal', 'chargeFormError', () => id ? api.updateCharge(id, data) : api.createCharge(data), 'Cobro guardado');
+}
+
+function openGenerateModal() {
+    if (!canEditCharges()) return;
+    document.getElementById('generateChargeForm').reset(); document.getElementById('generateChargeError').textContent = '';
+    const container = document.getElementById('generationUnitChoices'); container.replaceChildren();
+    const collator = new Intl.Collator('es-CL', { sensitivity: 'base', numeric: true });
+    const units = allProperties.filter(record => record.active).map(record => ({ value: record.id, label: `${record.unit_number}${record.is_test ? ' [PRUEBA]' : ''}` }))
+        .sort((a, b) => collator.compare(a.label, b.label));
+    for (const unit of units) {
+        const label = document.createElement('label'); const input = document.createElement('input'); input.type = 'checkbox'; input.value = unit.value;
+        label.append(input, document.createTextNode(unit.label)); container.appendChild(label);
+    }
+    updateGenerationPreview(); openModal('generateModal');
+}
+function selectGenerationUnits(selected) { for (const input of document.querySelectorAll('#generationUnitChoices input')) input.checked = selected; updateGenerationPreview(); }
+function generationIds() { return [...document.querySelectorAll('#generationUnitChoices input:checked')].map(input => input.value); }
+function updateGenerationPreview() {
+    const count = generationIds().length; const amount = Number(document.getElementById('genAmount').value); const total = count * amount;
+    document.getElementById('generationPreview').textContent = `${count} unidades seleccionadas.${count && Number.isSafeInteger(amount) && amount > 0 && Number.isSafeInteger(total) ? ` Monto máximo del lote: ${formatMoney(total)}. Los existentes se omiten.` : ' Ingrese un monto y seleccione las unidades a cobrar.'}`;
+}
+async function generateCharges(event) {
+    event.preventDefault(); if (!canEditCharges() || chargeSaving) return;
+    const ids = generationIds();
+    if (!ids.length) { document.getElementById('generateChargeError').textContent = 'Seleccione expresamente al menos una unidad'; return; }
+    const data = { period: document.getElementById('genPeriod').value, amount: Number(document.getElementById('genAmount').value), dueDate: document.getElementById('genDueDate').value, property_ids: ids };
+    if (!confirm(`¿Generar gastos comunes para ${ids.length} unidades seleccionadas de ${chargeCommunity.name}, con monto base ${formatMoney(data.amount)} por unidad y vencimiento ${formatDate(data.dueDate)}? Los existentes no se modifican.`)) return;
+    await saveChargeAction('generateModal', 'generateChargeError', async () => {
+        const response = await api.generateCharges(data); showToast(`${response.data.count} cobros generados; los existentes se conservaron`);
+    });
+}
+function applyInterest(id) {
+    if (!canEditCharges()) return;
+    const charge = allCharges.find(record => record.id === id); if (!charge) return;
+    document.getElementById('interestForm').reset(); document.getElementById('interestFormError').textContent = '';
+    document.getElementById('interestChargeId').value = id;
+    document.getElementById('interestChargeDescription').textContent = `Unidad ${charge.properties?.unit_number || '-'} · ${formatPeriod(charge.period)} · Monto base ${formatMoney(charge.amount)}`;
+    openModal('interestModal');
+}
+async function submitInterest(event) {
+    event.preventDefault(); if (!canEditCharges() || chargeSaving) return;
+    const rate = Number(document.getElementById('interestRate').value) / 100;
+    await saveChargeAction('interestModal', 'interestFormError', () => api.applyInterest(document.getElementById('interestChargeId').value, { interestRate: rate }), 'Interés actualizado con la tasa ingresada');
+}
+async function deleteCharge(id) {
+    if (!canEditCharges() || chargeSaving || !confirm('¿Dar de baja este cobro? Si tiene pagos asociados se conservará y la operación será rechazada.')) return;
+    chargeSaving = true; updateChargeControls();
+    try { await api.deleteCharge(id); showToast('Cobro dado de baja'); await loadCharges(); }
+    catch (error) { setChargesStatus(error.message || 'No se pudo dar de baja el cobro', 'error'); }
+    finally { chargeSaving = false; updateChargeControls(); }
+}
+async function saveChargeAction(modal, errorId, write, message) {
+    chargeSaving = true; document.getElementById(errorId).textContent = ''; updateChargeControls();
+    for (const button of document.querySelectorAll(`#${modal} button[type="submit"]`)) button.disabled = true;
+    try {
+        await write(); chargeSaving = false; closeModal(modal); if (message) showToast(message); await loadCharges();
+    } catch (error) { document.getElementById(errorId).textContent = error.message || 'No se guardaron los cambios'; }
+    finally { chargeSaving = false; for (const button of document.querySelectorAll(`#${modal} button[type="submit"]`)) button.disabled = false; updateChargeControls(); }
+}
+
+function chargeReportRows() {
+    return filteredCharges.map(charge => ({ Unidad: charge.properties?.unit_number || '-', Propietario: charge.properties?.owners?.full_name || 'Sin propietario',
+        Periodo: charge.period.slice(0, 7), Concepto: charge.concept || 'Gasto común', Monto: charge.amount, Interes: charge.interest, Recargo: charge.late_fee,
+        Total: charge.total, Abonos: charge.paid_amount, Saldo: charge.balance, Estado: chargeLabels[charge.status] || charge.status, Vencimiento: charge.due_date }));
+}
+function exportCharges() { if (chargesLoaded) exportToExcel(chargeReportRows(), 'gastos-comunes'); }
+function printCharges() {
+    if (!chargesLoaded) return;
+    const rows = chargeReportRows(); const report = window.open('', '_blank'); if (!report) return showToast('Permita abrir la ventana de impresión', 'warning');
+    const headings = ['Unidad', 'Propietario', 'Periodo', 'Concepto', 'Monto', 'Interes', 'Recargo', 'Total', 'Abonos', 'Saldo', 'Estado', 'Vencimiento'];
+    report.document.write(`<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>Gastos Comunes</title><style>body{font-family:Arial,sans-serif}table{border-collapse:collapse;font-size:12px}td,th{border:1px solid #bbb;padding:6px}</style></head><body><h1>Gastos Comunes</h1><p>${escapeHtml(chargeCommunity?.name || '')} · ${rows.length} registros filtrados</p><table><thead><tr>${headings.map(label => `<th>${label}</th>`).join('')}</tr></thead><tbody>${rows.map(row => `<tr>${headings.map(key => `<td>${escapeHtml(row[key])}</td>`).join('')}</tr>`).join('')}</tbody></table></body></html>`);
+    report.document.close(); report.print();
 }

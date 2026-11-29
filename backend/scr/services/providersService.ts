@@ -1,76 +1,20 @@
-import { supabase } from "../config/supabase.js";
+import { db } from '../config/database.js';
+import { requireRecord, text } from '../http/handlers.js';
+import { ACTIVE, fields, insert, softDelete, update } from './repository.js';
+import { getExpensesByProvider } from './expensesService.js';
 
-export const getAllProviders = async () => {
-  const { data, error } = await supabase
-    .from("providers")
-    .select("*")
-    .is("deleted_at", null)
-    .order("name");
-  
-  if (error) throw new Error(error.message);
-  return data;
-};
-
+const columns = ['rut', 'name', 'email', 'phone', 'address', 'active'];
+export const getAllProviders = () => db.query(`SELECT * FROM providers WHERE ${ACTIVE} ORDER BY name, rut`);
 export const getProviderByRut = async (rut: string) => {
-  const { data, error } = await supabase
-    .from("providers")
-    .select(`
-      *,
-      expenses(id, amount, description, expense_date, status)
-    `)
-    .eq("rut", rut)
-    .is("deleted_at", null)
-    .single();
-  
-  if (error) throw new Error(error.message);
-  return data;
+  const provider = requireRecord((await db.query('SELECT * FROM providers WHERE rut = $1 AND deleted_at IS NULL', [rut]))[0], 'Proveedor');
+  return { ...provider, expenses: await getExpensesByProvider(rut) };
 };
-
-export const createProvider = async (provider: any) => {
-  const { data, error } = await supabase
-    .from("providers")
-    .insert([{
-      ...provider,
-      active: true,
-      created_at: new Date().toISOString()
-    }])
-    .select();
-  
-  if (error) throw new Error(error.message);
-  return data ? data[0] : null;
+export const createProvider = async (input: Record<string, unknown>) => {
+  const data = fields(input, columns);
+  data.rut = text(data.rut, 'RUT');
+  data.name = text(data.name, 'Nombre');
+  return insert('providers', data);
 };
-
-export const updateProvider = async (rut: string, provider: any) => {
-  const { data, error } = await supabase
-    .from("providers")
-    .update(provider)
-    .eq("rut", rut)
-    .select();
-  
-  if (error) throw new Error(error.message);
-  return data ? data[0] : null;
-};
-
-export const deleteProvider = async (rut: string) => {
-  const { error } = await supabase
-    .from("providers")
-    .update({ deleted_at: new Date().toISOString(), active: false })
-    .eq("rut", rut);
-  
-  if (error) throw new Error(error.message);
-  return true;
-};
-
-export const getProviderExpenses = async (rut: string) => {
-  const { data, error } = await supabase
-    .from("expenses")
-    .select(`
-      *,
-      expense_categories(id, name)
-    `)
-    .eq("provider_rut", rut)
-    .order("expense_date", { ascending: false });
-  
-  if (error) throw new Error(error.message);
-  return data;
-};
+export const updateProvider = (rut: string, input: Record<string, unknown>) => update('providers', 'rut', rut, fields(input, columns));
+export const deleteProvider = (rut: string) => softDelete('providers', 'rut', rut, { active: false });
+export const getProviderExpenses = getExpensesByProvider;

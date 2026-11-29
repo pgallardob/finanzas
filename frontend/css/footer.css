@@ -1,0 +1,27 @@
+/* Shared viewport footer. Keep document controls clear of its measured height. */
+html { scroll-padding-bottom: calc(var(--app-footer-height, 72px) + 12px); }
+body.has-app-footer {
+    padding-bottom: calc(var(--app-page-bottom-space, var(--app-original-bottom-space, 0px)) + var(--app-footer-height, 72px));
+}
+#appFooter.app-footer {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 40;
+    box-sizing: border-box;
+    min-height: 40px;
+    margin: 0;
+    padding: 8px 16px calc(8px + env(safe-area-inset-bottom, 0px));
+    background: #1f2937;
+    color: #e5e7eb;
+    font: 12px/1.4 Arial, sans-serif;
+    text-align: center;
+    overflow-wrap: anywhere;
+}
+#appFooter.app-footer p { margin: 0; color: inherit; font: inherit; }
+#appFooter.app-footer > div { box-sizing: border-box; padding: 0; max-width: none; }
+body.has-app-footer #toastContainer,
+body.has-app-footer > .fixed.bottom-4 { bottom: calc(var(--app-footer-height, 72px) + 16px); }
+@media print {
+    #appFooter.app-footer { display: none; }
+    body.has-app-footer { padding-bottom: var(--app-page-bottom-space, var(--app-original-bottom-space, 0px)); }
+}

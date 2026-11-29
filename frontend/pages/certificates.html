@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Emitir documentos - Administrador Condominio</title><link rel="stylesheet" href="/css/styles.css">
+    <link rel="stylesheet" href="/css/certificates.css"><link rel="stylesheet" href="/css/document-preview.css"><link rel="stylesheet" href="/css/footer.css"><script src="/js/footer.js" defer></script>
+</head>
+<body class="bg-gray-100 min-h-screen certificates-page certificate-request-page">
+    <header class="bg-blue-600 text-white p-5 flex justify-between"><div><h1 class="text-2xl font-bold">Certificados y documentos</h1><span id="userName"></span></div><nav class="flex gap-4" aria-label="Navegación"><a id="certificatesBackBtn" href="/index.html" data-module-back class="btn btn-secondary certificates-header-button">Volver</a><button id="logoutBtn" type="button" class="btn btn-secondary certificates-header-button">Cerrar sesión</button></nav></header>
+    <main class="max-w-3xl mx-auto p-6 space-y-6">
+        <section id="certificateRutPanel" class="bg-white p-6 rounded-xl shadow" aria-labelledby="certificateRutTitle">
+            <div class="certificate-request-heading"><img id="rutCommunityLogo" src="/assets/community-logo-default.svg" width="80" height="80" alt="Logo de la comunidad"><div><h2 id="certificateRutTitle" class="text-xl font-bold">Elija el documento que desea emitir</h2></div></div>
+            <form id="certificateRutForm" class="certificate-rut-form">
+                <div><label id="certificateRutLabel" for="certificateRut" class="form-label">RUT de la persona</label><input id="certificateRut" type="text" inputmode="text" autocomplete="off" maxlength="20" required class="form-input" placeholder="12.345.678-5"></div>
+                <div><label for="rutCertificateChoice" class="form-label">Documento a emitir</label><select id="rutCertificateChoice" class="form-input" required disabled><option value="">Seleccione una opción</option></select></div>
+                <button id="findRutCertificatesBtn" type="submit" class="btn btn-primary">Continuar</button>
+            </form>
+            <p id="certificateRutStatus" class="certificate-notice" role="status" aria-live="polite" hidden></p>
+        </section>
+        <section id="rutCertificateResults" class="bg-white p-6 rounded-xl shadow" aria-labelledby="rutResultsTitle" hidden>
+            <h2 id="rutResultsTitle" class="text-xl font-bold">Emitir documento</h2><p id="rutCertificatePerson" class="certificate-help"></p>
+            <fieldset id="rutDocumentTargets" class="certificate-document-targets" hidden><legend>Seleccione la unidad o movimiento</legend></fieldset>
+            <form id="rutCertificateDownloadForm" class="certificate-rut-form">
+                <button id="downloadRutCertificateBtn" type="submit" class="btn btn-primary" disabled>Emitir y descargar PDF</button>
+                <button id="previewRutCertificateBtn" type="button" class="btn btn-secondary" disabled>Vista previa</button>
+            </form>
+            <p id="rutCertificateDisclaimer" class="certificate-help"></p>
+        </section>
+    </main>
+    <script src="/js/shared.js"></script><script src="/js/auth.js"></script><script src="/js/api.js"></script><script src="/js/utils.js"></script><script src="/js/form-selects.js"></script><script src="/js/document-preview.js"></script><script src="/js/certificate-rut.js"></script>
+</body></html>

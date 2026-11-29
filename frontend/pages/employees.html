@@ -3,89 +3,97 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Empleados - Finanzas Condominio</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+    <title>Empleados - Administrador Condominio</title>
+    <link rel="stylesheet" href="/css/tailwind.css">
+    <link rel="stylesheet" href="/css/vendor/bootstrap-icons.css">
     <link rel="stylesheet" href="../css/styles.css">
+    <link rel="stylesheet" href="/css/employees.css">
+    <link rel="stylesheet" href="/css/footer.css">
+    <script src="/js/footer.js" defer></script>
 </head>
-<body class="bg-gray-50">
+<body class="bg-gray-50 employees-page">
     <header class="bg-white shadow-sm border-b">
         <div class="max-w-7xl mx-auto px-4 py-4 flex justify-between items-center">
             <div class="flex items-center gap-3">
-                <i class="bi bi-people text-2xl text-blue-600"></i>
+                <i class="bi bi-people text-2xl text-blue-600" aria-hidden="true"></i>
                 <h1 class="text-2xl font-bold text-gray-800">Empleados</h1>
             </div>
             <div class="flex items-center gap-4">
-                <a href="../index.html" class="bg-blue-700 hover:bg-blue-800 px-4 py-2 rounded-lg transition text-white">
-                    <i class="bi bi-arrow-left"></i> Volver
+                <a href="../index.html" data-module-back class="bg-blue-700 hover:bg-blue-800 px-4 py-2 rounded-lg transition text-white">
+                    <i class="bi bi-arrow-left" aria-hidden="true"></i> Volver
                 </a>
                 <button id="logoutBtn" class="bg-blue-700 hover:bg-blue-800 px-4 py-2 rounded-lg transition text-white">
-                    <i class="bi bi-box-arrow-right"></i> Salir
+                    <i class="bi bi-box-arrow-right" aria-hidden="true"></i> Salir
                 </button>
             </div>
         </div>
     </header>
 
     <main class="max-w-7xl mx-auto px-4 py-6">
+        <div class="employees-toolbar"><p id="employeeDataNotice" role="status" aria-live="polite">Consultando empleados...</p><button id="refreshEmployeesBtn" type="button" onclick="loadEmployees()" class="btn btn-primary">Actualizar</button></div>
+        <p id="employeeOperationNotice" role="status" aria-live="polite" hidden></p>
         <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
             <div class="bg-white rounded-lg shadow p-4 border-l-4 border-blue-500">
                 <div class="text-sm text-gray-600">Total Empleados</div>
-                <div class="text-2xl font-bold" id="totalEmployees">0</div>
+                <div class="text-2xl font-bold" id="totalEmployees">—</div>
             </div>
             <div class="bg-white rounded-lg shadow p-4 border-l-4 border-green-500">
                 <div class="text-sm text-gray-600">Activos</div>
-                <div class="text-2xl font-bold" id="activeEmployees">0</div>
+                <div class="text-2xl font-bold" id="activeEmployees">—</div>
             </div>
             <div class="bg-white rounded-lg shadow p-4 border-l-4 border-yellow-500">
                 <div class="text-sm text-gray-600">Licencia</div>
-                <div class="text-2xl font-bold" id="licenseEmployees">0</div>
+                <div class="text-2xl font-bold" id="licenseEmployees">—</div>
             </div>
             <div class="bg-white rounded-lg shadow p-4 border-l-4 border-red-500">
                 <div class="text-sm text-gray-600">Inactivos</div>
-                <div class="text-2xl font-bold" id="inactiveEmployees">0</div>
+                <div class="text-2xl font-bold" id="inactiveEmployees">—</div>
             </div>
         </div>
 
         <!-- Action Buttons -->
         <div class="flex gap-2 mb-6">
-            <button onclick="openEmployeeModal()" class="btn btn-success">
-                <i class="bi bi-plus-lg"></i> Nuevo Empleado
+            <button id="newEmployeeBtn" data-permission="staff.write" onclick="openEmployeeModal()" class="btn btn-success" disabled>
+                <i class="bi bi-plus-lg" aria-hidden="true"></i> Nuevo Empleado
             </button>
         </div>
 
         <div class="bg-white rounded-lg shadow mb-6 p-4">
             <div class="flex flex-wrap gap-3 items-end">
                 <div class="w-48">
-                    <label class="block text-sm font-medium text-gray-700 mb-1">Estado</label>
+                    <label for="filterStatus" class="block text-sm font-medium text-gray-700 mb-1">Estado</label>
                     <select id="filterStatus" class="form-input" onchange="applyFilters()">
-                        <option value="">Todos</option>
+                        <option value="">Seleccione una opción</option>
                         <option value="activo">Activo</option>
-                        <option value="licencia">Licencia</option>
+                        <option value="desvinculado">Desvinculado</option>
                         <option value="inactivo">Inactivo</option>
+                        <option value="licencia">Licencia</option>
                     </select>
                 </div>
                 <div class="w-48">
-                    <label class="block text-sm font-medium text-gray-700 mb-1">Buscar por</label>
+                    <label for="filterType" class="block text-sm font-medium text-gray-700 mb-1">Buscar por</label>
                     <select id="filterType" class="form-input">
+                        <option value="">Seleccione una opción</option>
+                        <option value="position">Cargo</option>
                         <option value="name">Nombre</option>
                         <option value="rut">RUT</option>
-                        <option value="position">Cargo</option>
                     </select>
                 </div>
                 <div class="w-64">
-                    <label class="block text-sm font-medium text-gray-700 mb-1">Texto</label>
-                    <input type="text" id="filterText" class="form-input" placeholder="Buscar..." onkeyup="applyFilters()">
+                    <label for="filterText" class="block text-sm font-medium text-gray-700 mb-1">Texto</label>
+                    <input type="text" id="filterText" class="form-input" placeholder="Nombre, RUT o cargo" onkeyup="applyFilters()">
                 </div>
                 <button onclick="applyFilters()" class="bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded shadow transition">
-                    <i class="bi bi-search"></i> Filtrar
+                    <i class="bi bi-search" aria-hidden="true"></i> Filtrar
                 </button>
                 <button onclick="clearFilters()" class="bg-gray-500 hover:bg-gray-600 text-white px-4 py-2 rounded shadow transition">
-                    <i class="bi bi-x-circle"></i> Limpiar
+                    <i class="bi bi-x-circle" aria-hidden="true"></i> Limpiar
                 </button>
             </div>
         </div>
 
         <div class="bg-white rounded-lg shadow overflow-hidden">
+            <div class="employees-table-scroll">
             <table class="min-w-full divide-y divide-gray-200">
                 <thead class="bg-gray-50">
                     <tr>
@@ -100,6 +108,7 @@
                 </thead>
                 <tbody id="employeesTableBody" class="divide-y divide-gray-200"></tbody>
             </table>
+            </div>
             <div class="bg-gray-50 px-4 py-3 border-t flex justify-between items-center">
                 <span id="paginationInfo" class="text-sm text-gray-600">Sin registros</span>
             </div>
@@ -107,66 +116,68 @@
     </main>
 
     <!-- Employee Modal -->
-    <div id="employeeModal" class="modal hidden fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center">
+    <div id="employeeModal" class="modal hidden fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center" role="dialog" aria-modal="true" aria-labelledby="employeeModalTitle">
         <div class="bg-white rounded-lg shadow-xl max-w-lg w-full mx-4">
             <div class="px-6 py-4 border-b flex justify-between items-center">
-                <h3 class="text-lg font-semibold">Nuevo Empleado</h3>
-                <button onclick="closeModal('employeeModal')" class="text-gray-400 hover:text-gray-600">
-                    <i class="bi bi-x-lg"></i>
+                <h3 id="employeeModalTitle" class="text-lg font-semibold">Nuevo Empleado</h3>
+                <button type="button" onclick="closeModal('employeeModal')" class="text-gray-400 hover:text-gray-600" aria-label="Cerrar formulario de empleado">
+                    <i class="bi bi-x-lg" aria-hidden="true"></i>
                 </button>
             </div>
             <form id="employeeForm" onsubmit="handleEmployeeSubmit(event)">
                 <div class="p-6 space-y-4">
                     <div class="grid grid-cols-2 gap-3">
                         <div>
-                            <label class="block text-sm font-medium text-gray-700 mb-1">RUT</label>
+                            <label for="employeeRut" class="block text-sm font-medium text-gray-700 mb-1">RUT</label>
                             <input type="text" id="employeeRut" class="form-input w-full" required>
                         </div>
                         <div>
-                            <label class="block text-sm font-medium text-gray-700 mb-1">Nombre Completo</label>
+                            <label for="employeeFullName" class="block text-sm font-medium text-gray-700 mb-1">Nombre Completo</label>
                             <input type="text" id="employeeFullName" class="form-input w-full" required>
                         </div>
                     </div>
                     <div class="grid grid-cols-2 gap-3">
                         <div>
-                            <label class="block text-sm font-medium text-gray-700 mb-1">Cargo</label>
+                            <label for="employeePosition" class="block text-sm font-medium text-gray-700 mb-1">Cargo</label>
                             <input type="text" id="employeePosition" class="form-input w-full" placeholder="Conserje, Jardinero..." required>
                         </div>
                         <div>
-                            <label class="block text-sm font-medium text-gray-700 mb-1">Sueldo</label>
-                            <input type="number" id="employeeSalary" class="form-input w-full" required>
+                            <label for="employeeSalary" class="block text-sm font-medium text-gray-700 mb-1">Sueldo</label>
+                            <input type="number" id="employeeSalary" class="form-input w-full" min="0" step="1" required>
                         </div>
                     </div>
                     <div class="grid grid-cols-2 gap-3">
                         <div>
-                            <label class="block text-sm font-medium text-gray-700 mb-1">Teléfono</label>
+                            <label for="employeePhone" class="block text-sm font-medium text-gray-700 mb-1">Teléfono</label>
                             <input type="text" id="employeePhone" class="form-input w-full">
                         </div>
                         <div>
-                            <label class="block text-sm font-medium text-gray-700 mb-1">Email</label>
+                            <label for="employeeEmail" class="block text-sm font-medium text-gray-700 mb-1">Email</label>
                             <input type="email" id="employeeEmail" class="form-input w-full">
                         </div>
                     </div>
                     <div class="grid grid-cols-2 gap-3">
                         <div>
-                            <label class="block text-sm font-medium text-gray-700 mb-1">Estado</label>
+                            <label for="employeeStatus" class="block text-sm font-medium text-gray-700 mb-1">Estado</label>
                             <select id="employeeStatus" class="form-input w-full" required onchange="handleStatusChange(this.value)">
+                                <option value="">Seleccione una opción</option>
                                 <option value="activo">Activo</option>
-                                <option value="licencia">Licencia</option>
-                                <option value="inactivo">Inactivo</option>
                                 <option value="desvinculado">Desvinculado</option>
+                                <option value="inactivo">Inactivo</option>
+                                <option value="licencia">Licencia</option>
                             </select>
                         </div>
                         <div>
-                            <label class="block text-sm font-medium text-gray-700 mb-1">Fecha Ingreso</label>
+                            <label for="employeeStartDate" class="block text-sm font-medium text-gray-700 mb-1">Fecha Ingreso</label>
                             <input type="date" id="employeeStartDate" class="form-input w-full" required>
                         </div>
                     </div>
                     <div id="terminationDateContainer" class="hidden mt-3">
-                        <label class="block text-sm font-medium text-gray-700 mb-1">Fecha de Desvinculación</label>
+                        <label for="employeeTerminationDate" class="block text-sm font-medium text-gray-700 mb-1">Fecha de Desvinculación</label>
                         <input type="date" id="employeeTerminationDate" class="form-input w-full">
                     </div>
                 </div>
+                <p id="employeeFormError" class="employees-form-error" role="alert"></p>
                 <div class="px-6 py-4 border-t bg-gray-50 flex justify-end gap-2">
                     <button type="button" onclick="closeModal('employeeModal')" class="btn btn-secondary">Cancelar</button>
                     <button type="submit" class="btn btn-success">Guardar</button>
@@ -176,17 +187,17 @@
     </div>
 
     <!-- History Modal -->
-    <div id="contractsModal" class="modal hidden fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center">
+    <div id="contractsModal" class="modal hidden fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center" role="dialog" aria-modal="true" aria-labelledby="employeeHistoryTitle">
         <div class="bg-white rounded-lg shadow-xl max-w-4xl w-full mx-4 max-h-[90vh] overflow-hidden">
             <div class="px-6 py-4 border-b flex justify-between items-center bg-gray-50">
-                <h3 class="text-lg font-semibold">
-                    <i class="bi bi-person-lines-fill mr-2"></i>Historial del Empleado
+                <h3 id="employeeHistoryTitle" class="text-lg font-semibold">
+                    <i class="bi bi-person-lines-fill mr-2" aria-hidden="true"></i>Historial del Empleado
                 </h3>
-                <button onclick="closeModal('contractsModal')" class="text-gray-400 hover:text-gray-600">
-                    <i class="bi bi-x-lg"></i>
+                <button type="button" data-labor-close onclick="EmployeeLabor.closeHistory()" class="text-gray-400 hover:text-gray-600" aria-label="Cerrar historial">
+                    <i class="bi bi-x-lg" aria-hidden="true"></i>
                 </button>
             </div>
-            <div class="p-6 overflow-y-auto max-h-[70vh]">
+            <div id="employeeHistoryScroll" class="p-6 overflow-y-auto max-h-[70vh]">
                 <!-- Info del Empleado -->
                 <div id="employeeInfo" class="mb-6 p-4 bg-blue-50 rounded-lg border border-blue-100">
                     <div class="flex items-center justify-between">
@@ -206,14 +217,15 @@
                 <div class="border-b border-gray-200 mb-4">
                     <nav class="-mb-px flex space-x-8">
                         <button onclick="switchTab('payrolls')" id="tab-payrolls" class="tab-btn border-b-2 border-blue-500 text-blue-600 py-2 px-1 text-sm font-medium">
-                            <i class="bi bi-cash-stack mr-1"></i>Liquidaciones
+                            <i class="bi bi-cash-stack mr-1" aria-hidden="true"></i>Liquidaciones
                         </button>
                         <button onclick="switchTab('contracts')" id="tab-contracts" class="tab-btn border-b-2 border-transparent text-gray-500 hover:text-gray-700 py-2 px-1 text-sm font-medium">
-                            <i class="bi bi-file-text mr-1"></i>Contratos
+                            <i class="bi bi-file-text mr-1" aria-hidden="true"></i>Contratos
                         </button>
                         <button onclick="switchTab('licenses')" id="tab-licenses" class="tab-btn border-b-2 border-transparent text-gray-500 hover:text-gray-700 py-2 px-1 text-sm font-medium">
-                            <i class="bi bi-heart-pulse mr-1"></i>Licencias
+                            <i class="bi bi-heart-pulse mr-1" aria-hidden="true"></i>Licencias
                         </button>
+                        <button onclick="switchTab('vacations')" id="tab-vacations" class="tab-btn border-b-2 border-transparent text-gray-500 py-2 px-1 text-sm font-medium">Vacaciones</button>
                     </nav>
                 </div>
 
@@ -221,10 +233,9 @@
                 <div id="content-payrolls" class="tab-content">
                     <div class="flex justify-between items-center mb-4">
                         <h4 class="font-medium">Historial de Liquidaciones</h4>
-                        <button onclick="openPayrollModal()" class="bg-green-500 hover:bg-green-600 text-white px-3 py-1 rounded text-sm transition">
-                            <i class="bi bi-plus-lg mr-1"></i>Emitir Liquidación
-                        </button>
+                        <a id="manageEmployeePayslips" href="/pages/payslips.html" class="btn btn-primary">Gestionar en Liquidaciones</a>
                     </div>
+                    <p class="employees-help">Consulta de las liquidaciones emitidas desde Liquidaciones. Aquí no se emiten, editan ni cargan documentos de pago.</p>
                     <div id="payrollsList" class="space-y-2 max-h-64 overflow-y-auto">
                         <p class="text-gray-500 text-center py-4">No hay liquidaciones registradas</p>
                     </div>
@@ -234,142 +245,94 @@
                 <div id="content-contracts" class="tab-content hidden">
                     <div class="flex justify-between items-center mb-4">
                         <h4 class="font-medium">Contratos Vigentes y Anteriores</h4>
-                        <button onclick="openContractForm()" class="bg-blue-500 hover:bg-blue-600 text-white px-3 py-1 rounded text-sm transition">
-                            <i class="bi bi-plus-lg mr-1"></i>Nuevo Contrato
-                        </button>
+                        <button id="newContractDraftBtn" data-permission="staff.write" onclick="EmployeeLabor.openContract()" class="btn btn-primary" disabled>Crear borrador de contrato</button>
                     </div>
+                    <p id="laborStructureNotice" class="employees-help" role="status"></p>
+                    <p class="employees-help">Los documentos generados son borradores para revisión y firma. No reemplazan un contrato firmado ni cambian el sueldo de la ficha.</p>
+                    <div id="contractDraftsList" class="space-y-2"></div>
                     <div id="contractsList" class="space-y-2 max-h-64 overflow-y-auto">
                         <p class="text-gray-500 text-center py-4">No hay contratos registrados</p>
                     </div>
-                    
+
                     <!-- Form Nuevo Contrato -->
-                    <div id="newContractForm" class="hidden mt-4 p-4 bg-gray-50 rounded-lg">
-                        <h5 class="font-medium mb-3">Nuevo Contrato</h5>
-                        <div class="grid grid-cols-2 gap-3 mb-3">
-                            <div class="col-span-2">
-                                <label class="block text-sm text-gray-600 mb-1">Tipo de Contrato</label>
-                                <select id="contractType" class="form-input w-full" onchange="handleContractTypeChange(this.value)">
-                                    <option value="indefinido">Indefinido</option>
-                                    <option value="plazo_fijo">Plazo Fijo</option>
-                                    <option value="honorarios">Honorarios</option>
-                                </select>
-                            </div>
-                            <div>
-                                <label class="block text-sm text-gray-600 mb-1">Fecha Inicio</label>
-                                <input type="date" id="contractStart" class="form-input w-full">
-                            </div>
-                            <div id="contractEndContainer">
-                                <label class="block text-sm text-gray-600 mb-1">Fecha Término</label>
-                                <input type="date" id="contractEnd" class="form-input w-full">
-                            </div>
-                            <div class="col-span-2">
-                                <label class="block text-sm text-gray-600 mb-1">Archivo PDF</label>
-                                <input type="file" id="contractFile" class="form-input w-full" accept=".pdf">
-                            </div>
-                        </div>
-                        <div class="flex gap-2">
-                            <button onclick="addContract()" class="bg-green-500 hover:bg-green-600 text-white px-3 py-1 rounded text-sm">Guardar</button>
-                            <button onclick="closeContractForm()" class="bg-gray-400 hover:bg-gray-500 text-white px-3 py-1 rounded text-sm">Cancelar</button>
-                        </div>
-                    </div>
+                    <form id="newContractForm" class="hidden employees-labor-form" onsubmit="EmployeeLabor.saveContract(event)">
+                        <h5 class="font-medium">Crear documento chileno — borrador sin firma</h5>
+                        <fieldset id="contractDraftFields" class="employees-labor-grid">
+                            <div><label for="contractType">Tipo de documento *</label><select id="contractType" class="form-input" required onchange="EmployeeLabor.contractTypeChanged()"><option value="">Seleccione una opción</option><option value="honorarios">Honorarios independientes</option><option value="indefinido">Indefinido</option><option value="plazo_fijo">Plazo fijo</option></select></div>
+                            <div><label for="contractCity">Ciudad *</label><input id="contractCity" class="form-input" required maxlength="200"></div>
+                            <div><label for="contractDocumentDate">Fecha del documento *</label><input id="contractDocumentDate" type="date" class="form-input" required></div>
+                            <div><label for="contractEmploymentStart">Ingreso informado del trabajador *</label><input id="contractEmploymentStart" type="date" class="form-input" required></div>
+                            <div><label for="contractStart">Inicio de este contrato *</label><input id="contractStart" type="date" class="form-input" required></div>
+                            <div><label for="contractEnd">Término (obligatorio para plazo fijo)</label><input id="contractEnd" type="date" class="form-input"></div>
+                            <div><label for="contractEmployerName">Nombre / razón social del empleador *</label><input id="contractEmployerName" class="form-input" required maxlength="300"></div>
+                            <div><label for="contractEmployerRut">RUT del empleador *</label><input id="contractEmployerRut" class="form-input" required></div>
+                            <div><label for="contractEmployerAddress">Domicilio del empleador *</label><input id="contractEmployerAddress" class="form-input" required maxlength="500"></div>
+                            <div><label for="contractEmployerEmail">Correo del empleador (si tiene)</label><input id="contractEmployerEmail" type="email" class="form-input" maxlength="254"></div>
+                            <div><label for="contractRepresentativeName">Representante del empleador *</label><input id="contractRepresentativeName" class="form-input" required maxlength="300"></div>
+                            <div><label for="contractRepresentativeRut">RUT del representante *</label><input id="contractRepresentativeRut" class="form-input" required></div>
+                            <div><label for="contractNationality">Nacionalidad del trabajador *</label><input id="contractNationality" class="form-input" required></div>
+                            <div><label for="contractBirthDate">Nacimiento del trabajador *</label><input id="contractBirthDate" type="date" class="form-input" required></div>
+                            <div><label for="contractWorkerAddress">Domicilio del trabajador *</label><input id="contractWorkerAddress" class="form-input" required maxlength="500"></div>
+                            <div><label for="contractWorkerEmail">Correo del trabajador (si tiene)</label><input id="contractWorkerEmail" type="email" class="form-input" maxlength="254"></div>
+                            <div><label for="contractFunctions">Funciones / servicios acordados *</label><textarea id="contractFunctions" class="form-input" required maxlength="3000"></textarea></div>
+                            <div><label for="contractWorkplace">Lugar de prestación *</label><input id="contractWorkplace" class="form-input" required maxlength="500"></div>
+                            <div><label for="contractAmount" id="contractAmountLabel">Monto bruto pactado en pesos *</label><input id="contractAmount" type="number" min="1" step="1" class="form-input" required></div>
+                            <div><label for="contractPaymentTerms">Forma y período de pago *</label><textarea id="contractPaymentTerms" class="form-input" required maxlength="3000"></textarea></div>
+                            <div data-labor-schedule><label for="contractScheduleKind">Jornada *</label><select id="contractScheduleKind" class="form-input" required><option value="">Seleccione una opción</option><option value="ordinary">Ordinaria</option><option value="part_time">Parcial (hasta 30 horas)</option></select></div>
+                            <div data-labor-schedule><label for="contractWeeklyHours">Horas semanales pactadas *</label><input id="contractWeeklyHours" type="number" min="0.01" step="0.01" class="form-input" required></div>
+                            <div data-labor-schedule><label for="contractScheduleDescription">Distribución, horario y colación *</label><textarea id="contractScheduleDescription" class="form-input" required maxlength="3000"></textarea></div>
+                            <div id="contractIndependentContainer" hidden><label><input id="contractIndependent" type="checkbox"> Confirmo que se trata de servicios independientes, sin subordinación laboral.</label></div>
+                            <div><label for="contractAdditionalTerms">Otros acuerdos para revisión</label><textarea id="contractAdditionalTerms" class="form-input" maxlength="5000"></textarea></div>
+                        </fieldset>
+                        <p class="employees-help">Identidad del trabajador: la ficha seleccionada. Complete los demás datos reales manualmente. Modelo general, no certifica regímenes especiales ni reemplaza revisión laboral. Podrá imprimir y guardar el borrador como PDF.</p>
+                        <p id="contractDraftError" role="alert" class="employees-form-error"></p>
+                        <div class="employees-labor-actions"><button id="saveContractDraftBtn" type="submit" class="btn btn-success">Guardar borrador</button><button type="button" data-labor-close onclick="EmployeeLabor.closeForm('newContractForm')" class="btn btn-secondary">Cancelar</button><button id="reviewContractAttempt" type="button" hidden onclick="EmployeeLabor.reviewAttempt('contract')" class="btn btn-secondary">Dar por revisado este intento</button></div>
+                    </form>
                 </div>
 
                 <!-- Tab Content: Licencias -->
                 <div id="content-licenses" class="tab-content hidden">
                     <div class="flex justify-between items-center mb-4">
                         <h4 class="font-medium">Historial de Licencias Médicas</h4>
-                        <button onclick="openLicenseForm()" class="bg-orange-500 hover:bg-orange-600 text-white px-3 py-1 rounded text-sm transition">
-                            <i class="bi bi-plus-lg mr-1"></i>Nueva Licencia
-                        </button>
+                        <button data-permission="staff.write" data-document-storage onclick="EmployeeLabor.openLicense()" class="btn btn-primary">Subir licencia emitida</button>
                     </div>
                     <div id="licensesList" class="space-y-2 max-h-64 overflow-y-auto">
                         <p class="text-gray-500 text-center py-4">No hay licencias registradas</p>
                     </div>
-                    
+
                     <!-- Form Nueva Licencia -->
-                    <div id="newLicenseForm" class="hidden mt-4 p-4 bg-gray-50 rounded-lg">
-                        <h5 class="font-medium mb-3">Nueva Licencia Médica</h5>
-                        <div class="grid grid-cols-2 gap-3 mb-3">
-                            <div class="col-span-2">
-                                <label class="block text-sm text-gray-600 mb-1">Tipo de Licencia</label>
-                                <input type="text" id="licenseType" class="form-input w-full" placeholder="Ej: Enfermedad, Accidente, Maternal, Familiar, etc.">
-                            </div>
-                            <div>
-                                <label class="block text-sm text-gray-600 mb-1">Fecha Inicio</label>
-                                <input type="date" id="licenseStart" class="form-input w-full">
-                            </div>
-                            <div>
-                                <label class="block text-sm text-gray-600 mb-1">Fecha Término</label>
-                                <input type="date" id="licenseEnd" class="form-input w-full" onchange="calculateLicenseDays()">
-                            </div>
-                            <div>
-                                <label class="block text-sm text-gray-600 mb-1">Días</label>
-                                <input type="number" id="licenseDays" class="form-input w-full" readonly>
-                            </div>
-                            <div class="col-span-2">
-                                <label class="block text-sm text-gray-600 mb-1">Archivo PDF</label>
-                                <input type="file" id="licenseFile" class="form-input w-full" accept=".pdf">
-                            </div>
-                        </div>
-                        <div class="flex gap-2">
-                            <button onclick="addLicense()" class="bg-green-500 hover:bg-green-600 text-white px-3 py-1 rounded text-sm">Guardar</button>
-                            <button onclick="closeLicenseForm()" class="bg-gray-400 hover:bg-gray-500 text-white px-3 py-1 rounded text-sm">Cancelar</button>
-                        </div>
-                    </div>
+                    <form id="newLicenseForm" class="hidden employees-labor-form" onsubmit="EmployeeLabor.saveLicense(event)"><fieldset id="licenseFields" class="employees-labor-grid">
+                        <div><label for="licenseType">Tipo / referencia de licencia *</label><input id="licenseType" class="form-input" required maxlength="300"></div>
+                        <div><label for="licenseStart">Inicio *</label><input id="licenseStart" type="date" class="form-input" required></div>
+                        <div><label for="licenseEnd">Término *</label><input id="licenseEnd" type="date" class="form-input" required></div>
+                        <div><label for="licenseFile">Documento emitido (PDF, PNG o JPEG; hasta 10 MB) *</label><input id="licenseFile" type="file" accept="application/pdf,image/png,image/jpeg" class="form-input" required></div>
+                    </fieldset><p class="employees-help">Solo registra un documento ya emitido; no genera ni certifica una licencia médica. Los días se calculan en la base de datos.</p><p id="licenseError" role="alert" class="employees-form-error"></p>
+                    <div class="employees-labor-actions"><button id="saveLicenseBtn" type="submit" class="btn btn-success" data-document-storage>Registrar archivo</button><button type="button" data-labor-close onclick="EmployeeLabor.closeForm('newLicenseForm')" class="btn btn-secondary">Cancelar</button><button id="reviewLicenseAttempt" type="button" hidden onclick="EmployeeLabor.reviewAttempt('license')" class="btn btn-secondary">Dar por revisado este intento</button></div></form>
+                </div>
+                <div id="content-vacations" class="tab-content hidden">
+                    <h4>Vacaciones y reemplazos</h4><p class="employees-help">Programe el período y seleccione otro empleado registrado de esta comunidad, aunque tenga distinto cargo. Un part-time debe estar registrado en Empleados. No calcula saldo legal de feriado ni cambia remuneraciones.</p>
+                    <div id="vacationsList"></div>
+                    <form id="vacationForm" class="employees-labor-form" onsubmit="EmployeeLabor.saveVacation(event)"><fieldset id="vacationFields" class="employees-labor-grid">
+                        <div><label for="vacationStart">Desde (incluido) *</label><input id="vacationStart" type="date" class="form-input" required onchange="EmployeeLabor.loadReplacements()"></div>
+                        <div><label for="vacationEnd">Hasta (incluido) *</label><input id="vacationEnd" type="date" class="form-input" required onchange="EmployeeLabor.loadReplacements()"></div>
+                        <div><label for="vacationReplacement">Reemplazante disponible *</label><select id="vacationReplacement" class="form-input" required disabled><option value="">Seleccione una opción</option></select></div>
+                        <div><label for="vacationNotes">Observación</label><textarea id="vacationNotes" class="form-input" maxlength="3000"></textarea></div>
+                    </fieldset><p id="replacementNotice" role="status" class="employees-help"></p><p id="vacationError" role="alert" class="employees-form-error"></p><div class="employees-labor-actions"><button id="refreshReplacementsBtn" type="button" class="btn btn-secondary" onclick="EmployeeLabor.loadReplacements()">Verificar disponibilidad</button><button id="saveVacationBtn" type="submit" data-permission="staff.write" class="btn btn-success" disabled>Programar vacaciones</button><button id="reviewVacationAttempt" type="button" hidden onclick="EmployeeLabor.reviewAttempt('vacation')" class="btn btn-secondary">Dar por revisado este intento</button></div></form>
                 </div>
             </div>
             <div class="px-6 py-4 border-t bg-gray-50 flex justify-end">
-                <button onclick="closeModal('contractsModal')" class="bg-gray-500 hover:bg-gray-600 text-white px-4 py-2 rounded transition">Cerrar</button>
-            </div>
-        </div>
-    </div>
-
-    <!-- Modal Emitir Liquidación -->
-    <div id="payrollModal" class="modal hidden fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center">
-        <div class="bg-white rounded-lg shadow-xl max-w-md w-full mx-4">
-            <div class="px-6 py-4 border-b flex justify-between items-center">
-                <h3 class="text-lg font-semibold">Emitir Liquidación</h3>
-                <button onclick="closeModal('payrollModal')" class="text-gray-400 hover:text-gray-600">
-                    <i class="bi bi-x-lg"></i>
-                </button>
-            </div>
-            <div class="p-6">
-                <div class="space-y-3">
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-1">Período</label>
-                        <input type="month" id="payrollPeriod" class="form-input w-full" required>
-                    </div>
-                    <div class="grid grid-cols-2 gap-3">
-                        <div>
-                            <label class="block text-sm font-medium text-gray-700 mb-1">Sueldo Bruto</label>
-                            <input type="number" id="payrollGross" class="form-input w-full" required onchange="calculateNet()">
-                        </div>
-                        <div>
-                            <label class="block text-sm font-medium text-gray-700 mb-1">Descuentos</label>
-                            <input type="number" id="payrollDeductions" class="form-input w-full" value="0" onchange="calculateNet()">
-                        </div>
-                    </div>
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-1">Sueldo Líquido</label>
-                        <input type="number" id="payrollNet" class="form-input w-full bg-gray-100" readonly>
-                    </div>
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-1">Archivo PDF</label>
-                        <input type="file" id="payrollFile" class="form-input w-full" accept=".pdf">
-                    </div>
-                </div>
-                <div class="mt-4 flex justify-end gap-2">
-                    <button onclick="closeModal('payrollModal')" class="bg-gray-400 hover:bg-gray-500 text-white px-4 py-2 rounded">Cancelar</button>
-                    <button onclick="savePayroll()" class="bg-green-500 hover:bg-green-600 text-white px-4 py-2 rounded">Emitir</button>
-                </div>
+                <p id="employeeLaborNotice" role="status" aria-live="polite"></p><button id="closeEmployeeHistory" type="button" data-labor-close onclick="EmployeeLabor.closeHistory()" class="btn btn-secondary">Cerrar</button>
             </div>
         </div>
     </div>
 
     <div id="toastContainer" class="fixed bottom-4 right-4 z-50 space-y-2"></div>
 
+    <script src="../js/shared.js"></script>
+    <script src="../js/auth.js"></script>
     <script src="../js/api.js"></script>
     <script src="../js/utils.js"></script>
     <script src="../js/employees.js"></script>
+    <script src="../js/employee-labor.js"></script>
 </body>
 </html>

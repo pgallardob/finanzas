@@ -1,0 +1,43 @@
+.arrears-page [hidden] { display: none !important; }
+.arrears-page button:disabled { opacity: .55; cursor: not-allowed; }
+.arrears-page :focus-visible { outline: 3px solid #2563eb; outline-offset: 3px; }
+.arrears-toolbar, .arrears-actions, .arrears-status-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
+.arrears-toolbar { justify-content: space-between; }
+.arrears-status-bar { margin-bottom: 12px; }
+.arrears-status { flex: 1 1 300px; padding: 12px 16px; border-radius: 8px; background: #eff6ff; color: #1e3a8a; }
+.arrears-status[data-state="ready"] { background: #ecfdf5; color: #065f46; }
+.arrears-status[data-state="error"] { background: #fef2f2; color: #991b1b; }
+.arrears-help { color: #4b5563; font-size: 14px; line-height: 1.5; margin: 12px 0; }
+.arrears-rut-result { margin-top: 12px; padding: 12px; border-radius: 8px; background: #eff6ff; color: #1e3a8a; overflow-wrap: anywhere; }
+.arrears-rut-result[data-state="clear"] { background: #ecfdf5; color: #065f46; }
+.arrears-rut-result[data-state="overdue"], .arrears-rut-result[data-state="unavailable"] { background: #fffbeb; color: #92400e; }
+.arrears-page #paginationContainer { flex-wrap: wrap; }
+.arrears-table-scroll { width: 100%; overflow-x: auto; }
+.arrears-page #arrearsTable { min-width: 950px; }
+.arrears-page #arrearsTable th, .arrears-page #arrearsTable td:nth-child(n+3) { white-space: nowrap; }
+.arrears-page #arrearsTable td { overflow-wrap: anywhere; }
+.arrears-page #totalDebt { overflow-wrap: anywhere; }
+.arrears-page #detailModal { bottom: var(--app-footer-height, 72px); height: auto; padding: 16px; }
+.arrears-page .arrears-detail-panel { width: 100%; max-width: 740px; max-height: calc(100vh - var(--app-footer-height, 72px) - 32px); display: flex; flex-direction: column; overflow: hidden; }
+.arrears-detail-header, .arrears-detail-actions { flex-shrink: 0; padding: 16px 20px; }
+.arrears-detail-header { border-bottom: 1px solid #e5e7eb; }
+.arrears-detail-actions { border-top: 1px solid #e5e7eb; justify-content: flex-end; }
+.arrears-detail-content { padding: 20px; overflow-y: auto; min-height: 0; overflow-wrap: anywhere; }
+.arrears-contact-grid, .arrears-debt-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.arrears-debt-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.arrears-contact-grid > *, .arrears-debt-grid > * { min-width: 0; }
+@media (max-width: 540px) {
+    .arrears-contact-grid, .arrears-debt-grid { grid-template-columns: 1fr; }
+    .arrears-page header h1 { font-size: 22px; }
+    .arrears-actions .btn { flex: 1 1 130px; justify-content: center; }
+}
+.arrears-notice-dialog { position: fixed; inset: 16px; margin: auto; width: min(860px, calc(100vw - 32px)); max-width: calc(100vw - 32px); max-height: calc(100dvh - var(--app-footer-height, 72px) - 32px); overflow-y: auto; padding: 20px; border: 1px solid #cbd5e1; border-radius: 14px; box-sizing: border-box; }
+.arrears-notice-dialog::backdrop { background: #0f172ab3; }
+.arrears-notice-preview { min-width: 0; overflow-wrap: anywhere; margin: 16px 0; }
+.arrears-notice-status { padding: 12px; border-radius: 8px; background: #eff6ff; color: #1e3a8a; overflow-wrap: anywhere; }
+.arrears-notice-status:empty { display: none; }
+.arrears-notice-status[data-state="success"] { background: #f0fdf4; color: #166534; }
+.arrears-notice-status[data-state="warning"] { background: #fefce8; color: #854d0e; }
+.arrears-notice-status[data-state="error"] { background: #fef2f2; color: #991b1b; }
+.arrears-notice-confirm { display: flex; align-items: flex-start; gap: 10px; margin: 16px 0; line-height: 1.6; }
+.arrears-notice-confirm input { flex: none; margin-top: 6px; }

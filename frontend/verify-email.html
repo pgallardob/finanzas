@@ -1,0 +1,10 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="referrer" content="no-referrer"><title>Verificar correo - Administrador Condominio</title><link rel="stylesheet" href="/css/styles.css"><link rel="stylesheet" href="/css/auth.css">
+    <link rel="stylesheet" href="/css/footer.css">
+    <script src="/js/footer.js" defer></script>
+</head>
+<body class="auth-shell"><main class="auth-card"><h1 class="auth-title">Confirmar correo</h1><p class="auth-intro">Confirme que el correo le pertenece para habilitar su acceso mínimo. Los cargos administrativos requieren aprobación independiente.</p>
+    <button id="verifyEmailButton" type="button" class="btn btn-primary">Confirmar mi correo</button><p id="verifyMessage" role="status" class="auth-status"></p><p id="verifyError" role="alert" class="auth-error"></p>
+    <form id="resendForm" method="post" class="auth-form"><div><label for="resendEmail" class="form-label">¿Necesita otro enlace? Usuario de acceso o correo anterior</label><input id="resendEmail" type="text" autocomplete="username" required maxlength="254" class="form-input"></div><p class="auth-small">Si varias cuentas comparten correo, indique el usuario exacto para reenviar solo su verificación.</p><button type="submit" class="btn btn-secondary">Reenviar verificación</button></form>
+    <nav class="auth-links"><a href="/login.html">Ingresar</a><a href="/register.html">Registrarse</a></nav><script src="/js/legacy-storage.js"></script><script src="/js/verify-email.js"></script>
+</main></body></html>

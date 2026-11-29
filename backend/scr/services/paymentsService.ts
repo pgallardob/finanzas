@@ -1,276 +1,179 @@
-import { supabase } from "../config/supabase.js";
+import { db, type Queryable, type Row } from '../config/database.js';
+import { HttpError } from '../http/errors.js';
+import { date, money, requireRecord, text } from '../http/handlers.js';
+import { fields, insert, softDelete, update } from './repository.js';
+import { lockProperty, propertyJson, refreshCharges } from './finance.js';
+import { getIdentity } from '../auth/context.js';
+import { requireAssignedProperty } from '../auth/access.js';
+import { dataAccess } from '../config/communityScope.js';
+import { paymentOperationId, requestOperation } from '../http/operation.js';
+import { requireDocumentReference } from '../config/documentStorage.js';
 
-export const getAllPayments = async () => {
-  const { data, error } = await supabase
-    .from("payments")
-    .select(`
-      *,
-      properties!inner(
-        unit_number,
-        tower,
-        owner_rut,
-        owners(full_name, rut)
-      )
-    `)
-    .order("payment_date", { ascending: false });
-  
-  if (error) throw new Error(error.message);
-  return data;
-};
+const columns = ['property_id', 'amount', 'payment_date', 'method', 'reference', 'receipt_url'];
+const selection = (extra = '') => `SELECT pay.*, current_date::text AS as_of,
+  coalesce(debt.balance,0)::bigint AS overdue_balance,(coalesce(debt.balance,0)>0) AS has_overdue_debt,
+  (SELECT full_name FROM public.profiles actor WHERE actor.id=pay.created_by) AS recorded_by,
+  ${propertyJson} AS properties ${extra} FROM payments pay
+  LEFT JOIN properties p ON p.id = pay.property_id LEFT JOIN owners o ON o.rut = p.owner_rut
+  LEFT JOIN LATERAL (SELECT sum(c.balance) AS balance FROM charge_balances c
+    WHERE c.property_id=pay.property_id AND c.balance>0 AND c.due_date<current_date) debt ON true
+  WHERE pay.deleted_at IS NULL`;
 
+export const getAllPayments = () => db.query(`${selection()} ORDER BY pay.payment_date DESC, pay.id`);
+export const getPaymentDetails = (id: string, client: Queryable = db) => client.query(`SELECT d.*, to_jsonb(c) AS charges
+  FROM payment_details d JOIN charges c ON c.id = d.charge_id WHERE d.payment_id = $1 ORDER BY c.period, d.id`, [id]);
+
+export const paymentSnapshotDetails = `,(SELECT coalesce(jsonb_agg(to_jsonb(d)||jsonb_build_object('charges',to_jsonb(c)) ORDER BY c.period,d.id),'[]'::jsonb)
+    FROM payment_details d JOIN charges c ON c.id=d.charge_id WHERE d.payment_id=pay.id) AS payment_details,
+    (SELECT coalesce(jsonb_agg(to_jsonb(c)||jsonb_build_object('as_of',current_date::text) ORDER BY c.due_date,c.period,c.id),'[]'::jsonb)
+    FROM charge_balances c WHERE c.property_id=pay.property_id AND (c.balance>0 OR EXISTS(
+      SELECT 1 FROM payment_details d WHERE d.payment_id=pay.id AND d.charge_id=c.id))) AS available_charges`;
+export { selection as paymentSelection };
 export const getPaymentById = async (id: string) => {
-  const { data, error } = await supabase
-    .from("payments")
-    .select(`
-      *,
-      properties!inner(
-        unit_number,
-        tower,
-        owner_rut,
-        owners(full_name, rut)
-      ),
-      payment_details(
-        amount,
-        charges(id, period, concept, status)
-      )
-    `)
-    .eq("id", id)
-    .single();
-  
-  if (error) throw new Error(error.message);
+  return requireRecord((await db.query(`${selection(paymentSnapshotDetails)} AND pay.id=$1`, [id]))[0], 'Pago');
+};
+
+function inputData(input: Row): Row {
+  const data = fields(input, columns);
+  if (data.amount !== undefined) money(data.amount, 'Monto');
+  if (data.payment_date !== undefined) data.payment_date = date(data.payment_date, 'Fecha de pago');
   return data;
-};
+}
 
-export const createPayment = async (payment: any, details: any[]) => {
-  const { data: newPayment, error: payError } = await supabase
-    .from("payments")
-    .insert([{
-      ...payment,
-      status: 'pending',
-      created_at: new Date().toISOString()
-    }])
-    .select()
-    .single();
-  
-  if (payError) throw new Error(payError.message);
-  if (!newPayment) throw new Error("Error al crear pago");
-  
-  if (details && details.length > 0) {
-    const paymentDetails = details.map((d: any) => ({
-      payment_id: newPayment.id,
-      charge_id: d.charge_id || d.chargeId, // Soportar ambos formatos
-      amount: d.amount
-    }));
-    
-    const { error: detailsError } = await supabase
-      .from("payment_details")
-      .insert(paymentDetails);
-    
-    if (detailsError) throw new Error(detailsError.message);
-    
-    for (const detail of details) {
-      await updateChargeStatus(detail.charge_id || detail.chargeId);
-    }
-  }
-  
-  return newPayment;
-};
-
-export const updateChargeStatus = async (chargeId: string) => {
-  const { data: charge } = await supabase
-    .from("charges")
-    .select("amount, payment_details(amount)")
-    .eq("id", chargeId)
-    .single();
-  
-  if (!charge) return;
-  
-  const totalPaid = charge.payment_details?.reduce((sum: number, d: any) => sum + (d.amount || 0), 0) || 0;
-  const amount = charge.amount || 0;
-  
-  let status = 'pending';
-  if (totalPaid >= amount) {
-    status = 'paid';
-  } else if (totalPaid > 0) {
-    status = 'partial';
-  }
-  
-  await supabase
-    .from("charges")
-    .update({ status })
-    .eq("id", chargeId);
-};
-
-export const addPaymentDetail = async (paymentId: string, chargeId: string, amount: number) => {
-  const { error } = await supabase
-    .from("payment_details")
-    .insert([{
-      payment_id: paymentId,
-      charge_id: chargeId,
-      amount: amount
-    }]);
-  
-  if (error) throw new Error(error.message);
-};
-
-export const updatePayment = async (id: string, payment: any) => {
-  // Separar details del resto de datos (details no es columna de payments)
-  const { details, ...paymentData } = payment;
-  const updateData = { ...paymentData, updated_at: new Date().toISOString() };
-  
-  const { data, error } = await supabase
-    .from("payments")
-    .update(updateData)
-    .eq("id", id)
-    .select();
-  
-  if (error) throw new Error(error.message);
-  return data ? data[0] : null;
-};
-
-export const deletePayment = async (id: string) => {
-  const { error: detailsError } = await supabase
-    .from("payment_details")
-    .delete()
-    .eq("payment_id", id);
-  
-  if (detailsError) throw new Error(detailsError.message);
-  
-  const { error } = await supabase
-    .from("payments")
-    .delete()
-    .eq("id", id);
-  
-  if (error) throw new Error(error.message);
-  return true;
-};
-
-export const getPaymentsByProperty = async (propertyId: string) => {
-  const { data, error } = await supabase
-    .from("payments")
-    .select(`
-      *,
-      payment_details(
-        amount,
-        charges(id, period, concept)
-      )
-    `)
-    .eq("property_id", propertyId)
-    .order("payment_date", { ascending: false });
-  
-  if (error) throw new Error(error.message);
-  return data;
-};
-
-export const approvePayment = async (id: string) => {
-  const { data, error } = await supabase
-    .from("payments")
-    .update({ status: 'approved', updated_at: new Date().toISOString() })
-    .eq("id", id)
-    .select();
-  
-  if (error) throw new Error(error.message);
-  
-  const payment = await getPaymentById(id);
-  if (payment?.payment_details) {
-    for (const detail of payment.payment_details) {
-      if (detail.charges?.id) {
-        await updateChargeStatus(detail.charges.id);
-      }
-    }
-  }
-  
-  return data ? data[0] : null;
-};
-
-export const rejectPayment = async (id: string, reason?: string) => {
-  // Primero obtener los detalles del pago para revertir los cobros
-  const payment = await getPaymentById(id);
-  
-  const { data, error } = await supabase
-    .from("payments")
-    .update({ 
-      status: 'rejected', 
-      rejection_reason: reason,
-      updated_at: new Date().toISOString() 
-    })
-    .eq("id", id)
-    .select();
-  
-  if (error) throw new Error(error.message);
-  
-  // Revertir los cobros a estado 'pending'
-  if (payment?.payment_details) {
-    for (const detail of payment.payment_details) {
-      if (detail.charges?.id) {
-        // Eliminar el payment_detail
-        await supabase
-          .from("payment_details")
-          .delete()
-          .eq("id", detail.id);
-        
-        // Revertir el cobro a pending
-        await supabase
-          .from("charges")
-          .update({ status: 'pending', updated_at: new Date().toISOString() })
-          .eq("id", detail.charges.id);
-      }
-    }
-  }
-  
-  return data ? data[0] : null;
-};
-
-export const getPaymentDetails = async (paymentId: string) => {
-  const { data, error } = await supabase
-    .from("payment_details")
-    .select(`
-      *,
-      charges(id, period, concept, amount, status)
-    `)
-    .eq("payment_id", paymentId);
-  
-  if (error) throw new Error(error.message);
-  return data;
-};
-
-export const getPendingPayments = async () => {
-  const { data, error } = await supabase
-    .from("payments")
-    .select(`
-      *,
-      properties!inner(
-        unit_number,
-        tower,
-        owners!inner(full_name, rut)
-      )
-    `)
-    .eq("status", 'pending')
-    .order("payment_date", { ascending: false });
-  
-  if (error) throw new Error(error.message);
-  return data;
-};
-
-export const getPaymentsSummary = async () => {
-  const { data, error } = await supabase
-    .from("payments")
-    .select("status, amount");
-  
-  if (error) throw new Error(error.message);
-  
-  const summary = {
-    total: 0,
-    pending: 0,
-    approved: 0,
-    rejected: 0,
-    count: data?.length || 0
-  };
-  
-  data?.forEach((payment: any) => {
-    summary.total += payment.amount || 0;
-    summary[payment.status] += payment.amount || 0;
+type Allocation = { charge_id: string; amount: number };
+function parseDetails(input: unknown): Allocation[] {
+  if (!Array.isArray(input)) throw new HttpError(400, 'Los detalles deben ser una lista');
+  const seen = new Set<string>();
+  return input.map(detail => {
+    if (!detail || typeof detail !== 'object') throw new HttpError(400, 'Detalle no válido');
+    const id = text(detail.charge_id ?? detail.chargeId ?? detail.charges?.id, 'Cobro').toLowerCase();
+    if (seen.has(id)) throw new HttpError(400, 'Un cobro no puede repetirse dentro del pago');
+    seen.add(id);
+    return { charge_id: id, amount: money(detail.amount, 'Monto del detalle') };
   });
-  
+}
+
+async function validateAllocations(client: Queryable, payment: Row, details: Allocation[], excludePayment?: string) {
+  const allocated = details.reduce((sum, detail) => sum + detail.amount, 0);
+  if (!Number.isSafeInteger(allocated) || allocated > payment.amount) throw new HttpError(400, 'Los detalles superan el monto del pago');
+  for (const detail of details) {
+    const charge = requireRecord((await client.query(`SELECT c.*, coalesce((
+      SELECT sum(d.amount) FROM payment_details d JOIN payments p ON p.id = d.payment_id
+      WHERE d.charge_id = c.id AND p.status = 'approved' AND p.deleted_at IS NULL
+      AND ($2::uuid IS NULL OR p.id <> $2::uuid)
+    ), 0)::bigint AS paid_amount FROM charges c WHERE c.id = $1 AND c.deleted_at IS NULL`,
+    [detail.charge_id, excludePayment ?? null]))[0], 'Cobro');
+    if (charge.property_id !== payment.property_id) throw new HttpError(400, 'El cobro pertenece a otra propiedad');
+    if (payment.status !== 'rejected' && detail.amount > charge.total - charge.paid_amount) {
+      throw new HttpError(409, 'El detalle supera el saldo pendiente del cobro');
+    }
+  }
+}
+
+async function insertDetails(client: Queryable, id: string, details: Allocation[]) {
+  for (const detail of details) await insert('payment_details', { ...detail, payment_id: id }, client);
+}
+
+async function replayPayment(client: Queryable, existing: Row, data: Row, details: Allocation[], actorId?: string) {
+  const conflict = () => new HttpError(409, 'Esta clave ya corresponde a un pago con otros datos. Revise el listado antes de registrar otro.', 'IDEMPOTENCY_CONFLICT');
+  if (!existing) throw conflict();
+  if (existing.created_by !== actorId || existing.property_id !== data.property_id.toLowerCase()) throw conflict();
+  if (existing.deleted_at) throw new HttpError(409, 'Este intento ya fue procesado y el pago fue dado de baja. No se creó otro pago.', 'IDEMPOTENCY_ARCHIVED');
+  const optional = (value: unknown) => value == null || value === '' ? null : value;
+  if (existing.amount !== data.amount || (data.payment_date !== undefined && existing.payment_date !== data.payment_date)
+      || ['method', 'reference', 'receipt_url'].some(key => optional(existing[key]) !== optional(data[key]))) throw conflict();
+  const canonical = (rows: Row[]) => JSON.stringify(rows.map(row => ({ charge_id: row.charge_id.toLowerCase(), amount: row.amount })).sort((a, b) => a.charge_id.localeCompare(b.charge_id)));
+  if (canonical(await getPaymentDetails(existing.id, client)) !== canonical(details)) throw conflict();
+  const operation = requestOperation(); if (operation) operation.replayed = true;
+  return existing;
+}
+
+export const createPayment = (input: Row, detailInput: unknown = input?.details ?? [], assignedProfile?: string) => db.transaction(async client => {
+  const data = inputData(input);
+  data.property_id = text(data.property_id, 'Propiedad').toLowerCase();
+  money(data.amount, 'Monto');
+  const actor = getIdentity()?.user;
+  const operationId = paymentOperationId();
+  if (dataAccess()?.mode === 'isolated' && !operationId) throw new HttpError(400, 'Falta la clave de operación. Recargue esta página antes de registrar el pago.', 'IDEMPOTENCY_KEY_REQUIRED');
+  const details = parseDetails(detailInput);
+  const profileId = assignedProfile ?? (actor?.role === 'user' ? actor.id : undefined);
+  // Hide even existence/activity of foreign units, then recheck under the
+  // normal property-first lock order to prevent stale assignment writes.
+  if (profileId) await requireAssignedProperty(client, profileId, data.property_id, false);
+  await lockProperty(client, data.property_id, true);
+  if (profileId) await requireAssignedProperty(client, profileId, data.property_id);
+  if (operationId) {
+    const [existing] = await client.query('SELECT * FROM payments WHERE id=$1 FOR UPDATE', [operationId]);
+    if (existing) return replayPayment(client, existing, data, details, actor?.id);
+  }
+  requireDocumentReference(data.receipt_url);
+  if (actor) {
+    data.created_by = actor.id;
+    if (data.receipt_url) {
+      if (typeof data.receipt_url !== 'string' || !data.receipt_url.startsWith('/uploads/receipts/')) throw new HttpError(400, 'Use un comprobante cargado en la aplicación');
+      const file = (await client.query('SELECT uploaded_by FROM files WHERE path = $1', [data.receipt_url.slice('/uploads/'.length)]))[0];
+      if (!file || (actor.role === 'user' && file.uploaded_by !== actor.id)) throw new HttpError(400, 'Comprobante no válido para su cuenta');
+    }
+  }
+  await validateAllocations(client, { ...data, status: 'pending' }, details);
+  let payment: Row;
+  if (operationId) {
+    const [created] = await client.query(`INSERT INTO payments(id,property_id,amount,payment_date,method,reference,receipt_url,status,created_by)
+      VALUES ($1,$2,$3,coalesce($4::date,current_date),$5,$6,$7,'pending',$8) ON CONFLICT(id) DO NOTHING RETURNING *`,
+    [operationId, data.property_id, data.amount, data.payment_date ?? null, data.method ?? null, data.reference ?? null, data.receipt_url ?? null, actor!.id]);
+    if (!created) {
+      const [existing] = await client.query('SELECT * FROM payments WHERE id=$1 FOR UPDATE', [operationId]);
+      return replayPayment(client, existing, data, details, actor!.id);
+    }
+    payment = created;
+  } else payment = await insert('payments', { ...data, status: 'pending' }, client);
+  await insertDetails(client, payment.id, details);
+  // Pending payments do not change a charge's balance or status.
+  return payment;
+});
+
+async function lockedPayment(client: Queryable, id: string) {
+  const initial = requireRecord((await client.query('SELECT * FROM payments WHERE id = $1 AND deleted_at IS NULL', [id]))[0], 'Pago');
+  await lockProperty(client, initial.property_id);
+  return requireRecord((await client.query('SELECT * FROM payments WHERE id = $1 AND deleted_at IS NULL FOR UPDATE', [id]))[0], 'Pago');
+}
+
+export const updatePayment = (id: string, input: Row) => db.transaction(async client => {
+  const current = await lockedPayment(client, id);
+  const data: Row = { ...inputData(input), ...fields(input, ['status', 'rejection_reason']) };
+  requireDocumentReference(data.receipt_url, current.receipt_url);
+  if (data.property_id && data.property_id !== current.property_id) throw new HttpError(409, 'No se puede trasladar un pago a otra propiedad');
+  const payment = { ...current, ...data };
+  if (!['pending', 'approved', 'rejected'].includes(payment.status)) throw new HttpError(400, 'Estado de pago no válido');
+  if (payment.status === 'rejected') data.rejection_reason = text(payment.rejection_reason, 'Motivo de rechazo');
+  else data.rejection_reason = null;
+  const details = input.details === undefined
+    ? (await getPaymentDetails(id, client)).map(row => ({ charge_id: row.charge_id, amount: row.amount }))
+    : parseDetails(input.details);
+  await validateAllocations(client, payment, details, id);
+  if (input.details !== undefined) {
+    await client.query('DELETE FROM payment_details WHERE payment_id = $1', [id]);
+    await insertDetails(client, id, details);
+  }
+  const saved = await update('payments', 'id', id, data, client);
+  await refreshCharges(client, current.property_id);
+  return saved;
+});
+
+export const approvePayment = (id: string) => updatePayment(id, { status: 'approved' });
+export const rejectPayment = (id: string, reason?: string) => updatePayment(id, { status: 'rejected', rejection_reason: reason });
+export const deletePayment = (id: string) => db.transaction(async client => {
+  const payment = await lockedPayment(client, id);
+  await softDelete('payments', 'id', id, {}, client);
+  await refreshCharges(client, payment.property_id);
+  // Keep allocations for audit; the balance view excludes deleted payments.
+  return true;
+});
+export const getPaymentsByProperty = (id: string) => db.query(`${selection()} AND pay.property_id = $1 ORDER BY pay.payment_date DESC`, [id]);
+export const getPendingPayments = () => db.query(`${selection()} AND pay.status = 'pending' ORDER BY pay.payment_date DESC`);
+export const getPaymentsSummary = async () => {
+  const rows = await db.query('SELECT status, amount FROM payments WHERE deleted_at IS NULL');
+  const summary: Record<string, number> = { total: 0, pending: 0, approved: 0, rejected: 0, count: rows.length };
+  for (const row of rows) { summary.total += row.amount; summary[row.status] += row.amount; }
   return summary;
 };

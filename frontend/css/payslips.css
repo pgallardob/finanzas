@@ -1,0 +1,23 @@
+.payslips-page [hidden], .payslips-page .hidden { display: none !important; }
+.payslips-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+.payslips-page header > div { display: flex; flex-wrap: wrap; gap: 12px; }
+.payslips-page button:disabled { opacity: .5; cursor: not-allowed; }
+.payslips-page .form-input { box-sizing: border-box; min-width: 0; }
+.payslips-page :focus-visible { outline: 3px solid #2563eb; outline-offset: 3px; }
+.payslips-table-scroll { width: 100%; overflow-x: auto; }
+.payslips-table-scroll table { min-width: 900px; }
+.payslips-page .modal { position: fixed; inset: 0 0 var(--app-footer-height, 72px); z-index: 1000; padding: 16px; display: flex; align-items: center; justify-content: center; box-sizing: border-box; }
+.payslips-page .modal > div { width: 100%; max-width: 660px; max-height: calc(100vh - var(--app-footer-height, 72px) - 32px); display: flex; flex-direction: column; overflow: hidden; }
+.payslips-page .modal > div > div:first-child { flex-shrink: 0; }
+.payslips-page .modal form { display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+.payslips-page .payslip-fields-scroll { min-height: 0; overflow-y: auto; }
+.payslips-page fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+.payslips-page .modal form > div:last-child { flex-shrink: 0; display: flex; flex-wrap: wrap; gap: 12px; }
+.payslips-form-error { flex-shrink: 0; max-height: 100px; overflow-y: auto; overflow-wrap: anywhere; color: #991b1b; background: #fef2f2; padding: 0 24px; }
+.payslips-form-error:not(:empty) { padding: 12px 24px; }
+#payslipDataNotice, #payslipOperationNotice { padding: 12px 16px; color: #1e3a8a; background: #eff6ff; border-radius: 8px; }
+#payslipDetailBody { min-height: 0; overflow-y: auto; overflow-wrap: anywhere; }
+#payslipDetailBody dl > div { display: grid; grid-template-columns: minmax(100px, 1fr) minmax(0, 2fr); gap: 12px; margin-bottom: 12px; }
+#payslipDetailBody dt { font-weight: 600; }
+#payslipDetailModal > div > div:last-child { flex-shrink: 0; }
+@media(max-width:600px) { .payslips-page .modal form > div:last-child .btn { flex: 1 1 120px; justify-content: center; } }

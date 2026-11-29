@@ -1,0 +1,25 @@
+.reports-page [hidden], .reports-page .hidden { display: none !important; }
+.reports-page header > div { display: flex; flex-wrap: wrap; gap: 12px; }
+.reports-page button:disabled { opacity: .5; cursor: not-allowed; }
+.reports-page :focus-visible { outline: 3px solid #2563eb; outline-offset: 3px; }
+.reports-filters { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; }
+.reports-filters > div { flex: 1 1 180px; min-width: 0; }
+.reports-filters > .reports-type-field { flex-basis: 300px; }
+.reports-filters > .reports-search-field { flex-basis: 240px; }
+.reports-filters label { display: block; margin-bottom: 6px; }
+.reports-page .form-input { width: 100%; min-width: 0; box-sizing: border-box; }
+.reports-page .form-input:disabled { background: #f1f5f9; color: #64748b; }
+.reports-help { font-size: 14px; line-height: 1.5; color: #475569; margin: 12px 0; overflow-wrap: anywhere; }
+.reports-status { padding: 12px 16px; margin: 16px 0; background: #eff6ff; color: #1e3a8a; border-radius: 8px; overflow-wrap: anywhere; }
+.reports-status[data-state="error"], .reports-status[data-state="invalid"] { color: #991b1b; background: #fef2f2; }
+.reports-toolbar { padding: 16px 24px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; border-bottom: 1px solid #e2e8f0; }
+.reports-note { padding: 0 24px; }
+.reports-note:empty { display: none; }
+.reports-table-scroll { width: 100%; overflow-x: auto; }
+.reports-table-scroll table { min-width: 640px; border-collapse: collapse; }
+.reports-table-scroll th, .reports-table-scroll td { padding: 12px 16px; border-bottom: 1px solid #e2e8f0; text-align: left; overflow-wrap: anywhere; max-width: 320px; }
+.reports-table-scroll th { min-width: 100px; overflow-wrap: normal; }
+.reports-table-scroll .reports-date-cell, .reports-table-scroll .reports-number-cell { white-space: nowrap; }
+.reports-table-scroll th, .reports-table-scroll tfoot { background: #f8fafc; }
+.reports-table-scroll .text-right { text-align: right; }
+@media(max-width:600px) { .reports-toolbar > div { max-width: 100%; } .reports-toolbar .btn { flex: 1 1 120px; justify-content: center; } }

@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Datos para documentos - Administrador Condominio</title><link rel="stylesheet" href="/css/styles.css">
+    <link rel="stylesheet" href="/css/certificates.css">
+    <link rel="stylesheet" href="/css/certificate-settings.css">
+    <link rel="stylesheet" href="/css/password-controls.css">
+    <link rel="stylesheet" href="/css/footer.css">
+    <script src="/js/footer.js" defer></script>
+</head>
+<body class="bg-gray-100 min-h-screen certificates-page certificate-settings-page">
+    <header class="bg-blue-600 text-white p-5 flex justify-between"><div><h1 class="text-2xl font-bold">Datos de la comunidad para documentos</h1><span id="userName"></span></div><nav class="flex gap-4" aria-label="Navegación de administración"><a id="certificatesBackBtn" href="/pages/community.html" data-module-back class="btn btn-secondary certificates-header-button">Volver</a><button id="logoutBtn" type="button" class="btn btn-secondary certificates-header-button">Cerrar sesión</button></nav></header>
+    <main class="max-w-6xl mx-auto p-6 space-y-6">
+        <section id="certificateRequestPanel" hidden aria-hidden="true">
+            <div class="certificate-request-heading"><img id="issuerBrandLogo" src="/assets/community-logo-default.svg" width="80" height="80" alt="Logo de la comunidad"><div><h2 id="certificateRequestTitle" class="text-xl font-bold">Solicitar y descargar un certificado</h2><p class="certificate-help">El sistema completa el formato con sus datos verificados. No necesita subir un PDF. Los formatos son comunes para todas las comunidades.</p></div></div>
+            <p id="issuanceStatus" class="certificate-notice" data-state="loading" role="status" aria-live="polite">Consultando sus datos verificados...</p>
+            <p id="issuancePerson" class="certificate-help"></p>
+            <form id="certificateRequestForm" class="certificate-form-grid">
+                <div><label for="issuanceType" class="form-label">Certificado que necesita</label><select id="issuanceType" required class="form-input" disabled><option value="">Seleccione una opción</option></select></div>
+                <div><label for="issuanceUnit" class="form-label">Su unidad autorizada</label><select id="issuanceUnit" required class="form-input" disabled><option value="">Seleccione una opción</option></select></div>
+                <div class="certificate-actions"><button id="downloadIssuedCertificateBtn" type="submit" class="btn btn-primary" disabled>Descargar certificado PDF</button><button id="refreshIssuanceBtn" type="button" class="btn btn-secondary">Actualizar mis datos</button></div>
+            </form>
+            <p class="certificate-help">Residencia acredita dónde vive, no propiedad. Situación de deuda informa los saldos de su unidad al corte de la base. El área de firma del PDF indica su estado y código identificador, según la configuración de esta comunidad.</p>
+        </section>
+        <details id="certificateAdministration" class="bg-white p-6 rounded-xl shadow" open hidden><summary class="text-xl font-bold">Ficha única de datos para documentos</summary>
+            <p class="certificate-help">Estos datos se registran una sola vez para la comunidad y el sistema los reutiliza automáticamente. El solicitante no completa esta ficha. No se crean cuentas ni se cambian accesos, propietarios o arrendatarios.</p>
+            <p id="issuanceAdminStatus" class="certificate-notice" role="status"></p>
+            <form id="certificateIssuerForm" class="certificate-form-grid">
+                <div><label for="issuerRut" class="form-label">RUT de la comunidad</label><input id="issuerRut" required maxlength="20" class="form-input"></div>
+                <div><label for="issuerAddress" class="form-label">Dirección de la comunidad</label><input id="issuerAddress" required maxlength="300" class="form-input"></div>
+                <div><label for="issuerCity" class="form-label">Comuna / ciudad</label><input id="issuerCity" required maxlength="120" class="form-input"></div>
+                <div><label for="issuerName" class="form-label">Nombre y apellidos del responsable</label><input id="issuerName" required maxlength="200" class="form-input"></div>
+                <div><label for="issuerResponsibleRut" class="form-label">RUT del responsable</label><input id="issuerResponsibleRut" required maxlength="20" class="form-input"></div>
+                <div><label for="issuerTitle" class="form-label">Cargo del responsable</label><input id="issuerTitle" required maxlength="120" class="form-input"></div>
+                <div><label for="issuerLogo" class="form-label">Logo de esta comunidad (opcional, PNG/JPEG hasta 1 MB)</label><input id="issuerLogo" type="file" accept="image/png,image/jpeg" class="form-input"><label><input id="issuerDefaultLogo" type="checkbox" data-document-storage> Usar logo provisional en lugar del personalizado</label><p class="certificate-help">Seleccionar otro logo o marcar la opción no guarda por sí solo.</p></div>
+                <div class="certificate-actions"><button id="saveCertificateIssuerBtn" type="submit" class="btn btn-primary" disabled>Guardar datos de emisión</button><button id="refreshIssuanceAdminBtn" type="button" class="btn btn-secondary">Actualizar administración</button></div>
+            </form>
+            <section aria-labelledby="certificateSigningTitle">
+                <h3 id="certificateSigningTitle" class="text-lg font-bold">Firma electrónica de esta comunidad</h3>
+                <p class="certificate-help">Configure una vez el certificado autorizado del responsable para firmar automáticamente cada PDF seleccionado. Cada comunidad conserva su propia configuración. No se declara firma electrónica avanzada por el solo hecho de cargar un archivo.</p>
+                <p id="certificateSigningStatus" class="certificate-notice" role="status" aria-live="polite">Consultando la firma de esta comunidad...</p>
+                <p id="certificateSigningInfo" class="certificate-help"></p>
+                <form id="certificateSigningForm" class="certificate-form-grid">
+                    <div><label for="certificateSigningFile" class="form-label">Certificado PKCS#12 del responsable (.p12/.pfx, hasta 1 MB)</label><input id="certificateSigningFile" type="file" accept=".p12,.pfx,application/x-pkcs12" required class="form-input" disabled></div>
+                    <div><label for="certificateSigningPassword" class="form-label">Contraseña del certificado</label><div class="password-wrap"><input id="certificateSigningPassword" type="password" maxlength="1024" autocomplete="new-password" class="form-input" data-document-storage disabled><button type="button" class="password-toggle" data-password-target="certificateSigningPassword" aria-label="Mostrar contraseña" disabled></button></div></div>
+                    <div><label><input id="certificateSigningConfirmed" type="checkbox" data-document-storage required disabled> Verifiqué que el certificado corresponde al responsable registrado y tengo autorización de su titular para la firma automática de esta comunidad.</label></div>
+                    <div class="certificate-actions"><button id="saveCertificateSigningBtn" type="submit" class="btn btn-primary" data-document-storage disabled>Guardar y activar firma</button><button id="refreshCertificateSigningBtn" type="button" class="btn btn-secondary" disabled>Actualizar firma</button><button id="disableCertificateSigningBtn" type="button" class="btn btn-secondary" data-document-storage disabled>Desactivar certificado propio</button></div>
+                </form>
+                <p class="certificate-help">Los documentos incluyen una firma del sistema con certificado autofirmado, o el certificado propio que configure esta comunidad. El QR permite leer los datos del emisor; la integridad se comprueba en el PDF original.</p>
+            </section>
+            <h3 class="text-lg font-bold">Identidad y residencia del solicitante</h3>
+            <p class="certificate-help">La identidad verificada y el acceso a la unidad permiten solicitar situación de deuda con el permiso correspondiente. Para residencia, marque además dónde vive realmente. No marque una residencia solo porque la persona es propietaria.</p>
+            <form id="certificatePersonForm" class="certificate-form-grid">
+                <div><label for="certificateProfile" class="form-label">Cuenta autorizada</label><select id="certificateProfile" required class="form-input"><option value="">Seleccione una opción</option></select></div>
+                <div><label for="verifiedPersonName" class="form-label">Nombre y apellidos legales verificados</label><input id="verifiedPersonName" required maxlength="200" class="form-input"></div>
+                <div><label for="verifiedPersonRut" class="form-label">RUT verificado del residente</label><input id="verifiedPersonRut" required maxlength="20" class="form-input"></div>
+                <div><label><input id="verifiedPersonActive" type="checkbox"> Habilitar esta identidad verificada para certificados</label></div>
+                <fieldset id="certificateResidenceChoices"><legend class="form-label">Residencias verificadas entre sus unidades ya autorizadas</legend></fieldset>
+                <div><label><input id="confirmCertificateResidence" type="checkbox" required> Confirmo que verifiqué la identidad y dónde reside actualmente esta persona. Tener acceso o propiedad no acredita residencia por sí solo.</label></div>
+                <div><button id="saveCertificatePersonBtn" type="submit" class="btn btn-primary" disabled>Guardar verificación</button></div>
+            </form>
+        </details>
+        <p class="certificate-help"><a href="/pages/certificate-archive.html">Consultar documentos publicados anteriormente</a></p>
+    </main><script src="/js/shared.js"></script><script src="/js/auth.js"></script><script src="/js/api.js"></script><script src="/js/utils.js"></script><script src="/js/form-selects.js"></script><script src="/js/password-visibility.js"></script><script src="/js/certificate-issuance.js"></script>
+</body></html>

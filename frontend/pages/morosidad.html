@@ -3,50 +3,60 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Morosidad - Sistema de Condominio</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+    <title>Morosidad - Administrador Condominio</title>
+    <link rel="stylesheet" href="/css/tailwind.css">
+    <link rel="stylesheet" href="/css/vendor/bootstrap-icons.css">
     <link rel="stylesheet" href="../css/styles.css">
+    <link rel="stylesheet" href="/css/arrears.css">
+    <link rel="stylesheet" href="/css/document-preview.css">
+    <link rel="stylesheet" href="/css/footer.css">
+    <script src="/js/footer.js" defer></script>
 </head>
-<body class="bg-gray-100">
+<body class="bg-gray-100 arrears-page">
     <!-- Header Navigation -->
     <header class="bg-white shadow-sm border-b">
-        <div class="max-w-7xl mx-auto px-4 py-4 flex justify-between items-center">
+        <div class="max-w-7xl mx-auto px-4 py-4 arrears-toolbar">
             <h1 class="text-2xl font-bold text-gray-800">Gestión de Morosidad</h1>
             <div class="flex items-center gap-4">
-                <a href="../index.html" class="bg-blue-700 hover:bg-blue-800 px-4 py-2 rounded-lg transition text-white">
-                    <i class="bi bi-arrow-left"></i> Volver
+                <a href="../index.html" data-module-back class="bg-blue-700 hover:bg-blue-800 px-4 py-2 rounded-lg transition text-white">
+                    <i class="bi bi-arrow-left" aria-hidden="true"></i> Volver
                 </a>
                 <button id="logoutBtn" class="bg-blue-700 hover:bg-blue-800 px-4 py-2 rounded-lg transition text-white">
-                    <i class="bi bi-box-arrow-right"></i> Salir
+                    <i class="bi bi-box-arrow-right" aria-hidden="true"></i> Salir
                 </button>
             </div>
         </div>
     </header>
 
     <!-- Main Content -->
-    <main class="max-w-7xl mx-auto p-6">
+    <main id="arrearsContent" class="max-w-7xl mx-auto p-6" aria-busy="true">
+        <section class="arrears-status-bar" aria-label="Estado de la consulta">
+            <p id="arrearsStatus" class="arrears-status" role="status" aria-live="polite" data-state="loading">Consultando morosidad...</p>
+            <button id="refreshArrearsBtn" type="button" onclick="loadArrears()" class="btn btn-primary">Actualizar</button>
+            <button id="retryArrearsBtn" type="button" onclick="loadArrears()" class="btn btn-secondary" hidden>Reintentar</button>
+        </section>
+        <p class="arrears-help">Resumen de la comunidad, sin filtros. Solo se cuentan saldos vencidos; los pagos pendientes o rechazados no rebajan la deuda.</p>
         <!-- Resumen Cards -->
         <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
             <div class="bg-white rounded-lg shadow p-4 border-l-4 border-red-500">
                 <div class="flex items-center">
                     <div class="flex-1">
-                        <p class="text-gray-500 text-sm">Total Deudores</p>
-                        <p class="text-2xl font-bold text-gray-800" id="totalDebtors">0</p>
+                        <p class="text-gray-500 text-sm">Unidades con deuda vencida</p>
+                        <p class="text-2xl font-bold text-gray-800" id="totalDebtors">—</p>
                     </div>
                     <div class="text-red-500 text-3xl">
-                        <i class="bi bi-people-fill"></i>
+                        <i class="bi bi-people-fill" aria-hidden="true"></i>
                     </div>
                 </div>
             </div>
             <div class="bg-white rounded-lg shadow p-4 border-l-4 border-orange-500">
                 <div class="flex items-center">
                     <div class="flex-1">
-                        <p class="text-gray-500 text-sm">Deuda Total</p>
-                        <p class="text-2xl font-bold text-gray-800" id="totalDebt">$0</p>
+                        <p class="text-gray-500 text-sm">Deuda vencida total</p>
+                        <p class="text-2xl font-bold text-gray-800" id="totalDebt">—</p>
                     </div>
                     <div class="text-orange-500 text-3xl">
-                        <i class="bi bi-currency-dollar"></i>
+                        <i class="bi bi-currency-dollar" aria-hidden="true"></i>
                     </div>
                 </div>
             </div>
@@ -54,10 +64,10 @@
                 <div class="flex items-center">
                     <div class="flex-1">
                         <p class="text-gray-500 text-sm">Crítico (>90 días)</p>
-                        <p class="text-2xl font-bold text-red-600" id="criticalCount">0</p>
+                        <p class="text-2xl font-bold text-red-600" id="criticalCount">—</p>
                     </div>
                     <div class="text-red-600 text-3xl">
-                        <i class="bi bi-exclamation-triangle-fill"></i>
+                        <i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i>
                     </div>
                 </div>
             </div>
@@ -65,10 +75,10 @@
                 <div class="flex items-center">
                     <div class="flex-1">
                         <p class="text-gray-500 text-sm">Advertencia (30-90 días)</p>
-                        <p class="text-2xl font-bold text-yellow-600" id="warningCount">0</p>
+                        <p class="text-2xl font-bold text-yellow-600" id="warningCount">—</p>
                     </div>
                     <div class="text-yellow-500 text-3xl">
-                        <i class="bi bi-exclamation-circle-fill"></i>
+                        <i class="bi bi-exclamation-circle-fill" aria-hidden="true"></i>
                     </div>
                 </div>
             </div>
@@ -78,12 +88,19 @@
         <div class="bg-white rounded-lg shadow p-4 mb-6">
             <div class="flex flex-wrap gap-3 items-end">
                 <div class="flex-1 min-w-[200px]">
-                    <label class="form-label">Buscar (Casa, Nombre o RUT):</label>
-                    <input type="text" id="filterText" class="form-input" placeholder="Ej: 101, Juan o 12345678-9">
+                    <label for="filterRut" class="form-label">Consultar por RUT del propietario:</label>
+                    <select id="filterRut" class="form-input" onchange="applyFilters()" disabled>
+                        <option value="">Seleccione una opción</option>
+                    </select>
+                </div>
+                <div class="flex-1 min-w-[200px]">
+                    <label for="filterText" class="form-label">Buscar por unidad o nombre:</label>
+                    <input type="text" id="filterText" class="form-input" placeholder="Búsqueda adicional por unidad o nombre">
                 </div>
                 <div class="min-w-[150px]">
-                    <label class="form-label">Meses mínimos:</label>
+                    <label for="filterMonths" class="form-label">Meses mínimos:</label>
                     <select id="filterMonths" class="form-input">
+                        <option value="">Seleccione una opción</option>
                         <option value="1">1 mes o más</option>
                         <option value="2">2 meses o más</option>
                         <option value="3">3 meses o más</option>
@@ -92,38 +109,43 @@
                     </select>
                 </div>
                 <div class="min-w-[150px]">
-                    <label class="form-label">Ordenar por:</label>
+                    <label for="sortBy" class="form-label">Ordenar por:</label>
                     <select id="sortBy" class="form-input">
+                        <option value="">Seleccione una opción</option>
                         <option value="days">Días de atraso</option>
-                        <option value="debt">Monto de deuda</option>
                         <option value="months">Meses adeudados</option>
+                        <option value="debt">Monto de deuda</option>
                     </select>
                 </div>
-                <div class="flex gap-2">
+                <div class="arrears-actions">
                     <button onclick="applyFilters()" class="btn btn-primary">
-                        <i class="bi bi-funnel"></i> Filtrar
+                        <i class="bi bi-funnel" aria-hidden="true"></i> Filtrar
                     </button>
                     <button onclick="clearFilters()" class="btn btn-secondary">
-                        <i class="bi bi-x-circle"></i> Limpiar
+                        <i class="bi bi-x-circle" aria-hidden="true"></i> Limpiar
                     </button>
-                    <button onclick="exportData()" class="btn btn-success">
-                        <i class="bi bi-file-excel"></i> Exportar
+                    <button id="exportArrearsBtn" onclick="exportData()" class="btn btn-success" disabled>
+                        <i class="bi bi-file-excel" aria-hidden="true"></i> Exportar CSV
                     </button>
-                    <button onclick="printData()" class="btn btn-info">
-                        <i class="bi bi-printer"></i> Imprimir
+                    <button id="printArrearsBtn" onclick="printData()" class="btn btn-secondary" disabled>
+                        <i class="bi bi-printer" aria-hidden="true"></i> Imprimir
                     </button>
                 </div>
             </div>
+            <p id="rutDirectoryStatus" class="arrears-rut-result" role="status" hidden>No se pudo cargar el listado de RUT de esta comunidad. Use Actualizar para reintentar.</p>
+            <p id="rutQueryStatus" class="arrears-rut-result" role="status" aria-live="polite" hidden></p>
+            <p class="arrears-help">Sin selección se muestran todos los períodos vencidos, ordenados por días de atraso. Exportar e imprimir incluyen todos los resultados filtrados, no solo esta página.</p>
+            <p class="arrears-help">La consulta por RUT usa la fecha del servidor y solo corresponde a esta comunidad. No tener morosidad no significa que no existan cobros aún sin vencer.</p>
         </div>
 
         <!-- Table -->
         <div class="bg-white rounded-lg shadow overflow-hidden">
-            <div class="overflow-x-auto">
+            <div class="arrears-table-scroll overflow-x-auto">
                 <table class="w-full" id="arrearsTable">
                     <thead class="bg-gray-50">
                         <tr>
-                            <th class="px-4 py-3 text-left text-sm font-semibold text-gray-600">N° Casa</th>
-                            <th class="px-4 py-3 text-left text-sm font-semibold text-gray-600">Propietario</th>
+                            <th class="px-4 py-3 text-left text-sm font-semibold text-gray-600">Unidad</th>
+                            <th class="px-4 py-3 text-left text-sm font-semibold text-gray-600">Propietario legal</th>
                             <th class="px-4 py-3 text-left text-sm font-semibold text-gray-600">RUT</th>
                             <th class="px-4 py-3 text-center text-sm font-semibold text-gray-600">Meses</th>
                             <th class="px-4 py-3 text-right text-sm font-semibold text-gray-600">Deuda Total</th>
@@ -139,7 +161,7 @@
             </div>
             
             <!-- Pagination -->
-            <div class="p-4 border-t flex justify-between items-center">
+            <div class="p-4 border-t arrears-toolbar">
                 <div class="text-sm text-gray-600" id="paginationInfo">
                     Mostrando 0 de 0 registros
                 </div>
@@ -148,37 +170,51 @@
                 </div>
             </div>
         </div>
+        <p class="arrears-help">Puede preparar un aviso profesional de deuda. El envío por correo requiere un contacto real registrado, servicio SMTP y confirmación expresa. Registrar un pago recibido abre Pagos; no ejecuta cargos ni descuenta deuda hasta su aprobación.</p>
     </main>
 
     <!-- Detail Modal -->
-    <div class="modal-overlay" id="detailModal">
-        <div class="modal-content max-w-2xl">
-            <div class="p-6 border-b border-gray-200 flex justify-between items-center">
-                <h3 class="text-xl font-bold text-gray-800">Detalle de Morosidad</h3>
-                <button onclick="closeModal('detailModal')" class="text-gray-500 hover:text-gray-700">
-                    <i class="bi bi-x-lg text-2xl"></i>
+    <div class="modal-overlay" id="detailModal" role="dialog" aria-modal="true" aria-labelledby="arrearsDetailTitle" aria-hidden="true">
+        <div class="modal-content arrears-detail-panel">
+            <div class="arrears-detail-header arrears-toolbar">
+                <h3 id="arrearsDetailTitle" class="text-xl font-bold text-gray-800">Detalle de Morosidad</h3>
+                <button id="closeArrearsDetailBtn" type="button" onclick="closeArrearsDetail()" class="btn btn-secondary" aria-label="Cerrar detalle de morosidad">
+                    <i class="bi bi-x-lg text-2xl" aria-hidden="true"></i>
                 </button>
             </div>
-            <div class="p-6" id="detailContent">
+            <div class="arrears-detail-content" id="detailContent">
                 <!-- Dynamic content -->
             </div>
-            <div class="p-6 border-t border-gray-200 flex justify-end gap-3">
-                <button onclick="sendNotification()" class="btn btn-primary">
-                    <i class="bi bi-envelope"></i> Enviar Notificación
+            <div class="arrears-detail-actions arrears-actions">
+                <a id="arrearsRegisterPayment" class="btn btn-primary" hidden>Registrar pago recibido</a>
+                <button onclick="sendNotification()" class="btn btn-secondary">
+                    <i class="bi bi-envelope" aria-hidden="true"></i> Preparar notificación
                 </button>
-                <button onclick="closeModal('detailModal')" class="btn btn-secondary">
+                <button onclick="closeArrearsDetail()" class="btn btn-secondary">
                     Cerrar
                 </button>
             </div>
         </div>
     </div>
 
+    <dialog id="arrearsNoticeDialog" class="arrears-notice-dialog" aria-labelledby="arrearsNoticeTitle">
+        <div class="arrears-toolbar"><h2 id="arrearsNoticeTitle" class="text-xl font-bold">Notificación de deuda vencida</h2><button id="closeArrearsNoticeBtn" type="button" class="btn btn-secondary">Cerrar aviso</button></div>
+        <p id="arrearsNoticeStatus" class="arrears-notice-status" role="status" aria-live="polite"></p>
+        <div id="arrearsNoticePreview" class="arrears-notice-preview"></div>
+        <label class="arrears-notice-confirm"><input id="arrearsNoticeConfirmed" type="checkbox"> Revisé el destinatario registrado, el desglose de deuda y la fecha de corte; confirmo el envío por correo.</label>
+        <div class="arrears-actions"><button id="previewArrearsNoticeBtn" type="button" class="btn btn-secondary">Ver PDF del aviso</button><button id="refreshArrearsNoticeBtn" type="button" class="btn btn-secondary">Actualizar vista previa</button><button id="sendArrearsNoticeBtn" type="button" class="btn btn-primary" disabled>Enviar notificación por correo</button><button id="checkArrearsNoticeBtn" type="button" class="btn btn-secondary" hidden>Revisar estado del intento</button><button id="reviewArrearsNoticeBtn" type="button" class="btn btn-secondary" hidden>Dar por revisado el intento</button></div>
+    </dialog>
+
     <!-- Toast Container -->
     <div id="toastContainer" class="fixed bottom-4 right-4 z-50"></div>
 
     <!-- Scripts -->
+    <script src="../js/shared.js"></script>
+    <script src="../js/auth.js"></script>
     <script src="../js/api.js"></script>
     <script src="../js/main.js"></script>
+    <script src="/js/document-preview.js"></script>
+    <script src="/js/arrears-notice.js"></script>
     <script src="../js/morosidad.js"></script>
 </body>
 </html>

@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mi cuenta - Administrador Condominio</title><link rel="stylesheet" href="/css/styles.css"><link rel="stylesheet" href="/css/portal.css"><link rel="stylesheet" href="/css/document-preview.css">
+    <link rel="stylesheet" href="/css/footer.css">
+    <script src="/js/footer.js" defer></script>
+</head>
+<body class="portal-page">
+    <header><div><h1>Mi cuenta</h1><span id="userName"></span></div>
+        <nav aria-label="Navegación de Mi cuenta"><a id="portalBackBtn" href="/index.html" data-module-back class="portal-header-control" hidden>Volver</a><a href="/change-password.html" class="portal-header-control">Cambiar contraseña</a><button id="logoutBtn" type="button" class="portal-header-control">Cerrar sesión</button></nav></header>
+    <main>
+        <div class="portal-toolbar"><h2>Resumen de mi cuenta</h2><button id="refreshPortalBtn" type="button" class="btn btn-secondary">Actualizar</button></div>
+        <p id="portalDataNotice" class="portal-notice" data-state="loading" role="status" aria-live="polite">Consultando sus datos autorizados...</p>
+        <p id="portalNotice" role="status" class="text-gray-700"></p>
+        <p id="portalOperationNotice" class="portal-notice" role="status" aria-live="polite"></p><p id="portalDocumentNotice" class="portal-notice" role="status" aria-live="polite"></p>
+        <section class="portal-panel"><h2>Saldo pendiente de mis unidades</h2><p id="myBalance" aria-describedby="portalDataNotice">—</p></section>
+        <section class="portal-panel"><h2>Mis cobros <span id="myChargesCount" class="portal-count">—</span></h2>
+            <details id="myChargesDisclosure"><summary>Ver u ocultar mis cobros</summary><div class="portal-table-wrap"><table class="data-table"><caption class="sr-only">Cobros de las unidades autorizadas de esta comunidad</caption><thead><tr><th scope="col">Unidad</th><th scope="col">Período</th><th scope="col">Concepto</th><th scope="col">Total</th><th scope="col">Abonado</th><th scope="col">Saldo</th><th scope="col">Estado</th></tr></thead><tbody id="myChargesBody"><tr><td colspan="7">Consultando información...</td></tr></tbody></table></div></details></section>
+        <section data-permission="portal.payments" class="portal-panel"><h2>Informar un pago</h2>
+            <p class="portal-help">Registre un pago ya realizado. Este formulario no realiza transferencias ni cobros bancarios. La tesorería debe aprobarlo.</p>
+            <form id="portalPaymentForm" method="post"><fieldset id="portalPaymentFields" disabled><legend class="sr-only">Datos del pago informado</legend>
+                <div class="portal-form-grid"><div><label for="myProperty" class="form-label">Unidad</label><select id="myProperty" required class="form-input"><option value="">Seleccione una opción</option></select></div>
+                    <div><label for="myAmount" class="form-label">Monto en pesos</label><input id="myAmount" type="number" min="1" step="1" required class="form-input"></div>
+                    <div><label for="myPaymentDate" class="form-label">Fecha del pago</label><input id="myPaymentDate" type="date" required class="form-input"></div></div>
+                <fieldset><legend class="form-label">Cobros a abonar (opcional)</legend><div id="myChargeChoices" class="space-y-2"></div>
+                    <p class="text-sm text-gray-500">Se abonan del más antiguo al más reciente. Un excedente queda como anticipo sin asignar.</p></fieldset>
+                <div class="portal-form-grid"><div><label for="myMethod" class="form-label">Medio de pago</label><select id="myMethod" required class="form-input"><option value="">Seleccione una opción</option></select></div>
+                    <div><label for="myReference" class="form-label">Referencia</label><input id="myReference" maxlength="200" class="form-input"></div>
+                    <div data-permission="files.upload"><label for="myReceipt" class="form-label">Comprobante (PDF, PNG o JPEG, hasta 10 MB)</label><input id="myReceipt" type="file" accept="application/pdf,image/png,image/jpeg" class="form-input"></div></div>
+                <p id="portalPaymentError" role="alert"></p><div class="portal-actions"><button id="submitPortalPaymentBtn" type="submit" class="btn btn-success">Informar pago</button><button id="clearPortalPaymentBtn" type="button" class="btn btn-secondary">Limpiar</button></div>
+                </fieldset><button id="portalPaymentResolve" type="button" hidden class="btn btn-secondary">Dar por revisado este intento</button>
+            </form></section>
+        <section class="portal-panel"><div class="portal-toolbar"><h2>Pagos que informé <span id="myPaymentsCount" class="portal-count">—</span></h2><button type="button" id="emitMyPayments" class="btn btn-secondary" disabled>Emitir listado de pagos</button></div>
+            <details id="myPaymentsDisclosure"><summary>Ver u ocultar el detalle de pagos</summary><div class="portal-table-wrap"><table class="data-table">
+            <caption class="sr-only">Pagos informados por esta cuenta dentro de la comunidad seleccionada</caption><thead><tr><th scope="col">Unidad</th><th scope="col">Fecha</th><th scope="col">Monto</th><th scope="col">Estado</th><th scope="col">Observación</th><th scope="col">Comprobante</th></tr></thead><tbody id="myPaymentsBody"><tr><td colspan="6">Consultando información...</td></tr></tbody></table></div></details></section>
+        <section data-permission="portal.certificates" class="portal-panel"><h2>Certificados y documentos</h2><p><a class="btn btn-primary" href="/pages/certificates.html">Emitir certificados y comprobantes</a></p><div class="portal-toolbar"><h3>Documentos publicados anteriormente <span id="myCertificatesCount" class="portal-count">—</span></h3><button type="button" id="emitMyCertificates" class="btn btn-secondary" disabled>Emitir listado de documentos</button></div><details id="myCertificatesDisclosure"><summary>Ver u ocultar documentos publicados</summary><div id="myCertificates"></div></details></section>
+    </main><script src="/js/shared.js"></script><script src="/js/auth.js"></script><script src="/js/api.js"></script><script src="/js/utils.js"></script><script src="/js/form-selects.js"></script><script src="/js/password-feedback.js"></script><script src="/js/document-preview.js"></script><script src="/js/portal.js"></script>
+</body></html>

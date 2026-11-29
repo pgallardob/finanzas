@@ -7,6 +7,9 @@ frontend/node_modules/
 .env
 .env.local
 .env.*.local
+backend/client.env
+backend/render.env
+conecnueva.txt
 
 # Logs
 *.log
@@ -29,3 +32,14 @@ Thumbs.db
 # Temporary files
 *.tmp
 *.temp
+
+# Generated application and test artifacts
+backend/dist/
+backend/coverage/
+backend/uploads/
+backend/private/certificate-signatures/
+backend/private/render/
+*.p12
+*.pfx
+test-results/
+playwright-report/
