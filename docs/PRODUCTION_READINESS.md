@@ -4,12 +4,13 @@
 
 ## Evidencia de código
 
+- **Cierre integral actual: 619/619 en 65 archivos completos**, sin filtros, fallos, cancelaciones u omisiones; salida 0, `3346119.2968 ms`. Incluye la corrección financiera y el manual. No certifica por sí solo la operación autenticada, correo o recuperación del proveedor.
 - Regresión de quince archivos completos: **169/169**, sin fallos u omisiones, sobre HTTP, Chrome, PostgreSQL embebido y SMTP local aislados.
 - Cierre reforzado del modo de emisión: **6/6**, solapado con el lote anterior; no son 175 escenarios distintos.
 - Cuenta SQL limitada, compatibilidad y protección de configuración: **9/9**, sin fallos u omisiones.
 - Corrección de avisos/logo: **32/32**, sin fallos u omisiones, en cuatro archivos completos. Incluye persistencia de pagos, egresos y liquidaciones consultados desde una aplicación y sesión nuevas, imagen pública sin SQL, empaquetado y firma del modo completo con OpenSSL.
 - Compilación TypeScript y chequeo estricto aprobados; auditoría de producción previa sin vulnerabilidades informadas en 150 paquetes. No se suman lotes solapados ni se certifica toda la suite o la infraestructura con estas cifras.
-- Primera suite completa actual: **602/609**, siete fallos de expectativas/fixtures históricas, cero omisiones. Las correcciones conservaron y reforzaron las protecciones; sus dos archivos completos aprobaron **14/14**. La repetición integral del candidato final de 65 archivos sigue pendiente; detalle en [pruebas](testing-strategy.md).
+- Primera suite completa de esta revisión: **602/609**, siete fallos de expectativas/fixtures históricas, cero omisiones. Las correcciones conservaron y reforzaron las protecciones; sus dos archivos completos aprobaron **14/14**, antes del cierre integral **619/619**. Son ejecuciones solapadas, no cifras para sumar; detalle en [pruebas](testing-strategy.md).
 
 ## Perfil y límites
 
@@ -23,7 +24,7 @@ Una carpeta de proyecto no ofrece persistencia en Render Free. La emisión sin a
 
 La revisión reprodujo una carrera con servicios reales y PostgreSQL embebido: un cobro sintético vencido de $10.000 observó saldo $0 tras aprobar el pago completo; una escritura tardía de intereses lo reabrió con $200/parcial. La validación previa no estaba protegida por la transacción de escritura. No se afirmó un incidente ni se probaron movimientos reales.
 
-La corrección toma el bloqueo de la unidad, consulta de nuevo el cobro y valida, calcula, guarda y refresca con el mismo cliente y una sola transacción. Comparte las comprobaciones de importes/asignaciones sin abrir una transacción anidada. Conserva tasa explícita, redondeo, total no inferior a pagos aprobados y calendario anterior. Las seis regresiones aprobaron **6/6** después de demostrar el fallo con el código anterior; la suite completa del candidato todavía está en ejecución.
+La corrección toma el bloqueo de la unidad, consulta de nuevo el cobro y valida, calcula, guarda y refresca con el mismo cliente y una sola transacción. Comparte las comprobaciones de importes/asignaciones sin abrir una transacción anidada. Conserva tasa explícita, redondeo, total no inferior a pagos aprobados y calendario anterior. Las seis regresiones aprobaron **6/6** después de demostrar el fallo anterior y también están incluidas en el cierre completo **619/619**.
 
 ## Mejoras operativas pendientes
 

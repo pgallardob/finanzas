@@ -38,6 +38,8 @@ La entrega incluye solo runtime compilado, frontend, activos/licencias y configu
 
 ## Pruebas
 
+**Verificación completa del candidato: 619/619 pruebas en 65 archivos**, sin filtros, fallos, cancelaciones u omisiones. Es evidencia aislada de código, no certificación de correo, recuperación o carga del proveedor. Detalle en [estrategia de pruebas](docs/testing-strategy.md).
+
 Se requiere Node 22 o superior. La suite completa actual usa **22.14.0**; los resultados históricos con **22.23.5** se identifican por separado. Las pruebas ejecutan HTTP/Chrome sobre bases y almacenamiento aislados, no sobre la base configurada.
 
 ```powershell
