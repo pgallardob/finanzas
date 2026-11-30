@@ -9,6 +9,7 @@
 - Cuenta SQL limitada, compatibilidad y protección de configuración: **9/9**, sin fallos u omisiones.
 - Corrección de avisos/logo: **32/32**, sin fallos u omisiones, en cuatro archivos completos. Incluye persistencia de pagos, egresos y liquidaciones consultados desde una aplicación y sesión nuevas, imagen pública sin SQL, empaquetado y firma del modo completo con OpenSSL.
 - Compilación TypeScript y chequeo estricto aprobados; auditoría de producción previa sin vulnerabilidades informadas en 150 paquetes. No se suman lotes solapados ni se certifica toda la suite o la infraestructura con estas cifras.
+- Primera suite completa actual: **602/609**, siete fallos de expectativas/fixtures históricas, cero omisiones. Las correcciones conservaron y reforzaron las protecciones; sus dos archivos completos aprobaron **14/14**. La repetición integral del candidato final de 65 archivos sigue pendiente; detalle en [pruebas](testing-strategy.md).
 
 ## Perfil y límites
 
@@ -17,6 +18,35 @@ El [Blueprint](../render.yaml) define **Free**, despliegue manual y secretos pri
 El logo estático incluido se sirve desde `/img/community-logo-default.svg`, sin usar cargas. Se retiran los anuncios generales del modo, no las validaciones ni los errores reales: un guardado fallido no debe anunciarse como exitoso.
 
 Una carpeta de proyecto no ofrece persistencia en Render Free. La emisión sin archivo evita depender de ese almacenamiento, pero no elimina cuotas, arranque en frío o suspensiones. El modo privado completo continúa disponible para instalaciones con almacenamiento durable revisado.
+
+## Intereses: comprobación y escritura atómicas
+
+La revisión reprodujo una carrera con servicios reales y PostgreSQL embebido: un cobro sintético vencido de $10.000 observó saldo $0 tras aprobar el pago completo; una escritura tardía de intereses lo reabrió con $200/parcial. La validación previa no estaba protegida por la transacción de escritura. No se afirmó un incidente ni se probaron movimientos reales.
+
+La corrección toma el bloqueo de la unidad, consulta de nuevo el cobro y valida, calcula, guarda y refresca con el mismo cliente y una sola transacción. Comparte las comprobaciones de importes/asignaciones sin abrir una transacción anidada. Conserva tasa explícita, redondeo, total no inferior a pagos aprobados y calendario anterior. Las seis regresiones aprobaron **6/6** después de demostrar el fallo con el código anterior; la suite completa del candidato todavía está en ejecución.
+
+## Mejoras operativas pendientes
+
+| Área | Evidencia y siguiente control |
+| --- | --- |
+| Errores SQL | `http/errors.ts` sugiere cargar `schema.sql` ante varios errores de conexión o SQL. Separar indisponibilidad de falta comprobada de esquema/capacidad. Una desconexión no autoriza instalar, migrar o ejecutar bootstrap sobre datos existentes. |
+| Calendario | Morosidad usa `current_date` de SQL e intereses la fecha UTC del proceso. Acordar una fuente y zona contable antes de cambiar reglas; no se demostró un desfase en producción. |
+| Cola de correo | `auth/mailQueue.ts` guarda trabajos en memoria; un cierre forzado puede perder pendientes pese al drenaje de apagado. Diseñar persistencia, reintentos y resultados observables sin registrar secretos y validar recepción autorizada. |
+| IP y límites | `auth/middleware.ts` limita por `req.ip` en memoria; la aplicación confía solo en proxy loopback. Verificar IP efectiva del proveedor, evitando bloqueos compartidos o encabezados falsificados. No se probó abuso real. |
+| Validación automática | No se encontró CI en la inspección. Añadir tipos, pruebas y auditoría por cambio sin activar despliegues automáticos. |
+| Recuperación y disponibilidad | Los respaldos históricos no certifican recuperación portable actual. Acordar RPO/RTO y ensayar restauración aislada sin sobrescribir la base activa; vigilar límites y reinicios de Free sin contratar recursos. |
+
+Referencias: [aislamiento de transacciones](https://www.postgresql.org/docs/current/transaction-iso.html), [apagado y despliegues](https://render.com/docs/deploys#graceful-shutdown) y [límites gratuitos](https://render.com/docs/free).
+
+## Manual de uso incluido
+
+El [PDF distribuible](../frontend/manual/condominio-manual-de-uso.pdf) reúne 105 páginas y 30 capítulos con índice, campos/botones, acciones condicionales y casos con diagramas. Explica permisos y modalidad gratuita sin datos reales. La ruta pública es fija y no consulta SQL ni habilita un directorio de archivos. Se ofrece desde ingreso, inicio y Mi cuenta. Su cierre con empaquetado aprobó **13/13**; no reemplaza la verificación integral o el control del commit servido después del despliegue.
+
+## Higiene del proyecto
+
+Las fixtures usan un temporal propio compartido y carpetas únicas; el constructor del lanzador usa su espacio propio. Se normalizaron referencias de herramientas en material mantenido por el proyecto, no firmas electrónicas de negocio, créditos humanos, licencias o integridades de dependencias. No se reescribe el historial ni se mueven respaldos privados.
+
+La revisión se consolida en esta guía y en pruebas para evitar informes de estado redundantes. Se conservan todas las pruebas activas, incluidos contratos heredados, migraciones y modo completo: que no se ejecuten en Render no las vuelve obsoletas. No se modificaron datos, cuentas, permisos, credenciales o esquema para esta revisión.
 
 ## Datos y documentos
 

@@ -32,7 +32,8 @@ export async function packageClient(sourceRoot, outputDirectory, { archive = tru
       const extension = path.extname(filename).toLowerCase();
       if (privateExtensions.has(extension)) return;
       const license = /LICENSE|COPYING|OFL/i.test(filename) && ['', '.txt', '.md', '.ofl'].includes(extension);
-      if (filename.startsWith('.') || !(allowedExtensions.has(extension) || license)) return;
+      const publicManual = relativeSource.split(path.sep).join('/') === 'frontend/manual/condominio-manual-de-uso.pdf';
+      if (filename.startsWith('.') || !(allowedExtensions.has(extension) || license || publicManual)) return;
       if (relativeSource.startsWith(path.join('backend', 'assets') + path.sep) && ['.js', '.json', '.html', '.css'].includes(extension)) return;
       if (extension === '.json' && filename !== 'package.json') return;
       const destination = path.join(output, relativeDestination);

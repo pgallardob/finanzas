@@ -52,6 +52,7 @@
   "scripts": {
     "dev": "tsx watch scr/server.ts",
     "build:css": "tailwindcss --config tailwind.config.cjs --input ../frontend/css/tailwind.input.css --output ../frontend/css/tailwind.css --minify",
+    "manual:build": "node scripts/build-user-manual.mjs",
     "clean": "node scripts/clean-build.mjs",
     "build": "pnpm clean && tsc",
     "start": "node dist/server.js",

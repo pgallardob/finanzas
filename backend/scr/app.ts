@@ -166,6 +166,13 @@ export function createApp(database?: Database, options: { mailer?: AuthMailer; t
   });
   app.use('/css', express.static(fileURLToPath(new URL('../../frontend/css/', import.meta.url)), { dotfiles: 'deny' }));
   app.use('/js', express.static(fileURLToPath(new URL('../../frontend/js/', import.meta.url)), { dotfiles: 'deny' }));
+  app.get('/manual/condominio-manual-de-uso.pdf', (_req, res, next) => {
+    res.setHeader('Content-Disposition', 'attachment; filename="condominio-manual-de-uso.pdf"');
+    res.setHeader('Cache-Control', 'public, max-age=0, must-revalidate');
+    res.sendFile(fileURLToPath(new URL('../../frontend/manual/condominio-manual-de-uso.pdf', import.meta.url)), error => {
+      if (error) next(error);
+    });
+  });
   app.get(['/img/community-logo-default.svg', '/assets/community-logo-default.svg'], (_req, res) => res.sendFile(fileURLToPath(new URL('../../frontend/img/community-logo-default.svg', import.meta.url))));
   app.use((_req, res) => res.status(404).type('text').send('Página no encontrada'));
   app.use(errorHandler);

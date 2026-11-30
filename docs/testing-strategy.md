@@ -21,6 +21,26 @@ pnpm audit --prod
 
 Compilar antes de ejecutar permite que los escenarios de clientes independientes y comandos seguros comprueben el runtime compilado de esta misma copia. Las comprobaciones enfocadas con Node siguen siendo útiles, pero no deben presentarse como una suite completa ni cuentan con el aislamiento adicional del ejecutor. La ausencia de fallos aislados tampoco certifica el entorno productivo.
 
+## Revisión completa del 30 de noviembre
+
+La primera ejecución completa terminó sobre **64 archivos, sin filtros**: **609 pruebas, 602 aprobadas y 7 fallidas**, salida **1**, cero cancelaciones/omisiones, `3692235.5056 ms`. Son casos ejecutados, no el inventario estimado de declaraciones. El resultado no se presenta como una suite aprobada.
+
+Los fallos eran una expectativa de URL que no admitía los parámetros de comunidad/origen y seis fixtures históricas de reinicio que usaban el esquema actual en lugar del 8 autorizado por su operador. Se corrigieron solo las pruebas: el enlace conserva comunidad y origen comprobados; las fixtures usan estructura 8 real y una nueva regresión verifica que el operador histórico rechaza esquema 10 sin cambiar cuentas, registros o archivos. No se relajó esa protección ni se ejecutó un reinicio real. Los dos archivos completos corregidos aprobaron **14/14**, `115471.4951 ms`, cero fallos/omisiones.
+
+El candidato final incorpora esas correcciones y el manual: **65 archivos**, nuevamente sin filtros. Su resultado todavía está pendiente. No se eliminan pruebas para obtener un resultado verde ni se suman ejecuciones solapadas.
+
+Antes de esta ejecución, las seis regresiones de intereses aprobaron **6/6**, `22674.3818 ms`, después de que el primer caso reprodujera el fallo anterior. Cubren los dos órdenes de aprobación/intereses, cambios de monto/vencimiento entre lecturas, tasas y total protegido por pagos aprobados, y rollback junto con auditoría si falla el refresco.
+
+El ejecutor aprobó **2/2**, `593.7262 ms`: descubrimiento recursivo sin incluir helpers y credenciales de instalación ausentes también en un proceso hijo de Windows. Son subconjuntos de la suite en curso, no casos adicionales a sumar.
+
+## Manual de uso PDF
+
+El [manual descargable](../frontend/manual/condominio-manual-de-uso.pdf) incluye 105 páginas y 30 capítulos. El constructor compara las 25 pantallas, 329 controles estáticos y 236 campos con explicaciones escritas; las acciones dinámicas se revisan además en sus controladores. Se distinguen permisos y modalidad gratuita de archivo completo.
+
+Manual y empaquetado aprobaron **13/13**, salida **0**, cero fallos/omisiones, `21757.773 ms`: nueve casos del manual y cuatro de paquete. Comprueban todo el texto seleccionable, títulos, 30 marcadores/diagramas, límites de las 105 páginas, etiquetas condicionales y reconstrucción binaria idéntica. GET/HEAD público funciona sin SQL en ambos modos; rutas ajenas quedan rechazadas. Chrome descarga desde ingreso/inicio/portal conservando el footer. El paquete admite solo el PDF de guía previsto, no PDFs arbitrarios o privados.
+
+Once páginas representativas se rasterizaron y revisaron visualmente. Los esquemas son vectoriales; la fuente se verifica para no omitir caracteres. No se capturaron sesiones o datos reales ni se añadieron dependencias o almacenamiento pagado. Este lote no reemplaza la suite final. Fuente: [mantenimiento](manual/README.md).
+
 ## E2E de preparación de entrega
 
 Después de compilar, `CLIENT_PACKAGE_TEST_ROOT` puede señalar la raíz de esta copia actual. La prueba de procesos independientes carga `backend/dist` y las pruebas de comandos inspeccionan el runtime compilado, sin construir otro archivo de distribución:

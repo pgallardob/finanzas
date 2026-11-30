@@ -1,6 +1,6 @@
 # Contrato HTTP vigente
 
-Base: `/api`, mismo origen que el frontend. Se requiere sesión autenticada salvo las rutas públicas de estado e ingreso. La instalación gratuita ya está publicada; su URL, verificación pública y controles pendientes están en [Render](../deploy/RENDER.md). Esta actualización no modifica el contrato HTTP.
+Base: `/api`, mismo origen que el frontend. Se requiere sesión autenticada salvo las rutas públicas de estado e ingreso. La instalación gratuita ya está publicada; su URL, verificación pública y controles pendientes están en [Render](../deploy/RENDER.md). Se mantienen las formas de las respuestas; esta revisión documenta la atomicidad de intereses y la descarga pública del manual fuera de `/api`.
 
 **Versiones:** la instalación revisada utiliza esquema **10**; usuario de acceso 9 se aplicó el 26 de noviembre y el catálogo de estados 10, el 28. No hay migración automática. El aislamiento se exige desde 6 y los certificados desde 8. La compatibilidad histórica con 5 conserva el ingreso anterior, no habilita aislamiento ni usuarios nuevos sin actualizar. Ver [instalaciones por cliente](CLIENT_INSTALLATION.md) e [independencia estricta](COMMUNITY_ISOLATION.md).
 
@@ -11,6 +11,10 @@ Base: `/api`, mismo origen que el frontend. Se requiere sesión autenticada salv
 Los listados usan `data: []`. Por compatibilidad, las escrituras de propietarios, propiedades y arrendatarios devuelven un arreglo de un registro; las otras creaciones devuelven un objeto. Las eliminaciones financieras devuelven `data: true`.
 
 Los errores devuelven `{"success":false,"error":"mensaje"}`: `400` para datos inválidos, `404` para registros/rutas inexistentes, `405` para escrituras en Reportes, `409` para duplicados o conflictos financieros, `413` para límites de carga o reportes demasiado amplios y `503` para falta de conexión/esquema. Un fallo inesperado devuelve `500` sin detalles SQL, contraseñas o datos internos.
+
+## Manual de uso público
+
+`GET /manual/condominio-manual-de-uso.pdf` descarga el manual genérico de uso con `Content-Type: application/pdf` y `Content-Disposition: attachment`. `HEAD` consulta sus metadatos sin cuerpo. No necesita sesión, no consulta la base ni contiene datos de cuentas o comunidades. La ruta admite únicamente ese archivo distribuible: no expone un directorio ni habilita adjuntos archivados en `emit-only`. Sus enlaces están en ingreso, panel principal y Mi cuenta.
 
 ## Autenticación y permisos
 
@@ -397,7 +401,7 @@ La generación conserva su entrada `{period}` y respuesta `{count,payslips}`. Re
 
 `POST /upload` con carpeta `payslips`/`payrolls` y clave UUID reutiliza el mismo archivo ante repetición de metadatos y bytes; otros datos bajo esa clave producen `409`. La carga y la vinculación son dos pasos: un fallo de vinculación permite volver a seleccionar el mismo archivo, sin borrar otros documentos. Las descargas siguen siendo privadas y verifican acceso vigente. El cliente conserva solo claves opacas, no salarios, RUT ni archivos en almacenamiento de sesión.
 
-El interés manual requiere `{interestRate}` numérico explícito, entre 0 y 1; no hay una tasa predeterminada. Conserva el cálculo plano y el redondeo a pesos enteros anteriores, sin acumularlo en cada repetición. No existe un proceso automático diario de intereses.
+El interés manual requiere `{interestRate}` numérico explícito, entre 0 y 1; no hay una tasa predeterminada. Conserva el cálculo plano y el redondeo a pesos enteros anteriores, sin acumularlo en cada repetición. Saldo, vencimiento, cálculo, escritura y estado se comprueban bajo el bloqueo de la unidad con el mismo cliente/transacción. Un cobro completamente pagado antes de adquirir el bloqueo devuelve **409** sin reabrirse; si el interés se confirmó primero, el pago posterior descuenta del total actualizado. Se conserva el mínimo protegido por pagos aprobados. No existe un proceso automático diario de intereses ni cambia el calendario contable por esta corrección.
 
 ## Flujos laborales de Empleados — contrato de la ampliación 7
 

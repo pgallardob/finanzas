@@ -4,6 +4,10 @@ Administración de comunidades, unidades, propietarios, arrendatarios, cobros, p
 
 **Esquema vigente: 10. Instalación publicada en Render Free:** [abrir Condominio](https://condominio-06t6.onrender.com/). Disponibilidad HTTPS, conexión con Neon y acceso anónimo restringido verificados el 29 de noviembre de 2026; ingreso del operador y entrega de correo todavía pendientes. Las prioridades y límites están en [Preparación para producción](docs/PRODUCTION_READINESS.md).
 
+## Manual de uso
+
+[Descargar el manual PDF](frontend/manual/condominio-manual-de-uso.pdf): 105 páginas, índice navegable y 30 capítulos con módulos, campos, botones, acciones condicionales y casos de uso con diagramas. Distingue permisos y funciones del modo gratuito, sin contener datos reales. Los accesos **Manual de uso (PDF)** están en ingreso, panel principal y Mi cuenta. [Mantenimiento del manual](docs/manual/README.md).
+
 ## Acceso web y de escritorio
 
 Usar **https://condominio-06t6.onrender.com/** o abrir **Condominio.exe** en el escritorio. Si el lanzador solicita una URL, ingresar esa dirección principal y pulsar **Guardar y abrir**; no ingresar una conexión de Neon. Ver [guía del escritorio](desktop/README.md).
@@ -34,15 +38,16 @@ La entrega incluye solo runtime compilado, frontend, activos/licencias y configu
 
 ## Pruebas
 
-Se requiere Node 22 o superior; la evidencia reciente usa **22.23.5**. Las pruebas ejecutan HTTP/Chrome sobre bases y almacenamiento aislados, no sobre la base configurada.
+Se requiere Node 22 o superior. La suite completa actual usa **22.14.0**; los resultados históricos con **22.23.5** se identifican por separado. Las pruebas ejecutan HTTP/Chrome sobre bases y almacenamiento aislados, no sobre la base configurada.
 
 ```powershell
 pnpm --dir backend typecheck
+pnpm --dir backend exec tsc
 pnpm --dir backend test
 pnpm --dir backend audit --prod
 ```
 
-Para compilar sin retirar archivos generados existentes: desde `backend`, `pnpm exec tsc`. Las pruebas activas son una protección del proyecto, no versiones antiguas. Ver [estrategia y comandos E2E](docs/testing-strategy.md).
+El ejecutor completo descubre las pruebas recursivamente sin filtros, bloquea conexiones y credenciales de instalación y crea almacenamiento temporal propio. La compilación anterior conserva los archivos generados existentes. Las pruebas activas son una protección del proyecto, no versiones antiguas. Ver [estrategia y comandos E2E](docs/testing-strategy.md).
 
 ## Reglas que se conservan
 
