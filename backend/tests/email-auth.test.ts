@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { after, afterEach, before, beforeEach, test } from 'node:test';
 import { execFile } from 'node:child_process';
 import { mkdir, mkdtemp, rm } from 'node:fs/promises';
-import os from 'node:os';
+import { testTemporaryRoot } from './temporaryDirectory.js';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { startTestApp, LegacyTestDatabase as TestDatabase, TEST_ADMIN } from './helpers.js';
@@ -253,7 +253,7 @@ test('SMTP checks stay local, redact credentials on failure and never send email
       if (value === undefined) delete process.env[key]; else process.env[key] = value;
     }
   }
-  const root = process.platform === 'win32' ? path.join(os.tmpdir(), 'opencode') : os.tmpdir();
+  const root = testTemporaryRoot;
   await mkdir(root, { recursive: true });
   const cwd = await mkdtemp(path.join(root, 'condominio-smtp-cli-'));
   const sentinel = 'fixture-secret-that-must-never-be-printed';

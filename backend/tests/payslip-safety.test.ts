@@ -3,7 +3,7 @@ import { after, before, test } from 'node:test';
 import { existsSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import { mkdir, mkdtemp, readFile, rm } from 'node:fs/promises';
-import os from 'node:os';
+import { testTemporaryRoot } from './temporaryDirectory.js';
 import path from 'node:path';
 import { chromium, type Browser } from 'playwright-core';
 import { TestDatabase, startTestApp } from './helpers.js';
@@ -13,7 +13,7 @@ const chromePath = [process.env.CHROME_PATH, 'C:/Program Files/Google/Chrome/App
   .find((value): value is string => !!value && existsSync(value));
 let browser: Browser; let uploads: string; const previousUploads = process.env.UPLOAD_DIR;
 before(async () => {
-  const root = process.platform === 'win32' ? path.join(os.tmpdir(), 'opencode') : os.tmpdir();
+  const root = testTemporaryRoot;
   await mkdir(root, { recursive: true }); uploads = await mkdtemp(path.join(root, 'condominio-payslip-safety-')); process.env.UPLOAD_DIR = uploads;
   if (chromePath) browser = await chromium.launch({ executablePath: chromePath, headless: true });
 });

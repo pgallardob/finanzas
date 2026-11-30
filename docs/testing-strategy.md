@@ -8,16 +8,18 @@ Las regresiones usan PGlite/PostgreSQL aislado, servidores HTTP locales, Chrome 
 
 ## Ejecutar
 
-Con Node **22.23.5** desde `backend`:
+Con Node 22 o superior desde `backend`; la suite actual usa **22.14.0** y las verificaciones históricas anteriores usaron **22.23.5**:
 
 ```powershell
 pnpm typecheck
 pnpm exec tsc
-node --import tsx --test --test-concurrency=1 tests/*.test.ts
+pnpm test
 pnpm audit --prod
 ```
 
-La suite completa puede tardar; no equivale a ejecutar solo los escenarios seleccionados. La ausencia de fallos en un subconjunto no certifica toda la aplicación ni el entorno productivo.
+`pnpm test` descubre recursivamente todos los archivos `test`/`spec`, sin filtros de nombres, y ejecuta un archivo a la vez. El proceso hijo sustituye la conexión de instalación por un destino ficticio local sin servicio, vacía SMTP y la clave de custodia y usa carpetas temporales únicas para archivos y firmas. No modifica las variables del proceso padre. Las fixtures habilitan únicamente sus bases y servidores locales.
+
+Compilar antes de ejecutar permite que los escenarios de clientes independientes y comandos seguros comprueben el runtime compilado de esta misma copia. Las comprobaciones enfocadas con Node siguen siendo útiles, pero no deben presentarse como una suite completa ni cuentan con el aislamiento adicional del ejecutor. La ausencia de fallos aislados tampoco certifica el entorno productivo.
 
 ## E2E de preparación de entrega
 
@@ -32,11 +34,11 @@ Comprueba ingreso/salida, confirmación/recuperación local, aprobaciones, cuent
 
 Los fixtures de empaquetado son directorios sintéticos y se eliminan al cerrar. No instalan ni certifican el proxy HTTPS real, el servicio del sistema, el proveedor SQL o la recuperación del cliente.
 
-## Evidencia de referencia y resultado actual
+## Evidencia histórica de referencia
 
 La revisión anterior verificó **129/129** casos de API/autenticación/finanzas/aislamiento y **43/43** de interfaz/estados/higiene en dos ejecuciones, no toda la suite. Se retiraron sus informes detallados y capturas históricas para evitar estados contradictorios.
 
-La ejecución actual terminó **59/60**, `427647.6314 ms`, con una expectativa de selector antigua. El cierre completo de comunidad/cliente/entrega aprobó **12/12**, `69016.9768 ms`, verificando la casilla de asignación correcta, bloqueo de accesos y capacidad de estados Root por separado. Los 60 escenarios se verificaron en etapas; no es una ejecución única 60/60 ni toda la suite. No se suman los doce solapados. Detalle y límites en [PRODUCTION_READINESS.md](PRODUCTION_READINESS.md). Todas las verificaciones actuales finalizaron.
+Una revisión anterior terminó **59/60**, `427647.6314 ms`, con una expectativa de selector antigua. El cierre completo de comunidad/cliente/entrega aprobó **12/12**, `69016.9768 ms`, verificando la casilla de asignación correcta, bloqueo de accesos y capacidad de estados Root por separado. Los 60 escenarios se verificaron en etapas; no es una ejecución única 60/60 ni toda la suite. No se suman los doce solapados. Detalle y límites en [PRODUCTION_READINESS.md](PRODUCTION_READINESS.md). Aquellas ejecuciones finalizaron.
 
 Comprobación adicional `tests/repository-hygiene.test.ts`: **1/1**; configuración privada ignorada y plantillas distribuibles conservadas. Auditoría de producción: cero vulnerabilidades informadas en 150 paquetes. Las huellas inicial y final de registros de las 61 tablas reales fueron idénticas mediante consultas READ ONLY, sin migraciones o escrituras de la aplicación real.
 
@@ -98,3 +100,13 @@ node --check ../frontend/js/certificate-issuance.js
 pnpm exec tsc
 node --import tsx --test --test-concurrency=1 tests/certificate-issuance.test.ts tests/certificate-signing.test.ts tests/emit-only.test.ts
 ```
+
+## Temporales y depuración conservadora
+
+Las fixtures con archivos comparten `testTemporaryRoot`, definido en `backend/tests/temporaryDirectory.ts`. Crea primero el padre `condominio-tests` dentro del temporal del sistema; cada fixture crea y retira únicamente su propia carpeta única. No depende de una carpeta preexistente de otra herramienta ni mueve respaldos reales.
+
+La regresión seleccionada anterior aprobó **105/105**, sin fallos u omisiones, `346661.1082 ms`; no se presenta como toda la suite. El análisis de 62 módulos encontró cero errores sintácticos, no 599 casos funcionales aprobados. Un intento de cargar todos los archivos filtrando sus casos se canceló por recursos de fixtures y no se contó como ejecución funcional; no se reutiliza ese método.
+
+El constructor del lanzador y `desktop/Test-Launcher.ps1` aprobaron 15 comprobaciones internas y la apertura/cierre de su ventana con tres controles visibles, sin abrir navegador, iniciar servidor, reemplazar el ejecutable existente o escribir ajustes del usuario. No forman parte de los casos Node.
+
+Las pruebas activas y de compatibilidad se conservan. Los hallazgos y pendientes se concentran en [preparación para producción](PRODUCTION_READINESS.md), sin añadir otro informe de estado ni borrar pruebas por fallar.

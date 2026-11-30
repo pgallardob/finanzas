@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { TestDatabase, LegacyTestDatabase, startTestApp, schema } from './helpers.js';
 import { communityIsolationUpgradeSql } from '../scripts/community-isolation-sql.js';
 import { mkdir, mkdtemp, readFile, rm } from 'node:fs/promises';
-import os from 'node:os';
+import { testTemporaryRoot } from './temporaryDirectory.js';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 
@@ -187,7 +187,7 @@ test('all business modules, reports and natural keys stay in their selected comm
 
 test('private file metadata, binary roots and certificate references cannot cross communities even for a shared administrator', async () => {
   const f = await fixture(); const previous = process.env.UPLOAD_DIR;
-  const root = path.join(os.tmpdir(), 'opencode'); await mkdir(root, { recursive: true }); const directory = await mkdtemp(path.join(root, 'isolation-files-')); process.env.UPLOAD_DIR = directory;
+  const root = testTemporaryRoot; await mkdir(root, { recursive: true }); const directory = await mkdtemp(path.join(root, 'isolation-files-')); process.env.UPLOAD_DIR = directory;
   try {
     const admin = await administrator(f, [f.a, f.b]); const propertiesA = (await f.request(f.a, '/api/properties')).body.data;
     const uploaded: Record<string, any> = {};
@@ -307,7 +307,7 @@ test('resident unit grants and informed payments require both the community and 
 
 test('contracts, licenses, payroll aliases and printed salary data remain local even when the same employee RUT exists in both communities', async () => {
   const f = await fixture();
-  const previousUploads = process.env.UPLOAD_DIR; const root = process.platform === 'win32' ? path.join(os.tmpdir(), 'opencode') : os.tmpdir();
+  const previousUploads = process.env.UPLOAD_DIR; const root = testTemporaryRoot;
   await mkdir(root, { recursive: true }); const uploads = await mkdtemp(path.join(root, 'labor-isolation-')); process.env.UPLOAD_DIR = uploads;
   try {
     const admin = await administrator(f, [f.a, f.b]);

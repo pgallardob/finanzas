@@ -3,7 +3,7 @@ import { after, before, test } from 'node:test';
 import { existsSync } from 'node:fs';
 import { mkdir, mkdtemp, readFile, rm } from 'node:fs/promises';
 import { randomUUID } from 'node:crypto';
-import os from 'node:os';
+import { testTemporaryRoot } from './temporaryDirectory.js';
 import path from 'node:path';
 import { chromium, type Browser } from 'playwright-core';
 import { TestDatabase, startTestApp } from './helpers.js';
@@ -18,7 +18,7 @@ let browser: Browser;
 let uploadDir: string;
 const previousUploadDir = process.env.UPLOAD_DIR;
 before(async () => {
-  const root = process.platform === 'win32' ? path.join(os.tmpdir(), 'opencode') : os.tmpdir();
+  const root = testTemporaryRoot;
   await mkdir(root, { recursive: true }); uploadDir = await mkdtemp(path.join(root, 'condominio-certificate-review-'));
   process.env.UPLOAD_DIR = uploadDir;
   if (chromePath) browser = await chromium.launch({ executablePath: chromePath, headless: true });

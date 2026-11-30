@@ -69,6 +69,6 @@
     "auth:usernames": "tsx scr/client-usernames.ts",
     "mail:check": "tsx scripts/check-mail.ts",
     "client:package": "pnpm build:css && pnpm build && node scripts/package-client.mjs",
-    "test": "tsx --test --test-concurrency=1 tests/*.test.ts"
+    "test": "node scripts/run-tests.mjs"
   }
 }

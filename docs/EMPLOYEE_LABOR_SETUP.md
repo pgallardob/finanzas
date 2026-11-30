@@ -7,7 +7,7 @@ La ampliación 7 agrega **dos tablas vacías por comunidad preparada**: `employe
 - Dos espacios preparados, cuatro tablas nuevas inicialmente vacías y 50 tablas anteriores con todas sus filas idénticas antes/después de la actualización. Se compararon también las vistas originales, credenciales y concesiones incluidas en los agregados privados.
 - Actualización y marcador 7 en una transacción; no se crearon empleados, documentos, períodos, salarios, liquidaciones, cuentas o movimientos reales.
 - Salud HTTP 7 y capacidades laborales disponibles en ambos contextos autorizados. Se abrió una pestaña actualizada sin cerrar borradores anteriores.
-- Respaldo actual de los espacios autorizados: `%LOCALAPPDATA%/Temp/opencode/condominio-before-labor-7-20261116-QgmQYX/database-schema6.dump.dpapi`, manifiesto y comprobaciones de integridad en el mismo directorio. ACL de usuario/SYSTEM y cifrado Windows DPAPI CurrentUser; credenciales solo en entorno del proceso, nunca argumentos.
+- Respaldo privado de los espacios autorizados: carpeta `condominio-before-labor-7-20261116-QgmQYX`, archivo `database-schema6.dump.dpapi`, manifiesto y comprobaciones de integridad en el mismo directorio, fuera del repositorio y conservados en su ubicación original. ACL de usuario/SYSTEM y cifrado Windows DPAPI CurrentUser; credenciales solo en entorno del proceso, nunca argumentos.
 - Se verificaron TOC y extracción completa de SQL a `NUL` con PostgreSQL 18.7, y ciclo de cifrado/descifrado con hashes coincidentes. **No se ensayó una restauración completa.** El respaldo requiere el perfil Windows original y no sustituye una estrategia portable de respaldo de producción. No había archivos locales referenciados/directorio de cargas que archivar.
 
 ## Comprobación de solo lectura

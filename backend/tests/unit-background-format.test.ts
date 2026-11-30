@@ -4,7 +4,7 @@ import {randomUUID} from 'node:crypto';
 import {mkdtemp,mkdir,readFile,writeFile,readdir,rm} from 'node:fs/promises';
 import {fileURLToPath} from 'node:url';
 import path from 'node:path';
-import os from 'node:os';
+import { testTemporaryRoot } from './temporaryDirectory.js';
 import PDFKit from 'pdfkit';
 import {PDFDocument} from 'pdf-lib';
 import type {Database} from '../scr/config/database.js';
@@ -15,7 +15,7 @@ import {UNIT_ADMINISTRATIVE_FORMAT} from '../scr/services/portalDocumentService.
 const scope='Documento administrativo interno basado en los registros de la aplicación.';
 async function original(community:string,unit:string,owner:string,rut:string){return new Promise<Buffer>(resolve=>{const doc=new PDFKit({size:'A4',margin:50,info:{Title:'Antecedentes de unidad',Author:'Administrador Condominio'}});const chunks:Buffer[]=[];doc.on('data',b=>chunks.push(Buffer.from(b)));doc.on('end',()=>resolve(Buffer.concat(chunks)));doc.font(fileURLToPath(new URL('../assets/fonts/NotoSans-Regular.ttf',import.meta.url))).fontSize(18).text('Antecedentes de unidad');doc.moveDown().fontSize(11);for(const line of[community,`Unidad: ${unit}`,`Propietario registrado: ${owner}`,`Identificador registrado: ${rut}`,scope])doc.text(line).moveDown(.5);doc.end();});}
 async function fixture(){
- const previous=process.env.UPLOAD_DIR;const directory=await mkdtemp(path.join(process.platform==='win32'?path.join(os.tmpdir(),'opencode'):os.tmpdir(),'unit-format-isolated-'));process.env.UPLOAD_DIR=directory;
+ const previous=process.env.UPLOAD_DIR;const directory=await mkdtemp(path.join(testTemporaryRoot,'unit-format-isolated-'));process.env.UPLOAD_DIR=directory;
  const database=new TestDatabase();await database.setup();const app=await startTestApp(database,{admin:true});
  try{
  const first=await app.request('/api/community','PUT',{name:'las flores 3',type:'houses',unit_count:10});assert.equal(first.status,200);const a=first.body.data.community.id;

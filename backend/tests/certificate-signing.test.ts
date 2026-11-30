@@ -4,7 +4,7 @@ import { existsSync } from 'node:fs';
 import { copyFile, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
-import os from 'node:os';
+import { testTemporaryRoot } from './temporaryDirectory.js';
 import path from 'node:path';
 import forge from 'node-forge';
 import { extractSignature } from '@signpdf/utils';
@@ -23,7 +23,7 @@ before(async () => { if (chromePath) browser = await chromium.launch({ executabl
 after(async () => { await browser?.close(); });
 async function fixture(secure = false, details = { name: 'Signature review community', unit_count: 2 }) {
   const oldRoot = process.env.CERTIFICATE_SIGNING_DIRECTORY; const oldKey = process.env.CERTIFICATE_SIGNING_MASTER_KEY;
-  const directory = await mkdtemp(path.join(process.platform === 'win32' ? path.join(os.tmpdir(), 'opencode') : os.tmpdir(), 'certificate-signing-test-'));
+  const directory = await mkdtemp(path.join(testTemporaryRoot, 'certificate-signing-test-'));
   process.env.CERTIFICATE_SIGNING_DIRECTORY = directory;
   if (secure) process.env.CERTIFICATE_SIGNING_MASTER_KEY = randomBytes(32).toString('hex'); else delete process.env.CERTIFICATE_SIGNING_MASTER_KEY;
   const database = new TestDatabase(); await database.setup(); const app = await startTestApp(database, { admin: true });

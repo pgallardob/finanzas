@@ -3,7 +3,7 @@ import { after, before, test } from 'node:test';
 import { existsSync } from 'node:fs';
 import { mkdir, mkdtemp, rm } from 'node:fs/promises';
 import { randomUUID } from 'node:crypto';
-import os from 'node:os';
+import { testTemporaryRoot } from './temporaryDirectory.js';
 import path from 'node:path';
 import { chromium, type Browser } from 'playwright-core';
 import { TestDatabase, LegacyTestDatabase, startTestApp } from './helpers.js';
@@ -13,7 +13,7 @@ import { applyLaborSchema, laborMigrationPlan } from '../scr/config/laborSchema.
 const chromePath = [process.env.CHROME_PATH, 'C:/Program Files/Google/Chrome/Application/chrome.exe', 'C:/Program Files (x86)/Google/Chrome/Application/chrome.exe', '/usr/bin/google-chrome', '/usr/bin/chromium'].find((v): v is string => !!v && existsSync(v));
 let browser: Browser; let uploads: string; const oldUploads = process.env.UPLOAD_DIR;
 before(async () => {
-  const root = process.platform === 'win32' ? path.join(os.tmpdir(), 'opencode') : os.tmpdir(); await mkdir(root, { recursive: true });
+  const root = testTemporaryRoot; await mkdir(root, { recursive: true });
   uploads = await mkdtemp(path.join(root, 'employee-labor-')); process.env.UPLOAD_DIR = uploads;
   if (chromePath) browser = await chromium.launch({ executablePath: chromePath, headless: true });
 });

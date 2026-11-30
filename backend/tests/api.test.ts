@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { after, before, beforeEach, test } from 'node:test';
 import { mkdir, mkdtemp, readdir, rm } from 'node:fs/promises';
-import os from 'node:os';
+import { testTemporaryRoot } from './temporaryDirectory.js';
 import path from 'node:path';
 import { startTestApp, LegacyTestDatabase as TestDatabase, legacySchema as schema } from './helpers.js';
 import { unitStateUpgradeSql } from '../scripts/unit-state-sql.js';
@@ -12,7 +12,7 @@ let app: Awaited<ReturnType<typeof startTestApp>>;
 let uploadDir: string;
 const previousUploadDir = process.env.UPLOAD_DIR;
 before(async () => {
-  const tempRoot = process.platform === 'win32' ? path.join(os.tmpdir(), 'opencode') : os.tmpdir();
+  const tempRoot = testTemporaryRoot;
   await mkdir(tempRoot, { recursive: true });
   uploadDir = await mkdtemp(path.join(tempRoot, 'condominio-test-'));
   process.env.UPLOAD_DIR = uploadDir;

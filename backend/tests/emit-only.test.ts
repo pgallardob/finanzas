@@ -3,7 +3,7 @@ import { after, before, test } from 'node:test';
 import { randomUUID } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { mkdtemp, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
-import os from 'node:os';
+import { testTemporaryRoot } from './temporaryDirectory.js';
 import path from 'node:path';
 import { chromium, type Browser } from 'playwright-core';
 import { PDFDocument } from 'pdf-lib';
@@ -20,7 +20,7 @@ const issuer = { rut: '76.123.456-0', address: 'Domicilio de revisión 100', cit
 async function fixture(mode = 'emit-only') {
   const previous = { DOCUMENT_STORAGE_MODE: process.env.DOCUMENT_STORAGE_MODE, UPLOAD_DIR: process.env.UPLOAD_DIR,
     CERTIFICATE_SIGNING_DIRECTORY: process.env.CERTIFICATE_SIGNING_DIRECTORY, CERTIFICATE_SIGNING_MASTER_KEY: process.env.CERTIFICATE_SIGNING_MASTER_KEY };
-  const directory = await mkdtemp(path.join(process.platform === 'win32' ? path.join(os.tmpdir(), 'opencode') : os.tmpdir(), 'emit-only-test-'));
+  const directory = await mkdtemp(path.join(testTemporaryRoot, 'emit-only-test-'));
   const uploads = path.join(directory, 'uploads'); const signatures = path.join(directory, 'signatures');
   await mkdir(uploads); await mkdir(signatures);
   Object.assign(process.env, { DOCUMENT_STORAGE_MODE: mode, UPLOAD_DIR: uploads, CERTIFICATE_SIGNING_DIRECTORY: signatures,

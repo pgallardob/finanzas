@@ -140,7 +140,10 @@ test('home cards keep every destination and permission, show icons offline and s
       }
     }
     await page.locator('a[href="pages/portal.html"]').click();
-    await page.waitForURL('**/pages/portal.html');
+    await page.waitForURL(url => url.pathname === '/pages/portal.html');
+    const destination = new URL(page.url());
+    assert.equal(destination.searchParams.get('community_id'), community);
+    assert.equal(new URL(destination.searchParams.get('return_to')!, app.base).pathname, '/index.html');
     assert.deepEqual(requests, []);
     assert.deepEqual(errors, []);
     t.diagnostic('15 card destinations, four widths, local icon font, preserved permission attributes and read-only navigation checked');

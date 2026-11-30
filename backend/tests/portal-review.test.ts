@@ -3,7 +3,7 @@ import { after, before, test } from 'node:test';
 import { existsSync } from 'node:fs';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { randomUUID } from 'node:crypto';
-import os from 'node:os';
+import { testTemporaryRoot } from './temporaryDirectory.js';
 import path from 'node:path';
 import { chromium, type Browser } from 'playwright-core';
 import { TestDatabase, startTestApp } from './helpers.js';
@@ -13,7 +13,7 @@ let browser: Browser;
 before(async () => { if (chromePath) browser = await chromium.launch({ executablePath: chromePath, headless: true }); });
 after(async () => { await browser?.close(); });
 async function fixture(withBrowser = true, fixedTime?: string) {
-  const previousUploads = process.env.UPLOAD_DIR; const directory = await mkdtemp(path.join(process.platform === 'win32' ? path.join(os.tmpdir(), 'opencode') : os.tmpdir(), 'portal-review-'));
+  const previousUploads = process.env.UPLOAD_DIR; const directory = await mkdtemp(path.join(testTemporaryRoot, 'portal-review-'));
   process.env.UPLOAD_DIR = directory;
   const database = new TestDatabase(); await database.setup(); const app = await startTestApp(database, { admin: true });
   const configured = await app.request('/api/community', 'PUT', { name: 'Portal review community', type: 'houses', unit_count: 12 }); assert.equal(configured.status, 200);

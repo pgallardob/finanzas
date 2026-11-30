@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { mkdtemp, mkdir, readFile, writeFile, rm, symlink } from 'node:fs/promises';
-import os from 'node:os';
+import { testTemporaryRoot } from './temporaryDirectory.js';
 import path from 'node:path';
 import { validateClientConfiguration } from '../scr/config/clientInstallation.js';
 
 const { packageClient } = await import(new URL('../scripts/package-client.mjs', import.meta.url).href);
 const { verifyRelease } = await import(new URL('../../deploy/verify-release.mjs', import.meta.url).href);
-const tempRoot = process.platform === 'win32' ? path.join(os.tmpdir(), 'opencode') : os.tmpdir();
+const tempRoot = testTemporaryRoot;
 async function fixture() {
   const root = await mkdtemp(path.join(tempRoot, 'client-package-test-')); const source = path.join(root, 'source');
   const inputs: Record<string, string> = {

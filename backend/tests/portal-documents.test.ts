@@ -4,7 +4,7 @@ import {randomUUID} from 'node:crypto';
 import {existsSync} from 'node:fs';
 import {mkdtemp,rm,readFile} from 'node:fs/promises';
 import path from 'node:path';
-import os from 'node:os';
+import { testTemporaryRoot } from './temporaryDirectory.js';
 import PDFDocument from 'pdfkit';
 import {chromium,type Browser} from 'playwright-core';
 import {TestDatabase,startTestApp} from './helpers.js';
@@ -14,7 +14,7 @@ let browser:Browser;
 before(async()=>{if(chromePath)browser=await chromium.launch({executablePath:chromePath,headless:true});});after(async()=>{await browser?.close();});
 async function pdfText(bytes:Buffer){const{getDocument}=await import('pdfjs-dist/legacy/build/pdf.mjs');const task=getDocument({data:new Uint8Array(bytes),isEvalSupported:false,useSystemFonts:false});try{const pdf=await task.promise;const text=[];for(let i=1;i<=pdf.numPages;i++)text.push((await(await pdf.getPage(i)).getTextContent()).items.map((x:any)=>x.str||'').join(' '));return{text:text.join(' '),pages:pdf.numPages};}finally{await task.destroy();}}
 async function fixture(ui=false){
- const previous=process.env.UPLOAD_DIR;const directory=await mkdtemp(path.join(process.platform==='win32'?path.join(os.tmpdir(),'opencode'):os.tmpdir(),'portal-documents-'));process.env.UPLOAD_DIR=directory;
+ const previous=process.env.UPLOAD_DIR;const directory=await mkdtemp(path.join(testTemporaryRoot,'portal-documents-'));process.env.UPLOAD_DIR=directory;
  const database=new TestDatabase();await database.setup();const app=await startTestApp(database,{admin:true});
  const configured=await app.request('/api/community','PUT',{name:'Comunidad de documentos',type:'houses',unit_count:2});assert.equal(configured.status,200);const community=configured.body.data.community.id;const unit=configured.body.data.units[0].id;
  const headers={'X-Community-ID':community,'Content-Type':'application/json'};

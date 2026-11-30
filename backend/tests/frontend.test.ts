@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import { existsSync } from 'node:fs';
 import { readFile, readdir, mkdir, mkdtemp, rm } from 'node:fs/promises';
-import os from 'node:os';
+import { testTemporaryRoot } from './temporaryDirectory.js';
 import path from 'node:path';
 import vm from 'node:vm';
 import { parse } from 'acorn';
@@ -32,7 +32,7 @@ const oldUploadDir = process.env.UPLOAD_DIR;
 
 before(async () => {
   if (!chromePath) return;
-  const root = process.platform === 'win32' ? path.join(os.tmpdir(), 'opencode') : os.tmpdir();
+  const root = testTemporaryRoot;
   await mkdir(root, { recursive: true });
   testUploadDir = await mkdtemp(path.join(root, 'condominio-browser-test-'));
   process.env.UPLOAD_DIR = testUploadDir;

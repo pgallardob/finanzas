@@ -4,7 +4,7 @@ import { randomUUID } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { mkdir, mkdtemp, readFile, rm } from 'node:fs/promises';
 import { deflateSync } from 'node:zlib';
-import os from 'node:os';
+import { testTemporaryRoot } from './temporaryDirectory.js';
 import path from 'node:path';
 import { chromium, type Browser } from 'playwright-core';
 import { TestDatabase, startTestApp, schema, schema8 } from './helpers.js';
@@ -15,7 +15,7 @@ const issuer = { rut: '76.123.456-0', address: 'Calle de revisión 100', city: '
 const chromePath = [process.env.CHROME_PATH, 'C:/Program Files/Google/Chrome/Application/chrome.exe', 'C:/Program Files (x86)/Google/Chrome/Application/chrome.exe', '/usr/bin/google-chrome', '/usr/bin/chromium'].find((value): value is string => !!value && existsSync(value));
 let browser: Browser; let uploadDirectory: string; const previousUploadDirectory = process.env.UPLOAD_DIR;
 before(async () => {
-  const root = process.platform === 'win32' ? path.join(os.tmpdir(), 'opencode') : os.tmpdir(); await mkdir(root, { recursive: true });
+  const root = testTemporaryRoot; await mkdir(root, { recursive: true });
   uploadDirectory = await mkdtemp(path.join(root, 'certificate-issuance-test-')); process.env.UPLOAD_DIR = uploadDirectory;
   if (chromePath) browser = await chromium.launch({ executablePath: chromePath, headless: true });
 });

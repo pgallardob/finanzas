@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import { existsSync } from 'node:fs';
 import { mkdtemp, rm } from 'node:fs/promises';
-import os from 'node:os';
+import { testTemporaryRoot } from './temporaryDirectory.js';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import PDFDocument from 'pdfkit';
@@ -154,7 +154,7 @@ test('a failed payment snapshot blocks synthetic submits and a closed editor dis
 
 test('professional financial records never rewrite uploaded bank PDF bytes or their stored metadata',async()=>{
   const previous=process.env.UPLOAD_DIR;
-  const directory=await mkdtemp(path.join(process.platform==='win32'?path.join(os.tmpdir(),'opencode'):os.tmpdir(),'collection-bank-original-'));
+  const directory=await mkdtemp(path.join(testTemporaryRoot,'collection-bank-original-'));
   process.env.UPLOAD_DIR=directory;let f:Awaited<ReturnType<typeof fixture>>|undefined;
   try{
     f=await fixture();const original=await new Promise<Buffer>(resolve=>{const doc=new PDFDocument();const parts:Buffer[]=[];doc.on('data',chunk=>parts.push(Buffer.from(chunk)));doc.on('end',()=>resolve(Buffer.concat(parts)));doc.text('Original bank proof must remain unchanged');doc.end();});

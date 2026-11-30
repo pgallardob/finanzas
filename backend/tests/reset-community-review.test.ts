@@ -2,16 +2,19 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { mkdtemp,readdir,readFile,rm } from 'node:fs/promises';
 import path from 'node:path';
-import os from 'node:os';
+import { testTemporaryRoot } from './temporaryDirectory.js';
 import type { Database } from '../scr/config/database.js';
 import { applyCommunityReset,previewCommunityReset,numericRut } from '../scripts/reset-community-review-fixture.js';
 import { BUSINESS_TABLES } from '../scr/services/communityProvisioningService.js';
-import { TestDatabase,startTestApp } from './helpers.js';
+import { TestDatabase,startTestApp,schema8 } from './helpers.js';
 
-async function fixture() {
-  const directory = await mkdtemp(path.join(process.platform === 'win32' ? path.join(os.tmpdir(),'opencode') : os.tmpdir(),'review-reset-isolated-'));
+async function fixture(version: 8 | 10 = 8) {
+  const directory = await mkdtemp(path.join(testTemporaryRoot,'review-reset-isolated-'));
   const previousUploads = process.env.UPLOAD_DIR; process.env.UPLOAD_DIR = directory;
-  const database = new TestDatabase(); await database.setup(); const app = await startTestApp(database,{admin:true});
+  const database = new TestDatabase();
+  if (version === 8) await database.engine.exec(await schema8()); else await database.setup();
+  assert.equal((await database.query('SELECT max(version)::integer AS version FROM schema_migrations'))[0].version, version);
+  const app = await startTestApp(database,{admin:true});
   const first = await app.request('/api/community','PUT',{name:'las flores 3',type:'houses',unit_count:45}); assert.equal(first.status,200); const a = first.body.data.community.id;
   const next = await app.request('/api/communities','POST',{name:'prueba2',type:'building',building_name:'torre unica',floor_counts:[10,10,10,10,10,10,10,10,10,1]}); assert.equal(next.status,201); const b = next.body.data.community.id;
   assert.equal((await app.request('/api/communities/'+b+'/prepare','POST')).status,200);
@@ -95,6 +98,15 @@ test('generated synthetic RUTs have numeric check digits without collisions',()=
   const identifiers=new Set<string>();for(let community=0;community<2;community++)for(let family=1;family<=6;family++)for(let i=0;i<10;i++){
     const rut=numericRut(80000000+community*100000+family*1000+i*20);assert.match(rut,/^\d{8}-\d$/);assert.equal(identifiers.has(rut),false);identifiers.add(rut);
   }
+});
+
+test('the historical reset refuses the current schema without changing accounts records or files', async()=>{
+  const f=await fixture(10);try{
+    const before=await snapshot(f);
+    await assert.rejects(()=>previewCommunityReset(f.database),/expected the already installed schema 8/);
+    await assert.rejects(()=>applyCommunityReset(f.database,'0'.repeat(64),f.directory),/expected the already installed schema 8/);
+    assert.deepEqual(await snapshot(f),before);assert.deepEqual(await files(f.directory),[]);
+  }finally{await f.close();}
 });
 
 test('parallel inventory branch order cannot change an otherwise identical preview confirmation',async()=>{

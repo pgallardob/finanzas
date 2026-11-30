@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { after, afterEach, before, beforeEach, test } from 'node:test';
 import { mkdir, mkdtemp, rm } from 'node:fs/promises';
-import os from 'node:os';
+import { testTemporaryRoot } from './temporaryDirectory.js';
 import path from 'node:path';
 import { startTestApp, LegacyTestDatabase as TestDatabase, TEST_ADMIN, legacySchema as schema } from './helpers.js';
 import { withDatabase } from '../scr/config/database.js';
@@ -17,7 +17,7 @@ const previousUploadDir = process.env.UPLOAD_DIR;
 const initialPassword = 'Initial-test-password-2026';
 const changedPassword = 'Changed-test-password-2026';
 before(async () => {
-  const root = process.platform === 'win32' ? path.join(os.tmpdir(), 'opencode') : os.tmpdir();
+  const root = testTemporaryRoot;
   await mkdir(root, { recursive: true });
   uploadDir = await mkdtemp(path.join(root, 'condominio-auth-test-'));
   process.env.UPLOAD_DIR = uploadDir;

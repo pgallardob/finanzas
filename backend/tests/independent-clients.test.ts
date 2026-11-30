@@ -4,7 +4,7 @@ import { fork, type ChildProcess } from 'node:child_process';
 import { once } from 'node:events';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
-import os from 'node:os';
+import { testTemporaryRoot } from './temporaryDirectory.js';
 import path from 'node:path';
 
 interface Client { base: string; cookie: string; community: string; profile: string; file: string; process: ChildProcess }
@@ -30,7 +30,7 @@ async function stop(client: Client | undefined) {
 }
 
 test('independent client processes separate databases sessions owners and private files even with identical usernames and document paths', { timeout: 120000 }, async () => {
-  const directory = await mkdtemp(path.join(process.platform === 'win32' ? path.join(os.tmpdir(), 'opencode') : os.tmpdir(), 'independent-clients-'));
+  const directory = await mkdtemp(path.join(testTemporaryRoot, 'independent-clients-'));
   let a: Client | undefined; let b: Client | undefined;
   try {
     a = await launch(path.join(directory, 'a'), 'A'); b = await launch(path.join(directory, 'b'), 'B');

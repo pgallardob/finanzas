@@ -7,7 +7,7 @@ if (-not (Test-Path -LiteralPath (Split-Path -Parent $Destination) -PathType Con
 $compiler = @("$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe", "$env:WINDIR\Microsoft.NET\Framework\v4.0.30319\csc.exe") |
     Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
 if (-not $compiler) { throw 'The Windows .NET Framework C# compiler is unavailable.' }
-$temporaryRoot = Join-Path ([IO.Path]::GetTempPath()) 'opencode'
+$temporaryRoot = Join-Path ([IO.Path]::GetTempPath()) 'CondominioLauncher'
 [IO.Directory]::CreateDirectory($temporaryRoot) | Out-Null
 $buildDirectory = Join-Path $temporaryRoot ('condominio-launcher-build-' + [Guid]::NewGuid().ToString('N'))
 [IO.Directory]::CreateDirectory($buildDirectory) | Out-Null
