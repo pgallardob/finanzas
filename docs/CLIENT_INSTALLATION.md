@@ -6,6 +6,10 @@ Cada instalación utiliza su propia base PostgreSQL, configuración privada y su
 
 No ejecutar `db:setup`, bootstrap, semillas o migraciones para arrancar una base ya configurada. Conservar UUID, contraseñas, cargos, asignaciones y movimientos. Las actualizaciones requieren un procedimiento revisado y autorización propia.
 
+## Actualización de la copia actual
+
+Esta entrega utiliza el esquema **10**, que incluye el acceso por usuario incorporado en la versión 9 y el catálogo ampliado de estados de unidad. La instalación publicada ya fue verificada con ese esquema; iniciar o desplegar esta corrección de interfaz no requiere migrar datos, crear cuentas o repetir bootstrap. En otra instalación, comprobar primero `/api/health` y seguir un procedimiento de actualización revisado, con respaldo y autorización propios.
+
 ## Perfil gratuito de esta entrega
 
 Frontend y API se sirven desde el mismo origen HTTPS de Render, con datos en Neon. `DOCUMENT_STORAGE_MODE=emit-only` permite generar y descargar PDFs sin archivar adjuntos ni certificados de firma propios en el servidor. La firma autofirmada del sistema no acredita identidad legal externa.

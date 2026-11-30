@@ -2,7 +2,6 @@
 html { scroll-padding-top: var(--community-scope-height, 0px); }
 [hidden] { display: none !important; }
 
-.document-mode-notice { grid-column: 1 / -1; padding: 12px 16px; margin: 0 0 16px; border: 1px solid #f59e0b; border-radius: 8px; background: #fffbeb; color: #78350f; }
 .document-storage-unavailable { opacity: .6; cursor: not-allowed; }
 a.document-storage-unavailable::after, button.document-storage-unavailable::after { content: ' · No disponible'; font-size: .85em; }
 

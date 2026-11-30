@@ -8,7 +8,7 @@ import path from 'node:path';
 import { chromium, type Browser } from 'playwright-core';
 import { PDFDocument } from 'pdf-lib';
 import { documentCapabilities, documentStorageMode, requireDocumentReference } from '../scr/config/documentStorage.js';
-import { TestDatabase, startTestApp } from './helpers.js';
+import { TEST_ADMIN, TestDatabase, startTestApp } from './helpers.js';
 
 const chrome = ['C:/Program Files/Google/Chrome/Application/chrome.exe', '/usr/bin/google-chrome', '/usr/bin/chromium'].find(existsSync);
 let browser: Browser;
@@ -122,6 +122,40 @@ test('emit-only refuses new attachment references but still records financial mo
   } finally { await f.close(); }
 });
 
+test('emit-only financial records remain in the database and can be read by a fresh application and session', async () => {
+  const f = await fixture(); let reopened: Awaited<ReturnType<typeof startTestApp>> | undefined;
+  try {
+    const charge = await f.request('/api/charges', 'POST', { property_id: f.unit, period: '2099-01', amount: 5000, due_date: '2099-01-31' });
+    assert.equal(charge.status, 201);
+    const payment = await f.request('/api/payments', 'POST', { property_id: f.unit, amount: 1200, method: 'efectivo',
+      details: [{ charge_id: charge.body.data.id, amount: 1200 }] });
+    assert.equal(payment.status, 201); assert.equal(payment.body.data.status, 'pending');
+    assert.equal((await f.request('/api/charges/' + charge.body.data.id)).body.data.balance, 5000);
+    assert.equal((await f.database.query('SELECT amount,status FROM payments WHERE id=$1', [payment.body.data.id]))[0].amount, 1200);
+    const expense = await f.request('/api/expenses', 'POST', { amount: 2300, description: 'Stored expense without an attachment' });
+    assert.equal(expense.status, 201);
+    assert.equal((await f.request('/api/employees', 'POST', { rut: 'EMP-PERSIST', full_name: 'Persistence fixture', salary: 500000, start_date: '2020-01-01' })).status, 201);
+    const payslip = await f.request('/api/payslips', 'POST', { employee_rut: 'EMP-PERSIST', period: '2099-01', base_salary: 500000 });
+    assert.equal(payslip.status, 201);
+    assert.equal((await f.request('/api/payments/' + payment.body.data.id + '/approve', 'POST')).status, 200);
+
+    reopened = await startTestApp(f.database);
+    const login = await fetch(reopened.base + '/api/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(TEST_ADMIN) });
+    assert.equal(login.status, 200);
+    const cookie = login.headers.get('set-cookie')!.split(';')[0];
+    const read = async (url: string) => {
+      const response = await fetch(reopened!.base + url, { headers: { Cookie: cookie, 'X-Community-ID': f.community } });
+      assert.equal(response.status, 200); return (await response.json()).data;
+    };
+    const saved = await read('/api/payments/' + payment.body.data.id);
+    assert.equal(saved.amount, 1200); assert.equal(saved.status, 'approved'); assert.equal(saved.receipt_url, null);
+    assert.equal((await read('/api/charges/' + charge.body.data.id)).balance, 3800);
+    assert.equal((await read('/api/expenses/' + expense.body.data.id)).amount, 2300);
+    assert.equal((await read('/api/payslips/' + payslip.body.data.id)).base_salary, 500000);
+    assert.deepEqual(await readdir(f.uploads), []);
+  } finally { await reopened?.close(); await f.close(); }
+});
+
 test('a committed full-mode payment with an attachment still replays safely after switching to emit-only', async () => {
   const f = await fixture('full');
   try {
@@ -163,14 +197,24 @@ test('the real browser blocks file controls and historical downloads while gener
     assert.equal(await page.locator('#myReceipt').isDisabled(), true);
     await page.evaluate(() => { (document.getElementById('myReceipt') as HTMLInputElement).disabled = false; });
     await page.waitForFunction(() => (document.getElementById('myReceipt') as HTMLInputElement).disabled);
-    assert.match(await page.locator('#documentStorageNotice').innerText(), /Modo de emisión y descarga/);
+    assert.equal(await page.locator('#documentStorageNotice,.document-mode-notice').count(), 0);
+    assert.doesNotMatch(await page.locator('body').innerText(), /Modo de emisión y descarga|Esta instalación no guarda adjuntos/);
+    await page.reload(); await page.waitForFunction(() => (window as any).AppAuth?.documentStorageAvailable === false);
+    assert.equal(await page.locator('#documentStorageNotice,.document-mode-notice').count(), 0);
     const blocked = await page.evaluate(async () => { try { await (window as any).eval('api').uploadFile(new File(['%PDF-1.4'], 'fixture.pdf', { type: 'application/pdf' }), 'receipts'); return ''; }
       catch (error) { return (error as any).code; } });
     assert.equal(blocked, 'DOCUMENT_STORAGE_DISABLED'); assert.equal(uploads, 0);
     await page.goto(f.app.base + '/pages/certificate-settings.html?community_id=' + f.community);
-    await page.waitForFunction(() => document.getElementById('certificateSigningStatus')?.textContent?.includes('Modo de emisión y descarga'));
+    await page.waitForFunction(() => document.getElementById('certificateSigningStatus')?.dataset.state === 'ready');
+    assert.equal(await page.locator('#certificateSigningStatus').isHidden(), true);
+    assert.doesNotMatch(await page.locator('body').innerText(), /Modo de emisión y descarga|Esta instalación no guarda/);
     assert.equal(await page.locator('#certificateSigningPassword').isDisabled(), true); assert.equal(await page.locator('#saveCertificateSigningBtn').isDisabled(), true);
     assert.equal(await page.locator('#issuerRut').isEnabled(), true, 'Verified issuer facts remain editable independently of file custody');
+    await page.route('**/api/certificate-issuance/signing', route => route.fulfill({ status: 503, contentType: 'application/json', body: JSON.stringify({ success: false, error: 'Signing query unavailable' }) }));
+    await page.locator('#refreshCertificateSigningBtn').click();
+    await page.waitForFunction(() => document.getElementById('certificateSigningStatus')?.dataset.state === 'error');
+    assert.equal(await page.locator('#certificateSigningStatus').isVisible(), true, 'Real errors remain visible after removing mode announcements');
+    await page.unroute('**/api/certificate-issuance/signing');
     await page.goto(f.app.base + '/pages/certificate-archive.html?community_id=' + f.community);
     await page.waitForFunction(() => (window as any).AppAuth?.documentStorageAvailable === false);
     assert.equal(await page.locator('#certificateFields').isDisabled(), true);
@@ -187,6 +231,8 @@ test('the real browser blocks file controls and historical downloads while gener
     assert.equal(archiveRequests, 0); assert.ok(page.url().includes('/pages/certificate-archive.html'));
     await page.goto(f.app.base + '/pages/certificates.html?community_id=' + f.community);
     await page.waitForFunction(() => (window as any).AppAuth?.documentStorageAvailable === false);
+    assert.equal(await page.locator('#rutCommunityLogo').getAttribute('src'), '/img/community-logo-default.svg');
+    await page.waitForFunction(() => (document.getElementById('rutCommunityLogo') as HTMLImageElement)?.naturalWidth > 0);
     await page.locator('#certificateRut').fill('80101120-9'); await page.locator('#rutCertificateChoice').selectOption('payment_receipt');
     await page.locator('#findRutCertificatesBtn').click(); await page.waitForFunction(() => document.getElementById('certificateRutStatus')?.dataset.state === 'ready');
     const download = page.waitForEvent('download'); await page.locator('#downloadRutCertificateBtn').click();

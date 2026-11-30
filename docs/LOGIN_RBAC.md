@@ -1,6 +1,6 @@
 # Ingreso por usuario y permisos
 
-La aplicación usa cuentas reales, sesiones revocables y autorización del backend. [`schema.sql`](../schema.sql) y esta instalación utilizan la versión **9**, con usuario único y los cinco cargos y privilegios existentes. La [actualización de acceso](CLIENT_INSTALLATION.md#actualización-de-la-copia-actual) ya se aplicó con autorización y respaldo mínimo verificado, conservando las credenciales y autorizaciones anteriores. No repetir migraciones, preparación ni bootstrap en esta copia.
+La aplicación usa cuentas reales, sesiones revocables y autorización del backend. [`schema.sql`](../schema.sql) y esta entrega utilizan la versión **10**, que conserva el usuario único incorporado en la versión 9 y los cinco cargos y privilegios existentes. La instalación publicada ya pasó la comprobación de ese esquema; ver [actualización de la copia actual](CLIENT_INSTALLATION.md#actualización-de-la-copia-actual). No repetir migraciones, preparación ni bootstrap para iniciar o desplegar esta corrección.
 
 ## Instalación nueva y vacía
 

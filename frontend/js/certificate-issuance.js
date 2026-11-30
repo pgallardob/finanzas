@@ -31,7 +31,7 @@ document.addEventListener('DOMContentLoaded', () => {
     issuanceEl('certificateIssuerForm').addEventListener('submit', saveIssuanceIssuer);
     issuanceEl('issuerLogo').addEventListener('change', () => { if (issuanceEl('issuerLogo').files[0]) issuanceEl('issuerDefaultLogo').checked = false; });
     issuanceEl('issuerDefaultLogo').addEventListener('change', () => { if (issuanceEl('issuerDefaultLogo').checked) issuanceEl('issuerLogo').value = ''; });
-    issuanceEl('issuerBrandLogo').addEventListener('error', () => { issuanceEl('issuerBrandLogo').src = '/assets/community-logo-default.svg'; }, { once: true });
+    issuanceEl('issuerBrandLogo').addEventListener('error', () => { issuanceEl('issuerBrandLogo').src = '/img/community-logo-default.svg'; }, { once: true });
     issuanceEl('certificatePersonForm').addEventListener('submit', saveIssuancePerson);
     issuanceEl('certificateSigningForm').addEventListener('submit', saveIssuanceSigning);
     issuanceEl('refreshCertificateSigningBtn').addEventListener('click', () => { void loadIssuanceSigning(); });
@@ -51,7 +51,7 @@ document.addEventListener('DOMContentLoaded', () => {
     window.addEventListener('beforeunload', event => { if (issuanceAction) { event.preventDefault(); event.returnValue = ''; } });
     void (async () => { await AppAuth.ready; issuanceEl('certificateAdministration').hidden = AppAuth.user?.role !== 'super_admin'; await loadIssuance(); if (AppAuth.user?.role === 'super_admin' && issuanceData?.ready) { await loadIssuanceAdmin(); await loadIssuanceSigning(); } })();
 });
-function issuanceNotice(id, state, message) { issuanceEl(id).dataset.state = state; issuanceEl(id).textContent = message; }
+function issuanceNotice(id, state, message) { const node = issuanceEl(id); node.dataset.state = state; node.textContent = message; node.hidden = !message; }
 function updateIssuanceControls() {
     const busy = !!issuanceAction;
     const verified = !issuanceDenied && issuanceData?.ready && issuanceData.issuer_configured && issuanceData.person && issuanceData.units.length;
@@ -80,7 +80,7 @@ function clearIssuanceAccess() {
     issuanceEl('certificateSigningInfo').textContent = '';
     for (const id of ['issuanceUnit', 'issuanceType', 'certificateProfile']) FormSelects.populate(id, []);
     issuanceEl('certificateResidenceChoices').replaceChildren(); issuanceEl('issuancePerson').textContent = ''; issuanceEl('certificateAdministration').hidden = true;
-    issuanceEl('issuerBrandLogo').src = '/assets/community-logo-default.svg';
+    issuanceEl('issuerBrandLogo').src = '/img/community-logo-default.svg';
     issuanceNotice('issuanceStatus', 'error', 'No se pudo verificar su autorización. Vuelva a ingresar antes de solicitar documentos.'); updateIssuanceControls();
 }
 async function loadIssuance() {
@@ -97,7 +97,7 @@ async function loadIssuance() {
                 || (data.person !== null && (!data.person || typeof data.person.full_name !== 'string' || !data.person.full_name.trim() || typeof data.person.rut !== 'string'))
                 || (data.logo_url != null && data.logo_url !== '/api/certificate-issuance/logo?community_id=' + AppAuth.communityId)) throw new Error('La respuesta de emisión está incompleta');
             issuanceData = data;
-            issuanceEl('issuerBrandLogo').src = data.logo_url || '/assets/community-logo-default.svg';
+            issuanceEl('issuerBrandLogo').src = data.logo_url || '/img/community-logo-default.svg';
             FormSelects.populate('issuanceType', data.templates.map(type => ({ value: type.code, label: type.label })), issuanceEl('issuanceType').value);
             renderIssuanceUnits();
             issuanceEl('issuancePerson').textContent = data.person ? `Solicitante verificado: ${data.person.full_name} · RUT: ${data.person.rut}` : '';
@@ -259,11 +259,15 @@ async function loadIssuanceSigning() {
             const dirty = !!issuanceEl('certificateSigningFile').files[0] || !!issuanceEl('certificateSigningPassword').value || issuanceEl('certificateSigningConfirmed').checked;
             issuanceSignatureData = data;
             if (!dirty) { issuanceSignatureVersion = data.version; issuanceSignatureIssuerVersion = data.issuer_version; }
+            if (data.custom_signing_available === false) {
+                issuanceEl('certificateSigningInfo').textContent = '';
+                issuanceNotice('certificateSigningStatus', 'ready', '');
+                return true;
+            }
             issuanceEl('certificateSigningInfo').textContent = data.certificate
                 ? `Titular: ${data.certificate.name} · Vigencia hasta ${new Date(data.certificate.valid_until).toLocaleString('es-CL')} · Huella SHA-256: ${data.certificate.fingerprint}`
                 : data.responsible_name ? 'Responsable registrado: ' + data.responsible_name : 'Firma del sistema disponible. Puede configurar el certificado propio de esta comunidad cuando lo necesite.';
-            const message = data.custom_signing_available === false ? 'Modo de emisión y descarga: se utiliza la firma autofirmada del sistema. Esta instalación no guarda certificados de firma propios.'
-                : !issuanceSigningSecureOrigin() ? 'Para cargar credenciales reales, abra esta pantalla mediante HTTPS. No ingrese contraseñas de certificados por una conexión HTTP remota.'
+            const message = !issuanceSigningSecureOrigin() ? 'Para cargar credenciales reales, abra esta pantalla mediante HTTPS. No ingrese contraseñas de certificados por una conexión HTTP remota.'
                 : dirty ? 'Consulta actualizada; el borrador conserva su versión original. No se modificó la firma.'
                     : !data.encryption_ready ? 'Firma del sistema disponible. Para cargar un certificado propio, el operador debe habilitar el almacén cifrado del servidor.'
                     : !data.issuer_ready ? 'Complete primero la ficha real del responsable para activar su firma electrónica.'

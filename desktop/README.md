@@ -1,14 +1,14 @@
 # Abrir Condominio desde el escritorio
 
-**`Condominio.exe` es un lanzador de la instalación web, no un servidor ni una copia sin conexión.** Abre Chrome como ventana de aplicación; si Chrome no está instalado, usa el navegador predeterminado. El backend seguirá funcionando en Render cuando este computador se apague, una vez que el despliegue esté autorizado y verificado.
+**`Condominio.exe` es un lanzador de la instalación web, no un servidor ni una copia sin conexión.** Abre Chrome como ventana de aplicación; si Chrome no está instalado, usa el navegador predeterminado. La web ya está publicada en Render Free y no depende de que este computador permanezca encendido; puede suspenderse por inactividad o cuota del plan gratuito.
 
 ## Primer uso
 
 1. Hacer doble clic en **Condominio.exe** en el escritorio.
-2. Cuando exista la publicación de Condominio, ingresar su dirección HTTPS principal, sin `/api`, rutas, contraseñas o códigos de acceso. No usar la dirección de Los-Olivos ni un ejemplo.
+2. Si solicita una dirección, ingresar exactamente `https://condominio-06t6.onrender.com/`, sin `/api`, rutas, contraseñas o códigos de acceso. No ingresar la conexión de Neon ni la dirección de otro proyecto.
 3. Pulsar **Guardar y abrir**. Los siguientes inicios abren esa misma instalación; el ingreso y los permisos los comprueba el backend.
 
-**La aplicación todavía no está publicada.** Mientras no haya una URL real, el ejecutable muestra la configuración. No reemplaza ese paso ni permite consultar datos offline.
+**Dirección verificada el 29 de noviembre de 2026:** [abrir Condominio](https://condominio-06t6.onrender.com/). La página de ingreso funciona por HTTPS. El usuario todavía debe confirmar su ingreso con la cuenta existente; no compartir contraseñas por chat.
 
 ## Cambiar la dirección
 
@@ -29,8 +29,10 @@ powershell.exe -NoProfile -File desktop\Test-Launcher.ps1
 
 La compilación incorpora el icono, no necesita paquetes adicionales ni privilegios de administrador y **rechaza un ejecutable existente**, sin sobrescribirlo. Los temporales propios se eliminan al terminar. El archivo es una compilación local sin firma comercial; no desactivar antivirus o protecciones de Windows.
 
-Verificación local del 29 de noviembre: **15/15 comprobaciones internas** —catorce casos de URL e icono incorporado— y apertura/cierre real de la ventana, con campo de dirección y ambos botones visibles dentro de sus límites. No se abrió un destino de Internet, no se escribieron ajustes del usuario y no se probó una aplicación Render que aún no existe. La validación de formato de una URL no acredita quién opera ese sitio: usar únicamente la instalación autorizada.
+Verificación local del 29 de noviembre: **15/15 comprobaciones internas** —catorce casos de URL e icono incorporado— y apertura/cierre real de la ventana, con campo de dirección y ambos botones visibles dentro de sus límites. Después de publicar, se guardó la dirección real en el archivo de configuración de este usuario de Windows y se repitió el self-test: salida **0**, dirección coincidente y ejecutable sin cambios. En otro perfil o equipo debe configurarse su propia dirección.
 
-La compilación coloca `Condominio.exe` en el escritorio del usuario y muestra su tamaño y huella SHA-256. Esa huella identifica el archivo generado, no es una firma de un proveedor ni una certificación de producción.
+La web se abrió también en el navegador y llegó a `/login.html` sin errores de recursos. El usuario informó que el lanzador solicitaba la URL y recibió la dirección exacta anterior; todavía no está confirmado que haya completado **Guardar y abrir** e ingresado. La validación de formato no acredita quién opera un sitio: usar únicamente la instalación autorizada.
+
+El ejecutable creado en `C:\Users\pc\Desktop\Condominio.exe` ocupa **15.872 bytes**; SHA-256 `b93f79197c92de65662840ad440dfe89c8ee52587797c485fc977e856990eaf4`. La huella identifica esta compilación local, no es una firma de un proveedor ni una certificación de producción.
 
 Preparación del servidor: [deploy/RENDER.md](../deploy/RENDER.md). No se crea ni publica un servicio desde este lanzador.

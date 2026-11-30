@@ -2,7 +2,6 @@
 window.DocumentStorage = (() => {
     let mode = 'full';
     let configured = false;
-    const message = 'Modo de emisión y descarga: los datos se conservan en la base. Esta instalación no guarda adjuntos, logos cargados ni certificados de firma propios.';
     function unavailable() {
         return Object.assign(new Error('Los archivos adjuntos no están disponibles en esta instalación. Puede emitir y descargar los PDF generados por el sistema.'),
             { code: 'DOCUMENT_STORAGE_DISABLED', outcomeUncertain: false });
@@ -22,16 +21,10 @@ window.DocumentStorage = (() => {
         if ('disabled' in node && !node.disabled) node.disabled = true;
         if (node.getAttribute('aria-disabled') !== 'true') node.setAttribute('aria-disabled', 'true');
         if (!node.classList.contains('document-storage-unavailable')) node.classList.add('document-storage-unavailable');
-        node.title = 'No disponible en modo de emisión y descarga.';
+        node.title = 'Archivo adjunto no disponible.';
     }
     function refresh() {
         if (mode !== 'emit-only' || !document.body) return;
-        let notice = document.getElementById('documentStorageNotice');
-        if (!notice) {
-            notice = document.createElement('p'); notice.id = 'documentStorageNotice'; notice.className = 'document-mode-notice';
-            notice.setAttribute('role', 'status'); notice.textContent = message;
-            (document.querySelector('main') || document.body).prepend(notice);
-        }
         for (const input of document.querySelectorAll('input[type="file"]')) {
             mark(input);
             const label = input.closest('label') || (input.id && document.querySelector('label[for="' + CSS.escape(input.id) + '"]'));

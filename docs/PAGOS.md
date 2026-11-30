@@ -2,6 +2,14 @@
 
 **Pagos** permite a tesorería y administración registrar pagos ya recibidos y revisar los informados por residentes. La aplicación no cobra tarjetas, recibe dinero en una cuenta propia ni ejecuta transferencias bancarias.
 
+## Persistencia y archivos
+
+**Guardar un pago actualiza la base de datos.** El movimiento no existe solo mientras el formulario está abierto: después de confirmar el guardado puede consultarse otra vez, incluso desde una sesión nueva, con los permisos correspondientes.
+
+El modo `emit-only` limita el almacenamiento de archivos, no los registros financieros. En la instalación publicada, los pagos, egresos y liquidaciones se guardan en Neon; no requieren adjuntar un comprobante para persistir. Los PDF generados se descargan sin archivarse en el servidor. Los adjuntos nuevos no están disponibles en esta modalidad.
+
+**Pendiente no significa temporal:** el pago ya está guardado, pero sus asignaciones solo descuentan deuda después de **Aprobar**. Cambiar de pantalla, generar un PDF o descargarlo no aprueba ni elimina un pago.
+
 ## Recorrido de tesorería
 
 1. Seleccione la comunidad autorizada y abra **Pagos**. Busque por **RUT del propietario** —con o sin puntos y guion—, unidad o nombre. El filtro de RUT busca subcadenas en los pagos cargados; no modifica ni fusiona identidades.
@@ -28,7 +36,7 @@ Los privilegios vigentes son los del servidor y del [panel de roles](ROLE_PRIVIL
 - Una edición incidental conserva los UUID/importes de asignaciones. Solo cambiar monto o selección solicita una redistribución. Una unidad histórica puede conservarse para ese pago, no ofrecerse como nueva.
 - **Ver comprobante** genera un PDF profesional del registro: comunidad, unidad, propietario/RUT actual registrado, fecha, medio, referencia, estado, montos, anticipos y cobros asociados. Los saldos son del corte actual, no una reconstrucción histórica.
 - **Constancia de pago aprobado** respalda la aprobación vigente del movimiento. Aparece solo para aprobados y el servidor lo comprueba de nuevo; no identifica al ordenante bancario ni afirma que se cancelaron todas las deudas. También se ofrece en Mi cuenta para pagos informados por la propia cuenta y en el catálogo de documentos por RUT autorizado.
-- **Adjunto bancario original** conserva los bytes subidos y su formato, incluso si son básicos o están firmados. El PDF de la aplicación se entrega por separado, no lo sustituye ni acredita una operación bancaria ejecutada por el sistema.
+- **Adjunto bancario original**, cuando el archivo está disponible en una instalación con almacenamiento completo, conserva sus bytes y formato. En `emit-only` no se cargan ni descargan adjuntos archivados; las referencias históricas no se borran. El PDF de la aplicación se entrega por separado, no sustituye un original ni acredita una operación bancaria ejecutada por el sistema.
 
 ## Respuestas perdidas
 

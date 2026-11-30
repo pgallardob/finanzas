@@ -55,3 +55,30 @@ El [lanzador Windows](../desktop/README.md) aprobó **15/15** comprobaciones de 
 Quince archivos completos aprobaron **169/169**, `1313368.0496 ms`, sin omisiones ni fallos. Incluyen la modalidad privada completa y el modo gratuito, autenticación/roles, pagos/egresos/liquidaciones, personal, archivos privados, firma real con OpenSSL, portal, documentos, 25 páginas y preparación de entrega. No equivale a toda la suite.
 
 Se reforzó después la prueba del modo gratuito con controles de archivo y enlaces históricos agregados dinámicamente: ninguno puede provocar cargas o descargas archivadas; los PDF generados siguen descargándose. El archivo completo cerró **6/6**, `62075.4341 ms`. Es un subconjunto solapado, no seis escenarios nuevos. Los temporales y datos de las pruebas son aislados; no se usaron credenciales del operador ni la base real como destino de escritura. No quedan procesos de prueba pendientes.
+
+## Comprobación puntual del servicio publicado
+
+El 29 de noviembre se comprobó el destino real **`https://condominio-06t6.onrender.com/`**, revisión `f6aebe1516bd2933ea4821c6f7d1478776b02d6f`: **7/7 casos, 40/40 verificaciones**. Fueron solicitudes GET sin credenciales o escrituras de aplicación; no forman parte de la suite aislada anterior ni se suman a sus 169 casos.
+
+Se verificaron `/ping`, conexión Neon/esquema 10 en `/api/health`, capacidades `emit-only` y usuario de acceso listo en `/api/auth/status`, respuestas 401 sin datos en `/api/auth/me` y `/api/users`, rechazo 403 de origen extranjero y aceptación 200 del origen correcto. También HTTPS, encabezados de seguridad y `no-store` en respuestas sensibles. La navegación real llegó a `/login.html` sin errores de recursos.
+
+Una expectativa inicial aplicaba `no-store` también al error público de origen extranjero, que se rechaza antes de ese middleware. El cierre comprueba por separado 403/sin datos y la no persistencia de respuestas sensibles; no se cambió código para aprobar la expectativa. El self-test del lanzador terminó con salida **0**, 15 comprobaciones y URL guardada coincidente, sin reconstruir el ejecutable.
+
+**Sin verificar todavía en Render:** ingreso/salida del operador, cookies de sesión, permisos/comunidad después de ingresar, autenticación/entrega SMTP, límites por cliente detrás del proxy, carga y restauración. `emailConfigured: true` no es una prueba de entrega. No repetir suites o flujos de escritura sobre la base real para cerrar esos puntos sin autoridad y alcance concretos. Operación: [RENDER.md](../deploy/RENDER.md).
+
+## Avisos y logo estático — 30 de noviembre
+
+La regresión de navegador se reforzó para exigir ausencia del aviso general después de cargar y recargar, ausencia del anuncio equivalente de firma, conservación de errores reales y carga de la imagen desde `/img/`. La primera ejecución reprodujo correctamente el fallo antes del cambio: encontró un aviso cuando debía haber cero. Compilación TypeScript y sintaxis de los cuatro scripts modificados aprobadas después de la corrección.
+
+Se añadió un caso que guarda pago, egreso y liquidación sin adjuntos y los consulta con una aplicación y sesión nuevas sobre la misma base aislada. Comprueba que pendiente ya está registrado y que solo la aprobación reduce el saldo. Se amplió la comprobación HTTP sin SQL para la ruta `/img/community-logo-default.svg`, su alias anterior y el rechazo de `/img/.env`, en ambos modos; el empaquetado verifica que el SVG se incluye en `frontend/img/`.
+
+Ejecución completa aprobada: **32/32**, salida **0**, cero fallos/omisiones, `181132.2405 ms`: `emit-only.test.ts` 7, `render-hosting.test.ts` 6, `client-package.test.ts` 4 y `certificate-signing.test.ts` 15. Incluye Chrome real y compatibilidad de firma del modo completo validada con OpenSSL. Es un lote específico, no toda la suite ni 32 escenarios nuevos adicionales a las verificaciones históricas.
+
+Repetir desde `backend`, después de `pnpm exec tsc`:
+
+```powershell
+$env:CLIENT_PACKAGE_TEST_ROOT = (Resolve-Path '..').Path
+node --import tsx --test --test-concurrency=1 tests/emit-only.test.ts tests/render-hosting.test.ts tests/client-package.test.ts tests/certificate-signing.test.ts
+```
+
+La ejecución de estas pruebas no modifica la base real ni desencadena publicaciones. Actualizar la web requiere publicar la revisión aprobada y desplegar manualmente el mismo servicio gratuito; verificar después el SHA activo y los recursos servidos, sin confundir las pruebas aisladas con una certificación completa del proveedor.

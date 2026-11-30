@@ -5,6 +5,7 @@ import os from 'node:os';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { once } from 'node:events';
+import { readFile } from 'node:fs/promises';
 import type { AddressInfo } from 'node:net';
 import { validateClientConfiguration, validateRenderConfiguration } from '../scr/config/clientInstallation.js';
 import { createApp } from '../scr/app.js';
@@ -76,6 +77,19 @@ test('the Render binding serves the existing frontend and API together while una
     const login = await fetch(origin + '/login.html');
     assert.equal(login.status, 200); assert.ok((await login.text()).includes('Administrador Condominio'));
     assert.equal((await fetch(origin + '/js/auth.js')).status, 200);
+    const expectedLogo = await readFile(new URL('../../frontend/img/community-logo-default.svg', import.meta.url), 'utf8');
+    const previousMode = process.env.DOCUMENT_STORAGE_MODE;
+    try {
+      for (const mode of ['full', 'emit-only']) {
+        process.env.DOCUMENT_STORAGE_MODE = mode;
+        for (const route of ['/img/community-logo-default.svg', '/assets/community-logo-default.svg']) {
+          const logo = await fetch(origin + route);
+          assert.equal(logo.status, 200); assert.match(logo.headers.get('content-type')!, /image\/svg\+xml/);
+          assert.equal(await logo.text(), expectedLogo);
+        }
+        assert.equal((await fetch(origin + '/img/.env')).status, 404);
+      }
+    } finally { if (previousMode === undefined) delete process.env.DOCUMENT_STORAGE_MODE; else process.env.DOCUMENT_STORAGE_MODE = previousMode; }
     assert.equal((await fetch(origin + '/api/users')).status, 401);
     const foreign = await fetch(origin + '/api/auth/login', { method: 'POST', headers: {
       Origin: 'https://foreign.fixture.cl', 'Content-Type': 'application/json' }, body: '{}' });

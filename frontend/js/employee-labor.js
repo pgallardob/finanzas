@@ -104,7 +104,7 @@ window.EmployeeLabor = (() => {
         el('contractEnd').required = kind === 'plazo_fijo';
         el('contractAmountLabel').textContent = independent ? 'Honorarios brutos pactados en pesos *' : 'Remuneración bruta pactada en pesos *';
     }
-    function openLicense() { if (state.busy || !AppAuth.can('staff.write')) return; if (AppAuth.documentStorageAvailable === false) { notice('La carga de licencias emitidas no está disponible en el modo de emisión y descarga. El historial se conserva.'); return; } el('newLicenseForm').classList.remove('hidden'); el('licenseType').focus(); }
+    function openLicense() { if (state.busy || !AppAuth.can('staff.write')) return; if (AppAuth.documentStorageAvailable === false) { notice('La carga de licencias emitidas no está disponible. El historial se conserva.'); return; } el('newLicenseForm').classList.remove('hidden'); el('licenseType').focus(); }
     function closeForm(id) { if (state.busy) return; if (Object.values(state.uncertain).some(Boolean) && !confirm('Cerrar no cancela un guardado incierto. Revise el historial antes de registrar otro. ¿Cerrar?')) return; el(id).classList.add('hidden'); }
     function closeHistory() {
         if (state.busy) return;

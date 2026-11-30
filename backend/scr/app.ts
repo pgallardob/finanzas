@@ -166,7 +166,7 @@ export function createApp(database?: Database, options: { mailer?: AuthMailer; t
   });
   app.use('/css', express.static(fileURLToPath(new URL('../../frontend/css/', import.meta.url)), { dotfiles: 'deny' }));
   app.use('/js', express.static(fileURLToPath(new URL('../../frontend/js/', import.meta.url)), { dotfiles: 'deny' }));
-  app.get('/assets/community-logo-default.svg', (_req, res) => res.sendFile(fileURLToPath(new URL('../../frontend/assets/community-logo-default.svg', import.meta.url))));
+  app.get(['/img/community-logo-default.svg', '/assets/community-logo-default.svg'], (_req, res) => res.sendFile(fileURLToPath(new URL('../../frontend/img/community-logo-default.svg', import.meta.url))));
   app.use((_req, res) => res.status(404).type('text').send('Página no encontrada'));
   app.use(errorHandler);
   return app;

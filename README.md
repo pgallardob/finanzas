@@ -2,9 +2,15 @@
 
 Administración de comunidades, unidades, propietarios, arrendatarios, cobros, pagos, egresos, personal y documentos. Backend Express/TypeScript, frontend JavaScript y PostgreSQL compatible con Neon.
 
-**Esquema vigente: 10. Estado de publicación: bloqueado hasta validar el entorno de producción.** Las prioridades, evidencia E2E y límites están en [Preparación para producción](docs/PRODUCTION_READINESS.md).
+**Esquema vigente: 10. Instalación publicada en Render Free:** [abrir Condominio](https://condominio-06t6.onrender.com/). Disponibilidad HTTPS, conexión con Neon y acceso anónimo restringido verificados el 29 de noviembre de 2026; ingreso del operador y entrega de correo todavía pendientes. Las prioridades y límites están en [Preparación para producción](docs/PRODUCTION_READINESS.md).
 
-## Iniciar una instalación ya configurada
+## Acceso web y de escritorio
+
+Usar **https://condominio-06t6.onrender.com/** o abrir **Condominio.exe** en el escritorio. Si el lanzador solicita una URL, ingresar esa dirección principal y pulsar **Guardar y abrir**; no ingresar una conexión de Neon. Ver [guía del escritorio](desktop/README.md).
+
+El equipo del operador no necesita permanecer encendido para alojar la web. Render Free puede suspenderse por inactividad o cuota y tardar en despertar; no se garantiza disponibilidad continua.
+
+## Desarrollo local de una instalación ya configurada
 
 Desde la raíz:
 
@@ -20,7 +26,9 @@ Abrir **http://127.0.0.1:3001/** en Chrome. Mantener abierta la consola; el modo
 
 Cada cliente utiliza su propia base, almacenamiento, secretos y superadministrador; no existe una cuenta universal del desarrollador. Seguir [INSTALL.md](deploy/INSTALL.md) y resolver los [bloqueos P0](docs/PRODUCTION_READINESS.md#p0--bloquean-la-puesta-en-producción).
 
-El usuario autorizó [Render gratuito con frontend y API juntos](deploy/RENDER.md), manteniendo Neon, en modo de emisión y descarga sin archivo de adjuntos. El [Blueprint](render.yaml) no incluye discos o servicios de pago. La cuenta SQL técnica limitada ya fue creada y validada; falta publicar el código revisado y configurar el servicio. El [ejecutable de escritorio](desktop/README.md) abrirá su URL HTTPS real; no sustituye el backend ni instala un servidor en el PC.
+La [instalación gratuita con frontend y API juntos](deploy/RENDER.md) mantiene Neon y opera en modo de emisión/descarga sin archivo de adjuntos. La publicación inicial del 29 de noviembre usó `f6aebe1516bd2933ea4821c6f7d1478776b02d6f`; esta rama `deploy/render-free` incorpora la corrección de avisos y logo del 30 de noviembre. Comprobar la revisión activa en los eventos de Render después de cada despliegue manual. El [Blueprint](render.yaml) no incluye discos o servicios de pago; la cuenta SQL técnica limitada está configurada. Los despliegues automáticos y la sincronización automática del Blueprint están desactivados.
+
+El modo `emit-only` **no vuelve temporales los pagos ni desactiva la base de datos**: limita archivos adjuntos y custodia de firma propia. Los pagos, egresos y liquidaciones siguen guardándose en Neon; un pago pendiente se conserva, aunque solo descuenta deuda al aprobarse. El logo estático de la interfaz se incluye en `frontend/img/`. Ver [persistencia de pagos](docs/PAGOS.md#persistencia-y-archivos) y [corrección de avisos e imágenes](deploy/RENDER.md#corrección-del-30-de-noviembre-avisos-y-carpeta-de-imágenes).
 
 La entrega incluye solo runtime compilado, frontend, activos/licencias y configuración de ejemplo. No incluye pruebas, datos, `.env`, `conecnueva.txt`, documentos ni claves. No usar candidatos antiguos eliminados como si fueran una entrega vigente.
 
@@ -43,7 +51,7 @@ Para compilar sin retirar archivos generados existentes: desde `backend`, `pnpm 
 - Los montos se expresan en pesos chilenos enteros; no se cambian fórmulas o redondeos por limpieza.
 - Una pestaña opera en una comunidad autorizada. No se transfieren registros, valores o documentos entre comunidades.
 - Estado de unidad, propiedad legal, ocupación y acceso de cuentas son independientes. Los colores no conceden permisos ni prueban una venta.
-- Documentos y firmas originales se conservan. Confirmación/reenvío/recuperación mantienen respuestas públicas genéricas, sin garantizar llegada a un buzón.
+- Los registros y referencias históricas se conservan; en `emit-only` no hay archivo de adjuntos y no se restituyen los 120 PDF eliminados por autorización. Confirmación/reenvío/recuperación mantienen respuestas públicas genéricas, sin garantizar llegada a un buzón.
 
 ## Guías operativas
 
@@ -64,4 +72,4 @@ Para compilar sin retirar archivos generados existentes: desde `backend`, `pnpm 
 
 Los informes, roadmaps y capturas históricos retirados fueron sustituidos por el estado actual y las guías anteriores. No restaurar cargas antiguas ni recuentos de ejemplo sobre movimientos posteriores.
 
-Los créditos personalizados de **P.Gallardo** permanecen en la interfaz. Cambios locales, sin publicación automática. Continuación: [gu?a de despliegue](deploy/RENDER.md).
+Los créditos personalizados de **P.Gallardo** permanecen en la interfaz. Guardar archivos, publicar código y desplegar son operaciones distintas; no hay publicación automática. Continuación operativa: [guía de Render](deploy/RENDER.md). Las notas privadas de una instalación no forman parte de esta rama pública.

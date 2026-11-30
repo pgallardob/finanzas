@@ -19,7 +19,8 @@ async function fixture() {
     'backend/dist/client-unit-states.js': 'export {};',
     'backend/assets/fonts/OFL.txt': 'Fixture font license', 'frontend/login.html': '<title>Fixture</title>',
     'backend/assets/LICENSE.pem': 'PRIVATE_FIXTURE_SENTINEL', 'backend/assets/private-key.js': 'PRIVATE_FIXTURE_SENTINEL',
-    'frontend/js/login.js': '/* Fixture */', 'deploy/INSTALL.md': 'Fixture installation instructions',
+    'frontend/js/login.js': '/* Fixture */', 'frontend/img/community-logo-default.svg': '<svg xmlns="http://www.w3.org/2000/svg"><title>Fixture logo</title></svg>',
+    'deploy/INSTALL.md': 'Fixture installation instructions',
     'deploy/client.env.example': 'DATABASE_URL=CONFIGURE_PRIVATELY\n',
     '.env': 'PRIVATE_FIXTURE_SENTINEL', 'backend/.env': 'PRIVATE_FIXTURE_SENTINEL', 'conecnueva.txt': 'PRIVATE_FIXTURE_SENTINEL',
     'backend/uploads/private.pdf': 'PRIVATE_FIXTURE_SENTINEL', 'backend/private/secret.p12': 'PRIVATE_FIXTURE_SENTINEL',
@@ -41,6 +42,9 @@ test('portable release copies only reviewed runtime inputs and its manifest dete
     assert.equal((await verifyRelease(f.output)).verified, true);
     const manifest = JSON.parse(await readFile(path.join(f.output, 'release-manifest.json'), 'utf8'));
     assert.ok(manifest.files.some((file: any) => file.path === 'backend/package.json'));
+    assert.ok(manifest.files.some((file: any) => file.path === 'frontend/img/community-logo-default.svg'));
+    assert.equal(await readFile(path.join(f.output, 'frontend/img/community-logo-default.svg'), 'utf8'),
+      '<svg xmlns="http://www.w3.org/2000/svg"><title>Fixture logo</title></svg>');
     for (const file of manifest.files) assert.ok(!(await readFile(path.join(f.output, file.path), 'utf8')).includes('PRIVATE_FIXTURE_SENTINEL'));
     assert.equal(JSON.parse(await readFile(path.join(f.output, 'backend/package.json'), 'utf8')).scripts.start, 'node dist/client-server.js');
     assert.equal(JSON.parse(await readFile(path.join(f.output, 'backend/package.json'), 'utf8')).scripts['db:migrate:unit-states-catalog'], 'node dist/client-unit-states.js');

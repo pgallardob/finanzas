@@ -29,7 +29,7 @@ function clearRutResults({keepPreview=false}={}) {
     rutResolutionEpoch++;if(!keepPreview)window.PrivateDocumentPreview?.close();rutCertificates=null;
     rutEl('rutCertificateResults').hidden=true;rutEl('rutCertificatePerson').textContent='';
     rutEl('rutDocumentTargets').replaceChildren();rutEl('rutDocumentTargets').hidden=true;rutEl('rutCertificateDisclaimer').textContent='';syncRutDownloadControls();
-    rutEl('rutCommunityLogo').src='/assets/community-logo-default.svg';
+    rutEl('rutCommunityLogo').src='/img/community-logo-default.svg';
 }
 function resetRutQuery(keepPreview=false) {
     rutEl('certificateRutForm').reset();rutEl('certificateRut').removeAttribute('aria-invalid');
@@ -86,7 +86,7 @@ async function findRutCertificates(event) {
             if(!data.person||typeof data.person.full_name!=='string'||!data.person.full_name.trim()||compactCertificateRut(data.person.rut)!==compactCertificateRut(rut)||typeof data.label!=='string'||data.signed!==definition.signed||!data.targets.length||data.targets.length>10000||data.targets.some(target=>!rutDocumentUuid(target.id)||typeof target.label!=='string')||new Set(data.targets.map(target=>target.id)).size!==data.targets.length||(data.logo_url!=null&&data.logo_url!=='/api/certificate-issuance/logo?community_id='+AppAuth.communityId))throw new Error('No se recibieron referencias verificables para este documento.');
             rutCertificates={...data,targets:data.targets.slice()};rutEl('rutResultsTitle').textContent=data.label;
             rutEl('rutCertificatePerson').textContent=`${data.person.full_name} · ${data.preview?'Identificación':'RUT'}: ${data.person.rut}${data.community_name?' · '+data.community_name:''}`;
-            rutEl('rutCommunityLogo').src=data.logo_url||'/assets/community-logo-default.svg';
+            rutEl('rutCommunityLogo').src=data.logo_url||'/img/community-logo-default.svg';
             const unitState=target=>rutDocumentUuid(target.unit_reference?.id)&&typeof target.unit_reference.unit_number==='string'?UnitStates.badges(target.unit_reference):'';
             if(data.targets.length>1){rutEl('rutDocumentTargets').innerHTML='<legend>Seleccione la unidad o movimiento</legend>'+data.targets.map(target=>`<label class="certificate-document-target"><input type="radio" name="rutDocumentTarget" value="${escapeHtml(target.id)}" ${prior===target.id?'checked':''}><span>${escapeHtml(target.label)}${unitState(target)}</span></label>`).join('');rutEl('rutDocumentTargets').hidden=false;}
             else {rutEl('rutCertificatePerson').append(document.createTextNode(' · '+data.targets[0].label));rutEl('rutCertificatePerson').insertAdjacentHTML('beforeend',unitState(data.targets[0]));}
