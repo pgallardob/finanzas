@@ -10,6 +10,7 @@ Los importes se ingresan por el superadmin para las unidades de la comunidad act
 - `POST /api/charges/generate` recibe `{ period, amount, dueDate, property_ids }`. La selección de unidades es explícita y no vacía; un mismo monto manual se aplica únicamente a las seleccionadas. Para montos diferentes se registran cobros individuales, sin inferir reglas de reparto.
 - La generación conserva su transacción y omite cobros ya existentes por unidad/período; repetirla no cambia sus importes. Un fallo revierte el lote completo. La pantalla pide confirmar la selección antes de escribir.
 - `POST /api/charges/:id/interest` requiere `interestRate` explícito, entre 0 y 1. La pantalla solicita el porcentaje sin valor predeterminado; desaparece la tasa fija de 2 %. Se conserva la acción plana y el redondeo anterior, no se inventa interés diario ni calendario automático.
+- La comprobación de saldo/vencimiento, el cálculo y la escritura de intereses se realizan bajo el bloqueo de la unidad y en una sola transacción. Si la aprobación completa terminó antes, responde conflicto sin reabrir el cobro; si el interés terminó antes, la aprobación descuenta del total actualizado. Se conserva la protección que impide reducir el total por debajo de pagos aprobados y no se cambian fechas o tasas por esta corrección.
 - Se conserva el puente de API de instalaciones heredadas sin comunidad configurada. La pantalla nueva exige configuración previa y nunca genera para todas las unidades por inferencia.
 
 ## Elegir un departamento para un cobro individual

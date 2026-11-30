@@ -1,4 +1,4 @@
-import { db, type Row } from '../config/database.js';
+import { db, type Queryable, type Row } from '../config/database.js';
 import { HttpError } from '../http/errors.js';
 import { date, money, period, text } from '../http/handlers.js';
 import { fields, insert, softDelete, update } from './repository.js';
@@ -35,19 +35,23 @@ export const createCharge = (input: Row) => db.transaction(async client => {
   return chargeById(row.id, client);
 });
 
+// The caller holds the property's lock and supplies a freshly read charge.
+async function updateLockedCharge(client: Queryable, current: Row, data: Row) {
+  const total = (data.amount ?? current.amount) + (data.interest ?? current.interest) + (data.late_fee ?? current.late_fee);
+  if (!Number.isSafeInteger(total)) throw new HttpError(400, 'El total supera el rango permitido');
+  if (total < current.paid_amount) throw new HttpError(409, 'El total no puede ser inferior a los pagos aprobados');
+  // A charge's payment status is derived from allocations, never from a form.
+  await update('charges', 'id', current.id, data, client);
+  await refreshCharges(client, current.property_id);
+  return chargeById(current.id, client);
+}
+
 export const updateCharge = (id: string, input: Row) => db.transaction(async client => {
   const current = await chargeById(id, client);
   await lockProperty(client, current.property_id);
   const data = inputData(input);
   if (data.property_id && data.property_id !== current.property_id) throw new HttpError(409, 'No se puede trasladar un cobro a otra propiedad');
-  const fresh = await chargeById(id, client);
-  const total = (data.amount ?? fresh.amount) + (data.interest ?? fresh.interest) + (data.late_fee ?? fresh.late_fee);
-  if (!Number.isSafeInteger(total)) throw new HttpError(400, 'El total supera el rango permitido');
-  if (total < fresh.paid_amount) throw new HttpError(409, 'El total no puede ser inferior a los pagos aprobados');
-  // A charge's payment status is derived from allocations, never from a form.
-  await update('charges', 'id', id, data, client);
-  await refreshCharges(client, current.property_id);
-  return chargeById(id, client);
+  return updateLockedCharge(client, await chargeById(id, client), data);
 });
 
 export const deleteCharge = (id: string) => db.transaction(async client => {
@@ -82,10 +86,14 @@ export const getOverdueCharges = () => db.query(`${chargeSelection} WHERE c.bala
 
 export const applyInterest = async (id: string, rate = 0.02) => {
   if (typeof rate !== 'number' || !Number.isFinite(rate) || rate < 0 || rate > 1) throw new HttpError(400, 'Tasa de interés no válida');
-  const charge = await chargeById(id);
-  if (!charge.balance || charge.due_date >= new Date().toISOString().slice(0, 10)) throw new HttpError(409, 'El cobro no está vencido o ya fue pagado');
-  // Preserve the existing explicit flat-rate action; do not invent daily policy.
-  return updateCharge(id, { interest: Math.round(charge.amount * rate) });
+  const lookup = await chargeById(id);
+  return db.transaction(async client => {
+    await lockProperty(client, lookup.property_id);
+    const charge = await chargeById(id, client);
+    if (!charge.balance || charge.due_date >= new Date().toISOString().slice(0, 10)) throw new HttpError(409, 'El cobro no está vencido o ya fue pagado');
+    // Preserve the existing explicit flat-rate action; do not invent daily policy.
+    return updateLockedCharge(client, charge, inputData({ interest: Math.round(charge.amount * rate) }));
+  });
 };
 
 export const recalculateTotals = () => db.transaction(async client => {
