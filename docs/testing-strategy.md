@@ -82,3 +82,19 @@ node --import tsx --test --test-concurrency=1 tests/emit-only.test.ts tests/rend
 ```
 
 La ejecución de estas pruebas no modifica la base real ni desencadena publicaciones. Actualizar la web requiere publicar la revisión aprobada y desplegar manualmente el mismo servicio gratuito; verificar después el SHA activo y los recursos servidos, sin confundir las pruebas aisladas con una certificación completa del proveedor.
+
+## Ficha de documentos: recarga, validación y acciones compactas
+
+Esta revisión diferencia el alta de comunidades de la ficha para sus documentos, utiliza **Guardar ficha / Recargar ficha** y elimina las advertencias hipotéticas de borrador. La recarga pide confirmación antes de descartar campos editados; solo los reemplaza después de una respuesta válida. Cancelar no consulta ni escribe; una consulta fallida conserva los campos y muestra el error. El control de versiones sigue rechazando una sobrescritura antigua.
+
+Regresión de tres archivos completos: **49/49**, sin fallos u omisiones, `297699.1071 ms`: `certificate-issuance.test.ts` 27, `certificate-signing.test.ts` 15 y `emit-only.test.ts` 7. Los seis casos enfocados anteriores se solapan y no se suman como 55 casos distintos. Compilación y sintaxis aprobadas; se utilizan datos sintéticos, bases aisladas y archivos temporales, no formularios o identificadores personales del operador.
+
+Se comprueban formatos sintéticos con dígito verificador numérico, cero y K, conservación de campos tras validación fallida, guardado válido, conflictos reales, lectura sin escrituras, bloqueo durante consultas y cancelación/confirmación de recarga. Las acciones se miden a 806, 1280 y 390 px: 38 px de alto en escritorio, 44 px táctiles y fuente de 14 px; no hay distintivos adicionales que agranden los botones bloqueados de esta ficha. Se mantienen restricciones del modo gratuito y compatibilidad de firma del modo completo con OpenSSL.
+
+Desde `backend`:
+
+```powershell
+node --check ../frontend/js/certificate-issuance.js
+pnpm exec tsc
+node --import tsx --test --test-concurrency=1 tests/certificate-issuance.test.ts tests/certificate-signing.test.ts tests/emit-only.test.ts
+```

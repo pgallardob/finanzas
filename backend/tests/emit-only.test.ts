@@ -210,6 +210,12 @@ test('the real browser blocks file controls and historical downloads while gener
     assert.doesNotMatch(await page.locator('body').innerText(), /Modo de emisión y descarga|Esta instalación no guarda/);
     assert.equal(await page.locator('#certificateSigningPassword').isDisabled(), true); assert.equal(await page.locator('#saveCertificateSigningBtn').isDisabled(), true);
     assert.equal(await page.locator('#issuerRut').isEnabled(), true, 'Verified issuer facts remain editable independently of file custody');
+    await page.setViewportSize({ width: 806, height: 584 });
+    const signingActions = await page.evaluate(() => ['saveCertificateSigningBtn', 'refreshCertificateSigningBtn', 'disableCertificateSigningBtn'].map(id => {
+      const node = document.getElementById(id)!; const box = node.getBoundingClientRect();
+      return { width: box.width, height: box.height, extraLabel: getComputedStyle(node, '::after').content };
+    }));
+    for (const action of signingActions) { assert.ok(action.width <= 240 && action.height <= 38); assert.ok(['none', 'normal', '""'].includes(action.extraLabel)); }
     await page.route('**/api/certificate-issuance/signing', route => route.fulfill({ status: 503, contentType: 'application/json', body: JSON.stringify({ success: false, error: 'Signing query unavailable' }) }));
     await page.locator('#refreshCertificateSigningBtn').click();
     await page.waitForFunction(() => document.getElementById('certificateSigningStatus')?.dataset.state === 'error');

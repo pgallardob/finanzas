@@ -30,9 +30,9 @@ La opción permanece en **Administrar comunidades → Configurar firma electrón
 1. El operador habilita un almacén privado y cifrado.
 2. El superadministrador completa la ficha real del emisor y responsable.
 3. Adjunta un PKCS#12 `.p12/.pfx` de hasta 1 MB, RSA protegido de 2048–8192 bits, vigente y apto para firma, con su contraseña.
-4. Confirma que verificó el titular y su autorización para firmar automáticamente en esa comunidad, y pulsa **Guardar y activar firma**.
+4. Confirma que verificó el titular y su autorización para firmar automáticamente en esa comunidad, y pulsa **Guardar y activar**.
 
-Las siguientes emisiones con identidad legal utilizan ese certificado. Los identificadores reservados mantienen el sello del sistema, no utilizan una credencial personal contratada. Una configuración propia activa pero corrupta, vencida o vinculada a otro responsable bloquea la emisión, sin degradación silenciosa. **Desactivar certificado propio** vuelve al sello del sistema; no elimina documentos anteriores ni revoca un certificado ante su proveedor.
+Las siguientes emisiones con identidad legal utilizan ese certificado. Los identificadores reservados mantienen el sello del sistema, no utilizan una credencial personal contratada. Una configuración propia activa pero corrupta, vencida o vinculada a otro responsable bloquea la emisión, sin degradación silenciosa. **Actualizar estado** solo consulta la configuración; **Desactivar firma** vuelve al sello del sistema, sin eliminar documentos anteriores ni revocar un certificado ante su proveedor. Los controles mantienen su bloqueo cuando el almacenamiento de credenciales propias no está disponible.
 
 La contraseña no se guarda en almacenamiento del navegador ni se devuelve al consultar. El formulario se limpia al terminar un intento. Los guardados idénticos son repetibles y las versiones/responsables diferentes producen conflicto, sin sobrescribirse. Se conservan bloqueos compartidos de formularios y validación de sesión/CSRF.
 

@@ -16,7 +16,7 @@ Hay **un único selector de tipos**, visible desde el inicio, una descarga y una
 
 Cada consulta prepara un documento. Tras verificar el PDF e iniciar su descarga, el trámite vuelve al inicio: RUT vacío, selector en **Seleccione una opción**, sin persona, unidades o movimientos anteriores y con foco en el RUT. Conserva el catálogo, la comunidad, la sesión y un aviso de éxito. Para emitir otro documento debe hacer una consulta nueva.
 
-Una vista previa preparada también limpia la consulta de origen, pero conserva **ese mismo PDF** en el visor para imprimir o descargar, sin otra emisión. Al cerrar vuelve al RUT vacío. Los visores de Pagos/Mi cuenta no borran sus borradores operativos por este cambio.
+Una vista previa preparada también limpia la consulta de origen, pero conserva **ese mismo PDF** en el visor para imprimir o descargar, sin otra emisión. Al cerrar vuelve al RUT vacío. Los visores de Pagos/Mi cuenta no descartan los campos sin guardar de sus formularios por este cambio.
 
 Después de cerrar el visor, el aviso de la página es únicamente **Puede iniciar una nueva consulta.** Las instrucciones para imprimir/descargar permanecen dentro del modal mientras está abierto; no se solicita usar un visor que ya se cerró.
 
@@ -54,9 +54,11 @@ Se utilizan únicamente registros vigentes y autorizados de esa comunidad. Los d
 
 La ficha y su guardado **ya están integrados**. No requieren otro desarrollo o migración para completarlos: Administración debe registrar una vez los datos reales que no existen en la configuración de nombre/distribución de unidades. No se toma el RUT/domicilio de un propietario como si fuera el de la comunidad ni se inventa un responsable para habilitar la descarga.
 
-1. Como superadministrador, seleccione la comunidad y abra **Administrar comunidades → Completar ficha de documentos**. Esta configuración no está en la página del solicitante; se guarda una sola vez y el sistema la reutiliza.
+**Registrar una comunidad y configurar sus documentos son gestiones distintas.** El alta se realiza en **Administrar comunidades → Nueva comunidad → Crear comunidad**; luego se prepara y selecciona para trabajar. La ficha siguiente no crea comunidades, unidades o cuentas: guarda únicamente los datos que aparecerán en sus documentos.
+
+1. Como superadministrador, seleccione la comunidad ya registrada y abra **Administrar comunidades → Configurar ficha de documentos**. Esta configuración no está en la página del solicitante; el sistema reutiliza los datos guardados.
 2. Complete RUT y dirección de la comunidad, comuna/ciudad, nombre completo, RUT y cargo del responsable. El nombre de la comunidad proviene de su configuración existente. Los RUT deben tener dígito verificador válido, por ejemplo `12.345.678-5`.
-3. Puede cargar un logo PNG/JPEG de hasta 1 MB o marcar **Usar logo provisional**. Seleccionar una imagen no guarda por sí solo. Pulse **Guardar datos de emisión**. El logo no es una firma ni un sello oficial.
+3. Pulse **Guardar ficha** para registrar esos datos. En modo completo puede cargar un logo PNG/JPEG de hasta 1 MB o marcar **Usar logo provisional**; seleccionar una imagen no guarda por sí solo. En `emit-only` no se cargan logos: la interfaz usa el logo estático de `frontend/img/`. El logo no es una firma ni un sello oficial.
 4. En **Cuenta autorizada**, seleccione la cuenta del solicitante. Ingrese su nombre y apellidos legales y RUT verificados, y habilite esa identidad para certificados. No se copia automáticamente el nombre de ingreso ni se busca una persona por coincidencias de correo/nombre.
 5. Para **Residencia**, marque únicamente dónde vive realmente y seleccione el vínculo que pueda comprobar. Solo aparecen unidades activas ya autorizadas para esa cuenta; este formulario no concede acceso a otras unidades o comunidades.
 6. Confirme que verificó la identidad y residencia, y pulse **Guardar verificación**. Para **Situación de deuda** puede verificar la identidad sin declarar una residencia si la persona no vive en esa unidad.
@@ -86,11 +88,13 @@ Deuda reutiliza `charge_balances.balance`: los abonos asignados de pagos aprobad
 
 Los tipos disponibles respetan los [privilegios globales vigentes](ROLE_PRIVILEGES.md). La solicitud propia utiliza `portal.certificates` o lectura administrativa; Situación de deuda requiere `portal.certificates` o el privilegio financiero de certificados. Esto no concede acceso financiero general ni cambia la política de ningún rol.
 
-## Borradores, errores y privacidad
+## Cambios sin guardar, errores y privacidad
 
 - La página inicial contiene RUT y selector de tipos. Seleccionar no resuelve referencias ni emite nada: **Continuar** verifica solo el tipo elegido. Una consulta fallida elimina referencias personales anteriores, no el catálogo independiente. Perder autorización limpia además el RUT y las opciones; no conserva un documento ajeno oculto.
 - Durante una descarga o guardado se bloquean envíos repetidos y cambios de comunidad. Descargar es una lectura: no crea archivos persistentes, certificados publicados, filas de emisión o movimientos financieros en el servidor. Reintentar una respuesta perdida no duplica registros.
-- Actualizar Administración conserva un borrador modificado con su versión original. Una configuración distinta guardada por otro administrador genera conflicto, no se sobrescribe. Para descartar ese borrador y cargar los datos vigentes, recargue únicamente esta página después de revisarlo; no se reenvía un guardado automáticamente.
+- No existe guardado automático de un borrador de esta ficha en la base: los campos editados permanecen en pantalla hasta guardar. Un RUT rechazado no guarda la ficha ni se corrige automáticamente; se comprueban formato y dígito verificador, no la existencia o titularidad civil del número.
+- **Recargar ficha** consulta los datos guardados. Si hay cambios sin guardar, pide confirmación: cancelar conserva los campos sin consultar; aceptar los reemplaza solo después de una respuesta válida. Una consulta fallida conserva lo escrito y muestra el error. Durante la consulta se bloquean ediciones para evitar perder cambios nuevos.
+- Una consulta ordinaria no muestra advertencias hipotéticas por tener campos editados. Solo se avisa cuando la versión guardada cambió realmente en otra sesión; el servidor sigue rechazando sobrescrituras con una versión anterior. Un resultado de guardado incierto no se anuncia como éxito ni como fallo confirmado.
 - Los guardados idénticos de configuración/verificación se confirman sin repetir auditorías o fechas. Cambiar los datos tras un resultado incierto no autoriza pisar una versión nueva.
 - Los PDFs se generan en memoria y se entregan como descarga privada con `no-store`. El RUT va en el cuerpo de un POST protegido por CSRF, nunca en URL, historial o almacenamiento. La descarga vuelve a comprobar permisos, identidad, domicilio y saldos actuales. Conocer otro UUID/RUT no da a un usuario común acceso a sus datos; la emisión administrativa respeta gestión del tipo y lectura de contactos en la comunidad seleccionada.
 - Se incluyen fuentes Unicode Noto Sans con licencia OFL. Si un carácter no está cubierto, se bloquea el documento en vez de omitir parte de un nombre legal.

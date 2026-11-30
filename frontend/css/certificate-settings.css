@@ -8,4 +8,13 @@
 .certificate-settings-page summary { font-size: 20px; font-weight: 700; }
 .certificate-settings-page h3 { margin: 24px 0 8px; font-size: 18px; font-weight: 700; }
 .certificate-settings-page input, .certificate-settings-page select, .certificate-settings-page button { font: inherit; }
+.certificate-settings-page .certificate-help a { color: #1d4ed8; text-decoration: underline; }
+.certificate-settings-page .certificate-actions { grid-column: 1 / -1; align-items: center; gap: 8px; }
+.certificate-settings-page .certificate-actions .btn { flex: 0 1 auto; justify-content: center; min-height: 38px; max-width: 100%; padding: 8px 12px; border: 1px solid transparent; border-radius: 6px; font: 600 14px/20px Arial, sans-serif; text-align: center; transition: background-color .15s, border-color .15s, color .15s, box-shadow .15s; }
+.certificate-settings-page .certificate-actions .btn-secondary { border-color: #cbd5e1; background: white; color: #334155; }
+.certificate-settings-page .certificate-actions .btn-secondary:enabled:hover { background: #f1f5f9; }
+.certificate-settings-page .certificate-actions .btn-danger { border-color: #fecaca; background: white; color: #b91c1c; }
+.certificate-settings-page .certificate-actions .btn-danger:enabled:hover { background: #fef2f2; }
+.certificate-settings-page .certificate-actions .document-storage-unavailable::after { content: none; }
+@media (max-width: 600px) { .certificate-settings-page .certificate-actions .btn { min-height: 44px; } }
 @media (max-width: 600px) { .certificate-settings-page main { padding: 16px; } .certificate-settings-page details { padding: 16px; } }

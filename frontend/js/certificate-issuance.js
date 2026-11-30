@@ -27,7 +27,7 @@ document.addEventListener('DOMContentLoaded', () => {
     issuanceEl('issuanceType').addEventListener('change', renderIssuanceUnits);
     issuanceEl('issuanceUnit').addEventListener('change', updateIssuanceControls);
     issuanceEl('refreshIssuanceBtn').addEventListener('click', () => { void loadIssuance(); });
-    issuanceEl('refreshIssuanceAdminBtn').addEventListener('click', () => { void loadIssuanceAdmin(); });
+    issuanceEl('refreshIssuanceAdminBtn').addEventListener('click', () => { void reloadIssuanceAdmin(); });
     issuanceEl('certificateIssuerForm').addEventListener('submit', saveIssuanceIssuer);
     issuanceEl('issuerLogo').addEventListener('change', () => { if (issuanceEl('issuerLogo').files[0]) issuanceEl('issuerDefaultLogo').checked = false; });
     issuanceEl('issuerDefaultLogo').addEventListener('change', () => { if (issuanceEl('issuerDefaultLogo').checked) issuanceEl('issuerLogo').value = ''; });
@@ -39,7 +39,7 @@ document.addEventListener('DOMContentLoaded', () => {
     issuanceEl('certificateProfile').addEventListener('change', () => {
         const selected = issuanceEl('certificateProfile').value;
         const previousDraft = { ...issuancePersonDraft(), profile_id: issuancePersonBaseline?.profile_id };
-        if (issuancePersonBaseline && !issuanceSame(previousDraft, issuancePersonBaseline) && !confirm('¿Descartar el borrador de verificación sin guardarlo para consultar otra cuenta?')) { issuanceEl('certificateProfile').value = issuancePersonBaseline.profile_id; return; }
+        if (issuancePersonBaseline && !issuanceSame(previousDraft, issuancePersonBaseline) && !confirm('Hay cambios sin guardar en la verificación. ¿Descartarlos y consultar otra cuenta?')) { issuanceEl('certificateProfile').value = issuancePersonBaseline.profile_id; return; }
         renderIssuancePerson(selected);
     });
     issuanceEl('certificateResidenceChoices').addEventListener('change', event => {
@@ -54,18 +54,20 @@ document.addEventListener('DOMContentLoaded', () => {
 function issuanceNotice(id, state, message) { const node = issuanceEl(id); node.dataset.state = state; node.textContent = message; node.hidden = !message; }
 function updateIssuanceControls() {
     const busy = !!issuanceAction;
+    const adminBusy = busy || !!issuanceAdminFlight;
     const verified = !issuanceDenied && issuanceData?.ready && issuanceData.issuer_configured && issuanceData.person && issuanceData.units.length;
     for (const id of ['issuanceUnit', 'issuanceType', 'downloadIssuedCertificateBtn']) issuanceEl(id).disabled = busy || !!issuanceReadFlight || !verified;
     const selected = issuanceData?.units.find(unit => unit.id === issuanceEl('issuanceUnit').value);
     issuanceEl('downloadIssuedCertificateBtn').disabled = busy || !!issuanceReadFlight || !verified || !selected || !issuanceEl('issuanceType').value
         || (issuanceEl('issuanceType').value === 'residency' && !selected.residency_allowed);
     issuanceEl('refreshIssuanceBtn').disabled = busy || !!issuanceReadFlight || issuanceDenied;
-    for (const node of document.querySelectorAll('#certificateIssuerForm input,#certificateIssuerForm button,#certificatePersonForm input,#certificatePersonForm button,#certificateProfile')) node.disabled = busy || issuanceDenied || !issuanceAdminData;
+    for (const node of document.querySelectorAll('#certificateIssuerForm input,#certificateIssuerForm button,#certificatePersonForm input,#certificatePersonForm button,#certificateProfile')) node.disabled = adminBusy || issuanceDenied || !issuanceAdminData;
     issuanceEl('saveCertificateIssuerBtn').disabled = busy || issuanceDenied || !issuanceAdminData || !!issuanceAdminFlight;
     issuanceEl('refreshIssuanceAdminBtn').disabled = busy || issuanceDenied || !!issuanceAdminFlight;
     issuanceEl('saveCertificatePersonBtn').disabled = busy || issuanceDenied || !issuanceAdminData || !!issuanceAdminFlight || !issuancePersonBaseline;
-    for (const input of document.querySelectorAll('#certificateResidenceChoices input')) { const select = issuanceEl('residence-' + input.value); select.disabled = busy || issuanceDenied || !input.checked; }
+    for (const input of document.querySelectorAll('#certificateResidenceChoices input')) { const select = issuanceEl('residence-' + input.value); select.disabled = adminBusy || issuanceDenied || !input.checked; }
     issuanceEl('certificateRequestForm').setAttribute('aria-busy', String(busy || !!issuanceReadFlight));
+    for (const id of ['certificateIssuerForm', 'certificatePersonForm']) issuanceEl(id).setAttribute('aria-busy', String(adminBusy));
     updateIssuanceSigningControls();
 }
 function issuanceBusy(action) {
@@ -124,7 +126,15 @@ function renderIssuanceUnits() {
     else if (issuanceData?.person && issuanceData.issuer_configured && rows.length) issuanceNotice('issuanceStatus', 'ready', 'Elija una unidad autorizada para el tipo seleccionado. El PDF usa exclusivamente los datos verificados del servidor.');
     updateIssuanceControls();
 }
-async function loadIssuanceAdmin() {
+async function reloadIssuanceAdmin() {
+    if (issuanceAction || issuanceAdminFlight || issuanceDenied || AppAuth.user?.role !== 'super_admin') return false;
+    const personChanged = !!issuancePersonBaseline && !issuanceSame(issuancePersonDraft(), issuancePersonBaseline);
+    if ((issuanceIssuerDirty() || personChanged) && !confirm('Hay cambios sin guardar. ¿Descartarlos y cargar la ficha guardada?')) return false;
+    const loaded = await loadIssuanceAdmin({ replaceEdits: true });
+    if (loaded) await loadIssuanceSigning();
+    return loaded;
+}
+async function loadIssuanceAdmin({ replaceEdits = false } = {}) {
     if (issuanceAdminFlight) return issuanceAdminFlight;
     if (issuanceAction || issuanceDenied || AppAuth.user?.role !== 'super_admin') return false;
     if (!issuanceData?.ready) {
@@ -132,7 +142,7 @@ async function loadIssuanceAdmin() {
         if (issuanceAdminFlight) return issuanceAdminFlight;
         if (!issuanceData?.ready || issuanceDenied) { issuanceNotice('issuanceAdminStatus', 'warning', 'La configuración estará disponible después de activar la ampliación de certificados. No se ejecuta ninguna migración desde esta pantalla.'); return false; }
     }
-    issuanceNotice('issuanceAdminStatus', 'loading', 'Consultando la configuración de esta comunidad. Los borradores se conservan.');
+    issuanceNotice('issuanceAdminStatus', 'loading', 'Cargando datos guardados...');
     const work = (async () => {
         try {
             const data = (await api.request('/certificate-issuance/admin')).data;
@@ -141,19 +151,22 @@ async function loadIssuanceAdmin() {
                 || data.people.some(row => !issuanceUuid(row.id) || typeof row.full_name !== 'string' || typeof row.email !== 'string' || !Array.isArray(row.properties)
                     || row.properties.some(unit => !issuanceUuid(unit.id) || typeof unit.unit_number !== 'string') || !Array.isArray(row.residences)
                     || (row.version !== null && !/^[a-f0-9]{64}$/.test(row.version)) || (row.person !== null && (!row.person || typeof row.person.full_name !== 'string' || typeof row.person.rut !== 'string' || typeof row.person.active !== 'boolean')))) throw new Error('La respuesta de administración está incompleta');
-            const preserveIssuer = issuanceIssuerDirty(); const personDraft = issuancePersonBaseline ? issuancePersonDraft() : null;
-            const preservePerson = personDraft && !issuanceSame(personDraft, issuancePersonBaseline);
+            const selected = issuanceEl('certificateProfile').value;
+            const preserveIssuer = !replaceEdits && issuanceIssuerDirty(); const personDraft = issuancePersonBaseline ? issuancePersonDraft() : null;
+            const preservePerson = !replaceEdits && personDraft && !issuanceSame(personDraft, issuancePersonBaseline);
+            const remoteChanged = preserveIssuer && issuanceIssuerVersion !== data.issuer_version
+                || preservePerson && issuancePersonVersion !== (data.people.find(person => person.id === selected)?.version ?? null);
             issuanceAdminData = data;
             if (!preserveIssuer) {
                 for (const [key, id] of Object.entries(issuanceFields)) issuanceEl(id).value = data.issuer?.[key] || '';
                 issuanceEl('issuerDefaultLogo').checked = !data.issuer?.logo_file_id;
+                issuanceEl('issuerLogo').value = '';
                 issuanceIssuerVersion = data.issuer_version; issuanceIssuerBaseline = issuanceIssuerDraft();
             }
-            const selected = issuanceEl('certificateProfile').value;
             FormSelects.populate('certificateProfile', data.people.map(person => ({ value: person.id, label: person.full_name + ' · ' + person.email })), selected);
             if (!preservePerson) renderIssuancePerson(issuanceEl('certificateProfile').value);
-            issuanceNotice('issuanceAdminStatus', preserveIssuer || preservePerson ? 'warning' : 'ready', preserveIssuer || preservePerson
-                ? 'Consulta actualizada; el borrador y su versión original se conservaron. Si cambió el registro, Guardar rechazará la versión anterior.' : 'Configuración consultada. No se modificó información al abrir o actualizar.'); return true;
+            issuanceNotice('issuanceAdminStatus', remoteChanged ? 'warning' : 'ready', remoteChanged
+                ? 'La ficha cambió en otra sesión. Recargue los datos guardados antes de guardar.' : replaceEdits ? 'Datos guardados cargados.' : ''); return true;
         } catch (error) {
             if ([401, 403].includes(error.responseStatus)) clearIssuanceAccess();
             else { issuanceAdminData = null; issuanceNotice('issuanceAdminStatus', 'error', 'No se pudo verificar la configuración. Actualice antes de guardar. ' + error.message); }
@@ -196,8 +209,8 @@ async function saveIssuanceIssuer(event) {
         const result = (await api.request('/certificate-issuance/issuer', { method: 'PUT', body: JSON.stringify(payload) })).data;
         if (!result?.issuer || typeof result.version !== 'string') throw new Error('No se recibió una confirmación verificable');
         issuanceIssuerVersion = result.version; issuanceAdminData.issuer = result.issuer; issuanceIssuerBaseline = issuanceIssuerDraft(); issuanceEl('issuerLogo').value = '';
-        issuanceNotice('issuanceAdminStatus', 'success', result.changed ? 'Datos de emisión guardados en esta comunidad.' : 'Datos de emisión confirmados, sin repetir cambios.'); saved = true;
-    } catch (error) { if ([401, 403].includes(error.responseStatus)) clearIssuanceAccess(); issuanceNotice('issuanceAdminStatus', 'error', 'No se confirmó el guardado. Se conserva el borrador. ' + error.message); }
+        issuanceNotice('issuanceAdminStatus', 'success', result.changed ? 'Ficha de documentos guardada en esta comunidad.' : 'Ficha confirmada, sin cambios.'); saved = true;
+    } catch (error) { if ([401, 403].includes(error.responseStatus)) clearIssuanceAccess(); issuanceNotice('issuanceAdminStatus', error.outcomeUncertain ? 'warning' : 'error', error.outcomeUncertain ? 'No se pudo confirmar el guardado. Recargue los datos guardados antes de reintentar. ' + error.message : error.message); }
     finally { issuanceBusy(null); }
     if (saved) { await loadIssuance(); await loadIssuanceSigning(); }
 }
@@ -212,7 +225,7 @@ async function saveIssuancePerson(event) {
         if (!result?.person || typeof result.version !== 'string') throw new Error('No se recibió una confirmación verificable');
         const index = issuanceAdminData.people.findIndex(person => person.id === draft.profile_id); issuanceAdminData.people[index] = { ...issuanceAdminData.people[index], ...result };
         renderIssuancePerson(draft.profile_id); issuanceNotice('issuanceAdminStatus', 'success', result.changed ? 'Identidad y residencias verificadas guardadas. No se modificaron cuentas, permisos o propietarios.' : 'Verificación confirmada sin repetir cambios.'); saved = true;
-    } catch (error) { if ([401, 403].includes(error.responseStatus)) clearIssuanceAccess(); issuanceNotice('issuanceAdminStatus', 'error', 'No se confirmó la verificación. Se conserva el borrador. ' + error.message); }
+    } catch (error) { if ([401, 403].includes(error.responseStatus)) clearIssuanceAccess(); issuanceNotice('issuanceAdminStatus', error.outcomeUncertain ? 'warning' : 'error', error.outcomeUncertain ? 'No se pudo confirmar la verificación. Recargue los datos guardados antes de reintentar. ' + error.message : error.message); }
     finally { issuanceBusy(null); }
     if (saved) await loadIssuance();
 }
@@ -239,7 +252,7 @@ function issuanceSigningSecureOrigin(protocol = location.protocol, hostname = lo
     return protocol === 'https:' || ['localhost','127.0.0.1','[::1]','::1'].includes(hostname.toLowerCase());
 }
 function updateIssuanceSigningControls() {
-    const busy = !!issuanceAction || issuanceDenied || !!issuanceSignatureFlight;
+    const busy = !!issuanceAction || issuanceDenied || !!issuanceSignatureFlight || !!issuanceAdminFlight;
     const enabled = AppAuth.documentStorageAvailable !== false && issuanceSigningSecureOrigin() && !!issuanceSignatureData?.ready && issuanceSignatureData.encryption_ready && issuanceSignatureData.issuer_ready;
     for (const id of ['certificateSigningFile','certificateSigningPassword','certificateSigningConfirmed','saveCertificateSigningBtn']) issuanceEl(id).disabled = busy || !enabled;
     issuanceEl('refreshCertificateSigningBtn').disabled = busy || AppAuth.user?.role !== 'super_admin';
@@ -248,7 +261,7 @@ function updateIssuanceSigningControls() {
 }
 async function loadIssuanceSigning() {
     if (issuanceSignatureFlight) return issuanceSignatureFlight;
-    if (issuanceAction || issuanceDenied || AppAuth.user?.role !== 'super_admin' || !issuanceData?.ready) return false;
+    if (issuanceAction || issuanceAdminFlight || issuanceDenied || AppAuth.user?.role !== 'super_admin' || !issuanceData?.ready) return false;
     const work = (async () => {
         try {
             const data = (await api.request('/certificate-issuance/signing')).data;
@@ -268,7 +281,7 @@ async function loadIssuanceSigning() {
                 ? `Titular: ${data.certificate.name} · Vigencia hasta ${new Date(data.certificate.valid_until).toLocaleString('es-CL')} · Huella SHA-256: ${data.certificate.fingerprint}`
                 : data.responsible_name ? 'Responsable registrado: ' + data.responsible_name : 'Firma del sistema disponible. Puede configurar el certificado propio de esta comunidad cuando lo necesite.';
             const message = !issuanceSigningSecureOrigin() ? 'Para cargar credenciales reales, abra esta pantalla mediante HTTPS. No ingrese contraseñas de certificados por una conexión HTTP remota.'
-                : dirty ? 'Consulta actualizada; el borrador conserva su versión original. No se modificó la firma.'
+                : dirty ? 'Hay cambios de firma sin guardar. La consulta no los modificó.'
                     : !data.encryption_ready ? 'Firma del sistema disponible. Para cargar un certificado propio, el operador debe habilitar el almacén cifrado del servidor.'
                     : !data.issuer_ready ? 'Complete primero la ficha real del responsable para activar su firma electrónica.'
                         : data.configured && (!data.issuer_matches || !data.certificate_valid) ? 'La firma real necesita revisión por cambio de responsable o vigencia. No se sustituye por una firma simulada.'
@@ -286,7 +299,7 @@ async function loadIssuanceSigning() {
 }
 async function saveIssuanceSigning(event) {
     event.preventDefault();
-    if (!issuanceSigningSecureOrigin() || issuanceAction || issuanceSignatureFlight || issuanceDenied || !issuanceSignatureData?.encryption_ready || !issuanceSignatureData.issuer_ready || AppAuth.user?.role !== 'super_admin') return;
+    if (!issuanceSigningSecureOrigin() || issuanceAction || issuanceAdminFlight || issuanceSignatureFlight || issuanceDenied || !issuanceSignatureData?.encryption_ready || !issuanceSignatureData.issuer_ready || AppAuth.user?.role !== 'super_admin') return;
     const file = issuanceEl('certificateSigningFile').files[0];
     if (!file || !/\.(p12|pfx)$/i.test(file.name) || file.size > 1024 * 1024 || !issuanceEl('certificateSigningConfirmed').checked) { issuanceNotice('certificateSigningStatus', 'error', 'Seleccione un PKCS#12 de hasta 1 MB y confirme la autorización de su titular.'); return; }
     const form = new FormData(); form.set('file', file); form.set('passphrase', issuanceEl('certificateSigningPassword').value);
@@ -304,7 +317,7 @@ async function saveIssuanceSigning(event) {
     if (saved && !await loadIssuanceSigning() && !issuanceDenied) issuanceNotice('certificateSigningStatus', 'warning', 'La firma fue guardada, pero no se pudo actualizar su consulta. No vuelva a enviarla sin revisar.');
 }
 async function disableIssuanceSigning() {
-    if (issuanceAction || issuanceSignatureFlight || issuanceDenied || !issuanceSignatureData?.configured || !confirm('¿Desactivar el certificado propio y continuar con la firma del sistema? No se eliminan ni revocan documentos anteriores.')) return;
+    if (issuanceAction || issuanceAdminFlight || issuanceSignatureFlight || issuanceDenied || !issuanceSignatureData?.configured || !confirm('¿Desactivar el certificado propio y continuar con la firma del sistema? No se eliminan ni revocan documentos anteriores.')) return;
     issuanceBusy('signing'); let saved = false;
     try {
         const result = (await api.request('/certificate-issuance/signing', { method: 'DELETE', body: JSON.stringify({ expected_version: issuanceSignatureVersion }) })).data;

@@ -9,6 +9,7 @@ import path from 'node:path';
 import { chromium, type Browser } from 'playwright-core';
 import { TestDatabase, startTestApp, schema, schema8 } from './helpers.js';
 import { applyCertificateSchema, certificateMigrationPlan, CERTIFICATE_TABLES } from '../scr/config/certificateSchema.js';
+import { certificateRut } from '../scr/services/certificateIssuanceService.js';
 
 const issuer = { rut: '76.123.456-0', address: 'Calle de revisión 100', city: 'Santiago', responsible_name: 'Administración de revisión', responsible_rut: '12.345.678-5', responsible_title: 'Administrador' };
 const chromePath = [process.env.CHROME_PATH, 'C:/Program Files/Google/Chrome/Application/chrome.exe', 'C:/Program Files (x86)/Google/Chrome/Application/chrome.exe', '/usr/bin/google-chrome', '/usr/bin/chromium'].find((value): value is string => !!value && existsSync(value));
@@ -61,6 +62,17 @@ async function extractedText(bytes: Buffer) {
     return pages.join(' ').replace(/\s+/g, ' ');
   } finally { await task.destroy(); }
 }
+
+test('RUT check digits accept synthetic formatted variants including K and zero without weakening validation', () => {
+  for (const value of ['12.345.678-5', '123456785', '6-k', '76.123.456-0']) assert.doesNotThrow(() => certificateRut(value));
+  for (let index = 0; index < 1000; index++) {
+    const body = String(10000000 + index * 7919);
+    const sum = [...body].reduce((total, digit, position) => total + Number(digit) * (2 + (body.length - 1 - position) % 6), 0);
+    const check = (11 - sum % 11) % 11; const digit = check === 10 ? 'K' : String(check);
+    for (const value of [body + digit, body + '-' + digit, ' ' + body + '-' + digit.toLowerCase() + ' ', body.replace(/\B(?=(\d{3})+(?!\d))/g, '.') + '-' + digit]) assert.doesNotThrow(() => certificateRut(value));
+    assert.throws(() => certificateRut(body + '-' + (digit === '0' ? '1' : '0')), error => (error as Error).message.includes('verificador incorrecto'));
+  }
+});
 
 test('certificate schema eight creates empty local verification tables and preserves existing identities and financial records on repeat', async () => {
   const f = await fixture();
@@ -350,17 +362,97 @@ test('a resident sees only their request form while a forbidden refresh clears p
   } finally { await f.close(); }
 });
 
-test('admin refresh preserves an edited issuer and verification draft without rebasing a stale save', { skip: !chromePath }, async () => {
+test('stale issuer saves stay blocked and explicit reload only replaces confirmed unsaved edits', { skip: !chromePath }, async () => {
   const f = await uiFixture();
   try {
     await configure(f); await f.page.goto(f.app.base + '/pages/certificate-settings.html?community_id=' + f.community); await f.page.waitForLoadState('networkidle');
-    await f.page.locator('#issuerCity').fill('Borrador sin guardar'); await f.page.locator('#certificateProfile').selectOption(f.app.adminId); await f.page.locator('#verifiedPersonName').fill('Nombre pendiente de verificar');
+    await f.page.locator('#issuerCity').fill('Unsaved local city'); await f.page.locator('#certificateProfile').selectOption(f.app.adminId); await f.page.locator('#verifiedPersonName').fill('Unsaved verified name');
     const current = (await f.request('/api/certificate-issuance/admin')).body.data;
     assert.equal((await f.request('/api/certificate-issuance/issuer', 'PUT', { ...issuer, city: 'Cambio de otro administrador', expected_version: current.issuer_version })).status, 200);
-    await f.page.locator('#refreshIssuanceAdminBtn').click(); await f.page.waitForFunction(() => document.getElementById('issuanceAdminStatus')?.dataset.state === 'warning');
-    assert.equal(await f.page.locator('#issuerCity').inputValue(), 'Borrador sin guardar'); assert.equal(await f.page.locator('#verifiedPersonName').inputValue(), 'Nombre pendiente de verificar');
     await f.page.locator('#saveCertificateIssuerBtn').click(); await f.page.waitForFunction(() => document.getElementById('issuanceAdminStatus')?.dataset.state === 'error');
     assert.equal((await f.request('/api/certificate-issuance/admin')).body.data.issuer.city, 'Cambio de otro administrador');
+    assert.equal(await f.page.locator('#issuerCity').inputValue(), 'Unsaved local city');
+    assert.doesNotMatch(await f.page.locator('#issuanceAdminStatus').innerText(), /borrador/i);
+    let reads = 0;
+    f.page.on('request', request => { if (new URL(request.url()).pathname === '/api/certificate-issuance/admin') reads++; });
+    f.page.once('dialog', dialog => dialog.dismiss()); await f.page.locator('#refreshIssuanceAdminBtn').click();
+    assert.equal(reads, 0); assert.equal(await f.page.locator('#issuerCity').inputValue(), 'Unsaved local city');
+    assert.equal(await f.page.locator('#verifiedPersonName').inputValue(), 'Unsaved verified name');
+    f.page.once('dialog', dialog => dialog.accept()); await f.page.locator('#refreshIssuanceAdminBtn').click();
+    await f.page.waitForFunction(() => document.getElementById('issuanceAdminStatus')?.dataset.state === 'ready');
+    assert.equal(reads, 1); assert.equal(await f.page.locator('#issuerCity').inputValue(), 'Cambio de otro administrador');
+    assert.equal(await f.page.locator('#verifiedPersonName').inputValue(), 'Residente de revisión');
+    await f.page.locator('#issuerCity').fill('Saved after explicit reload');
+    await f.page.locator('#saveCertificateIssuerBtn').click(); await f.page.waitForFunction(() => document.getElementById('issuanceAdminStatus')?.dataset.state === 'success');
+    assert.equal((await f.request('/api/certificate-issuance/admin')).body.data.issuer.city, 'Saved after explicit reload');
+  } finally { await f.close(); }
+});
+
+test('document settings actions clearly save document facts and stay compact across viewports', { skip: !chromePath }, async () => {
+  const f = await uiFixture();
+  try {
+    await f.page.goto(f.app.base + '/pages/certificate-settings.html?community_id=' + f.community); await f.page.waitForLoadState('networkidle');
+    const labels = { saveCertificateIssuerBtn: 'Guardar ficha', refreshIssuanceAdminBtn: 'Recargar ficha', saveCertificateSigningBtn: 'Guardar y activar', refreshCertificateSigningBtn: 'Actualizar estado', disableCertificateSigningBtn: 'Desactivar firma' };
+    for (const [id, label] of Object.entries(labels)) assert.equal(await f.page.locator('#' + id).innerText(), label);
+    assert.match(await f.page.locator('#certificateAdministration > summary').innerText(), /documentos/);
+    for (const width of [806, 1280, 390]) {
+      await f.page.setViewportSize({ width, height: 800 });
+      const buttons = await f.page.evaluate(ids => ids.map(id => {
+        const node = document.getElementById(id)!; const box = node.getBoundingClientRect(); const style = getComputedStyle(node);
+        return { id, x: box.x, width: box.width, height: box.height, font: parseFloat(style.fontSize), weight: style.fontWeight };
+      }), Object.keys(labels));
+      for (const button of buttons) {
+        assert.ok(button.height <= (width <= 600 ? 44 : 38) && button.height >= (width <= 600 ? 44 : 36), JSON.stringify({ viewportWidth: width, ...button }));
+        assert.ok(button.width <= 240 && button.x >= 0 && button.x + button.width <= width, button.id);
+        assert.equal(button.font, 14); assert.equal(button.weight, '600');
+      }
+    }
+  } finally { await f.close(); }
+});
+
+test('ordinary administration reads preserve unsaved input without hypothetical conflict warnings or writes', { skip: !chromePath }, async () => {
+  const f = await uiFixture();
+  try {
+    await configure(f); await f.page.goto(f.app.base + '/pages/certificate-settings.html?community_id=' + f.community); await f.page.waitForLoadState('networkidle');
+    const before = (await f.request('/api/certificate-issuance/admin')).body.data;
+    await f.page.locator('#issuerCity').fill('Unsaved local city');
+    await f.page.evaluate(async () => { await (window as any).loadIssuanceAdmin(); });
+    assert.equal(await f.page.locator('#issuerCity').inputValue(), 'Unsaved local city');
+    assert.equal(await f.page.locator('#issuanceAdminStatus').getAttribute('data-state'), 'ready');
+    assert.equal(await f.page.locator('#issuanceAdminStatus').isHidden(), true);
+    assert.deepEqual((await f.request('/api/certificate-issuance/admin')).body.data, before);
+  } finally { await f.close(); }
+});
+
+test('failed explicit reload keeps entered values and blocks edits until the pending read finishes', { skip: !chromePath }, async () => {
+  const f = await uiFixture(); let release!: () => void; const held = new Promise<void>(resolve => { release = resolve; });
+  try {
+    await configure(f); await f.page.goto(f.app.base + '/pages/certificate-settings.html?community_id=' + f.community); await f.page.waitForLoadState('networkidle');
+    await f.page.locator('#issuerCity').fill('Unsaved local city');
+    await f.page.route('**/api/certificate-issuance/admin', async route => { await held; await route.fulfill({ status: 503, contentType: 'application/json', body: JSON.stringify({ success: false, error: 'Isolated administration read failure' }) }); });
+    const request = f.page.waitForRequest('**/api/certificate-issuance/admin');
+    f.page.once('dialog', dialog => dialog.accept()); await f.page.locator('#refreshIssuanceAdminBtn').click(); await request;
+    assert.equal(await f.page.locator('#issuerCity').isDisabled(), true); assert.equal(await f.page.locator('#saveCertificateIssuerBtn').isDisabled(), true);
+    release(); await f.page.waitForFunction(() => document.getElementById('issuanceAdminStatus')?.dataset.state === 'error');
+    assert.equal(await f.page.locator('#issuerCity').inputValue(), 'Unsaved local city');
+    assert.doesNotMatch(await f.page.locator('#issuanceAdminStatus').innerText(), /borrador|versión original/i);
+    assert.equal((await f.request('/api/certificate-issuance/admin')).body.data.issuer.city, issuer.city);
+  } finally { release(); await f.close(); }
+});
+
+test('invalid responsible check digits do not save a document record and corrected synthetic input saves normally', { skip: !chromePath }, async () => {
+  const f = await uiFixture();
+  try {
+    await f.page.goto(f.app.base + '/pages/certificate-settings.html?community_id=' + f.community); await f.page.waitForLoadState('networkidle');
+    for (const [id, value] of Object.entries({ issuerRut: issuer.rut, issuerAddress: issuer.address, issuerCity: issuer.city, issuerName: issuer.responsible_name, issuerResponsibleRut: '12.345.678-0', issuerTitle: issuer.responsible_title })) await f.page.locator('#' + id).fill(value);
+    await f.page.locator('#saveCertificateIssuerBtn').click(); await f.page.waitForFunction(() => document.getElementById('issuanceAdminStatus')?.dataset.state === 'error');
+    assert.match(await f.page.locator('#issuanceAdminStatus').innerText(), /RUT del responsable/);
+    assert.doesNotMatch(await f.page.locator('#issuanceAdminStatus').innerText(), /borrador/i);
+    assert.equal(await f.page.locator('#issuerResponsibleRut').inputValue(), '12.345.678-0');
+    assert.equal((await f.request('/api/certificate-issuance/admin')).body.data.issuer, null);
+    await f.page.locator('#issuerResponsibleRut').fill(issuer.responsible_rut);
+    await f.page.locator('#saveCertificateIssuerBtn').click(); await f.page.waitForFunction(() => document.getElementById('issuanceAdminStatus')?.dataset.state === 'success');
+    assert.equal((await f.request('/api/certificate-issuance/admin')).body.data.issuer.responsible_rut, issuer.responsible_rut);
   } finally { await f.close(); }
 });
 

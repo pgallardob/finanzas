@@ -2,7 +2,7 @@
 
 El superadmin ingresa estos datos en la aplicación; no se pide una cantidad por chat ni se usa el lote de prueba como capacidad.
 
-**Estado:** Neon usa el esquema 6, aplicado con autorización. Están disponibles la [independencia estricta y las asignaciones por cuenta](COMMUNITY_ISOLATION.md); las nuevas configuraciones y su revisión real corresponden al usuario, sin cantidades ni ejemplos impuestos por el agente.
+**Estado actual:** la instalación publicada usa el esquema **10**, que incluye la independencia de comunidades incorporada en la versión 6. Están disponibles la [independencia estricta y las asignaciones por cuenta](COMMUNITY_ISOLATION.md); las nuevas configuraciones y su revisión real corresponden al usuario, sin cantidades ni ejemplos impuestos por el agente. No repetir migraciones para registrar una comunidad.
 
 ## En la aplicación
 
@@ -27,6 +27,8 @@ Si la recarga falla, muestra el error y conserva el formulario para reintentar. 
 ## Registrar otras comunidades
 
 **Nueva comunidad** abre un formulario vacío para nombre, tipo y cantidades propias. **Crear comunidad** registra esos datos y la muestra en el listado, sin reemplazar la comunidad en uso. Los registros adicionales se pueden consultar y corregir desde **Ver / editar registro**.
+
+**Configurar ficha de documentos** es un paso diferente, para la comunidad ya registrada y seleccionada. **Guardar ficha** conserva RUT, domicilio y responsable para sus documentos; no registra otra comunidad ni modifica sus cantidades. **Recargar ficha** solicita confirmación antes de descartar campos sin guardar. Ver la [ficha de documentos](CERTIFICADOS.md#ficha-única-de-comunidad--fuera-del-trámite-del-solicitante).
 
 ### Buscar entre muchas comunidades
 
@@ -83,6 +85,6 @@ Datos inválidos o vinculaciones incompletas producen `400`; un cargo distinto d
 
 ## Actualización aplicada
 
-Neon usa el esquema 6. La actualización previa de catálogo a 5 conservó los datos existentes; la nueva actualización de aislamiento se aplicó únicamente con `db:migrate:isolation --apply`, tras respaldo y comparación de integridad de 24 tablas. No se repitieron `db:setup`, bootstrap ni semillas, ni se eligieron capacidades, números o importes. Ninguna migración debe repetirse para revisar la pantalla.
+La instalación vigente usa el esquema **10**. Como antecedente histórico, la actualización de catálogo a 5 conservó los datos existentes y la de aislamiento a 6 se aplicó con `db:migrate:isolation --apply`, tras respaldo y comparación de integridad de 24 tablas. No se repitieron `db:setup`, bootstrap ni semillas, ni se eligieron capacidades, números o importes. Esos pasos ya se completaron: ninguna migración debe repetirse para revisar esta pantalla o crear una comunidad.
 
 El propietario legal se conserva separado del ocupante actual. Las bajas con archivo separado y sus límites están en [OWNERS.md](OWNERS.md). La revisión de negocio y la concurrencia entre conexiones reales siguen pendientes; las pruebas aisladas no equivalen a su aceptación.
