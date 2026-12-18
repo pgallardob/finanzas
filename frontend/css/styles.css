@@ -413,18 +413,17 @@ table button[title]:disabled { cursor: not-allowed; }
     .home-workspace {
         --workspace-gap: clamp(12px, 2vw, 24px);
         display: grid;
-        grid-template-columns: minmax(13rem, 1fr) minmax(0, 2.7fr);
-        grid-template-areas: "rail directory" "head directory" "feature directory" "operating operating";
-        grid-template-rows: min-content min-content 1fr auto;
+        grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-areas: "head rail" "directory directory" "operating operating";
         align-items: start;
         gap: var(--workspace-gap);
-        max-width: 80rem;
+        max-width: 96rem;
         margin-inline: auto;
         padding: clamp(16px, 2.5vw, 32px);
     }
 
-    .home-rail { grid-area: rail; min-width: 0; }
-    .home-rail ol { margin-top: 4px; }
+    .home-rail { grid-area: rail; min-width: 0; align-self: end; }
+    .home-rail ol { display: flex; flex-wrap: wrap; gap: 0 12px; margin-top: 4px; }
     .home-rail a {
         display: flex;
         align-items: center;
@@ -465,24 +464,17 @@ table button[title]:disabled { cursor: not-allowed; }
     .home-card-description { color: var(--work-muted); font-size: .8125rem; line-height: 1.35; overflow-wrap: anywhere; }
 
     .home-workspace .home-feature {
-        grid-area: feature;
-        display: block;
-        padding: 10px 12px;
         color: var(--work-ink);
-        background: #fff;
         border-inline-start: 3px solid var(--work-accent);
-        border-block: 1px solid var(--work-line);
     }
-    .home-feature .home-card-title { font-size: 1.125rem; margin-block: 4px 2px; }
     .home-feature-art { display: none; }
     .home-workspace .home-feature:is(:hover, :focus-visible) { background: #e0e7ff; }
 
     .home-menu {
         grid-area: directory;
         display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        column-gap: var(--workspace-gap);
-        row-gap: 12px;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 12px var(--workspace-gap);
         min-width: 0;
         background: #fff;
         border-block-start: 2px solid var(--work-accent);
@@ -490,26 +482,30 @@ table button[title]:disabled { cursor: not-allowed; }
     }
     .home-menu > :is(p, h3) { grid-column: 1 / -1; }
     .home-menu > h3 { font-size: clamp(1.375rem, 1.15rem + 1vw, 2rem); font-weight: 750; line-height: 1.15; letter-spacing: -.025em; margin-top: -8px; }
-    .home-group { min-width: 0; }
-    .home-group > h4 { border-block-start: 1px solid var(--work-muted); padding: 8px 0 4px; }
-    .home-links .card-hover {
-        display: grid;
-        grid-template-columns: 1.125rem minmax(0, 6.75rem) minmax(0, 1fr);
-        align-items: center;
-        column-gap: 8px;
-        padding: 6px 4px;
-        border-block-end: 1px solid var(--work-line);
-    }
-    /* Keep the group label in the accessible name. */
-    .home-links .home-card-label > span {
+    /* Preserve semantic groups without reserving empty rows in the module grid. */
+    .home-group, .home-links { display: contents; }
+    .home-group > h4 {
         position: absolute;
         width: 1px;
         height: 1px;
+        padding: 0;
+        margin: -1px;
         overflow: hidden;
         clip-path: inset(50%);
         white-space: nowrap;
     }
-    .home-links .card-hover:is(:hover, :focus-visible) { background: #eff6ff; }
+    .home-menu .card-hover {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: auto auto 1fr;
+        align-content: start;
+        gap: 6px;
+        min-height: 112px;
+        padding: 12px;
+        border-block-end: 1px solid var(--work-line);
+        background: #f8fafc;
+    }
+    .home-menu .card-hover:is(:hover, :focus-visible) { background: #eff6ff; }
     .home-workspace .card-hover:is(:hover, :focus-visible) .home-card-title { text-decoration: underline; text-underline-offset: .14em; }
 
     .home-operating { grid-area: operating; min-width: 0; }
@@ -527,21 +523,23 @@ table button[title]:disabled { cursor: not-allowed; }
     .home-chart > canvas { max-width: 100%; }
 }
 
-@media screen and (max-width: 900px) {
+@media screen and (min-width: 1400px) {
+    .home-menu { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+
+@media screen and (max-width: 1000px) {
     .home-workspace {
         grid-template-columns: minmax(0, 1fr);
-        grid-template-areas: "rail" "head" "feature" "directory" "operating";
-        grid-template-rows: auto;
+        grid-template-areas: "head" "rail" "directory" "operating";
     }
-    .home-rail ol { display: flex; gap: 0 12px; flex-wrap: wrap; margin-top: 0; }
-    .home-menu { grid-template-columns: minmax(0, 1fr); }
-    .home-links .card-hover { grid-template-columns: 1.125rem minmax(6rem, 1fr) minmax(0, 1.6fr); }
+    .home-menu { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .home-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 @media screen and (max-width: 600px) {
     .home-page > header > div { padding-block: 10px; }
     .home-header-actions .btn { padding-inline: 8px; font-size: .8125rem; }
+    .home-menu { grid-template-columns: minmax(0, 1fr); }
     .home-charts { grid-template-columns: minmax(0, 1fr); }
 }
 

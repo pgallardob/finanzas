@@ -53,30 +53,30 @@
             <p>Seleccione una opción para gestionar</p>
         </div>
 
-        <a href="pages/dashboard.html" class="card-hover home-feature">
-            <div class="home-card-label">
-                <i class="bi bi-speedometer2 text-4xl text-blue-500" aria-hidden="true"></i>
-                <span class="bg-blue-100 text-blue-800 text-xs font-semibold px-2 py-1 rounded">Principal</span>
-            </div>
-            <h3 class="home-card-title">Dashboard</h3>
-            <p class="home-card-description">Visualización de estadísticas y gráficos financieros</p>
-            <svg class="home-feature-art" viewBox="0 0 310 170" preserveAspectRatio="xMaxYMid slice" aria-hidden="true" focusable="false">
-                <defs><pattern id="vestibule-hatch" width="5" height="5" patternUnits="userSpaceOnUse"><path d="M1 0v5" stroke="#94a3b8" stroke-opacity=".45"/></pattern></defs>
-                <path d="M108 0h202v170H9z" fill="#293449"/>
-                <path d="M122 18h188v152H40z" fill="url(#vestibule-hatch)"/>
-                <path d="M149 33h110v108H94z" fill="#111827" stroke="#94a3b8"/>
-                <path d="M156 45h87v85H112z" fill="#3730a3" stroke="#a5b4fc"/>
-                <path d="M166 56h63v65h-98z" fill="#64748b"/>
-                <path d="M174 64h43v50h-70z" fill="#cbd5e1"/>
-                <path d="M181 70h29v44h-45z" fill="#1e293b"/>
-                <path d="M259 33l51-33m-51 141 51 29M52 156h258m-28-126v111m-4-110h8m-8 109h8" fill="none" stroke="#94a3b8"/>
-                <circle cx="295" cy="147" r="3" fill="#5eead4"/>
-            </svg>
-        </a>
-
         <section id="inicio-directorio" class="home-menu" tabindex="-1" aria-labelledby="home-directory-title">
             <p class="workspace-sign">Índice de módulos</p>
             <h3 id="home-directory-title">Directorio operativo</h3>
+            <a href="pages/dashboard.html" class="card-hover home-feature">
+                <div class="home-card-label">
+                    <i class="bi bi-speedometer2 text-4xl text-blue-500" aria-hidden="true"></i>
+                    <span class="bg-blue-100 text-blue-800 text-xs font-semibold px-2 py-1 rounded">Principal</span>
+                </div>
+                <h4 class="home-card-title">Dashboard</h4>
+                <p class="home-card-description">Visualización de estadísticas y gráficos financieros</p>
+                <svg class="home-feature-art" viewBox="0 0 310 170" preserveAspectRatio="xMaxYMid slice" aria-hidden="true" focusable="false">
+                    <defs><pattern id="vestibule-hatch" width="5" height="5" patternUnits="userSpaceOnUse"><path d="M1 0v5" stroke="#94a3b8" stroke-opacity=".45"/></pattern></defs>
+                    <path d="M108 0h202v170H9z" fill="#293449"/>
+                    <path d="M122 18h188v152H40z" fill="url(#vestibule-hatch)"/>
+                    <path d="M149 33h110v108H94z" fill="#111827" stroke="#94a3b8"/>
+                    <path d="M156 45h87v85H112z" fill="#3730a3" stroke="#a5b4fc"/>
+                    <path d="M166 56h63v65h-98z" fill="#64748b"/>
+                    <path d="M174 64h43v50h-70z" fill="#cbd5e1"/>
+                    <path d="M181 70h29v44h-45z" fill="#1e293b"/>
+                    <path d="M259 33l51-33m-51 141 51 29M52 156h258m-28-126v111m-4-110h8m-8 109h8" fill="none" stroke="#94a3b8"/>
+                    <circle cx="295" cy="147" r="3" fill="#5eead4"/>
+                </svg>
+            </a>
+
             <section class="home-group">
                 <h4 class="workspace-sign">Personas y unidades</h4>
                 <div class="home-links">
@@ -177,7 +177,7 @@
                     </a>
                 </div>
             </section>
-            <section class="home-group" id="inicio-cuenta" tabindex="-1">
+            <section class="home-group">
                 <h4 class="workspace-sign">Cuenta y documentos</h4>
                 <div class="home-links">
                     <a href="pages/portal.html" data-permission="portal.read" class="card-hover">
@@ -197,7 +197,7 @@
                         <div class="home-card-label"><i class="bi bi-patch-check text-4xl text-teal-500" aria-hidden="true"></i><span class="bg-teal-100 text-teal-800 text-xs font-semibold px-2 py-1 rounded">Documentos</span></div>
                         <h5 class="home-card-title">Certificados</h5><p class="home-card-description">Elegir, emitir, descargar e imprimir certificados y comprobantes</p>
                     </a>
-                    <a href="change-password.html" class="card-hover">
+                    <a href="change-password.html" class="card-hover" id="inicio-cuenta">
                         <div class="home-card-label"><i class="bi bi-key text-4xl text-blue-500" aria-hidden="true"></i><span class="bg-blue-100 text-blue-800 text-xs font-semibold px-2 py-1 rounded">Acceso</span></div>
                         <h5 class="home-card-title">Mi contraseña</h5><p class="home-card-description">Cambiar su contraseña de acceso</p>
                     </a>
