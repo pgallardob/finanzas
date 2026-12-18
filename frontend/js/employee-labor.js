@@ -15,6 +15,16 @@ window.EmployeeLabor = (() => {
     const current = (rut, generation) => state.rut === rut && state.generation === generation;
     const notice = text => { el('employeeLaborNotice').textContent = text; };
     const card = html => `<div class="employees-labor-card">${html}</div>`;
+    let contractRutEpoch = 0;
+
+    async function loadContractRutChoices(rut, generation) {
+        const scope = RutPicker.scope(); const epoch = ++contractRutEpoch;
+        for (const id of ['contractEmployerRut', 'contractRepresentativeRut']) RutPicker.set(id, []);
+        const records = await RutPicker.sources(['issuer', 'responsible', 'owners', 'tenants', 'employees']);
+        if (!current(rut, generation) || epoch !== contractRutEpoch || scope !== RutPicker.scope()) return;
+        RutPicker.set('contractEmployerRut', records.filter(row => row.rut_source === 'issuer'));
+        RutPicker.set('contractRepresentativeRut', records.filter(row => row.rut_source !== 'issuer'));
+    }
 
     function controls() {
         for (const node of document.querySelectorAll('#contractsModal [data-labor-close],#contractsModal .tab-btn,#licensesList input[type=file],#vacationsList [data-cancel-vacation]')) node.disabled = state.busy;
@@ -54,6 +64,7 @@ window.EmployeeLabor = (() => {
         for (const id of ['payrollsList', 'contractsList', 'licensesList', 'contractDraftsList', 'vacationsList']) el(id).textContent = 'Cargando...';
         openModal('contractsModal'); document.body.style.overflow = 'hidden'; switchTab('payrolls'); el('closeEmployeeHistory').focus();
         await capabilities(rut, generation); if (!current(rut, generation)) return;
+        void loadContractRutChoices(rut, generation);
         const loaded = await Promise.all([payrolls(rut, generation), contracts(rut, generation), licenses(rut, generation), vacations(rut, generation)]);
         if (current(rut, generation)) { notice(loaded.every(Boolean) ? 'Consultas del empleado seleccionado actualizadas.' : 'Algunas consultas no están disponibles. Reabra el historial para verificarlo completo.'); controls(); }
     }
@@ -94,6 +105,7 @@ window.EmployeeLabor = (() => {
     }
     function openContract() {
         if (state.busy || !state.ready || !AppAuth.can('staff.write')) return;
+        void loadContractRutChoices(state.rut, state.generation);
         if (!state.initialized.contract) { el('newContractForm').reset(); el('contractDocumentDate').value = new Date().toLocaleDateString('sv-SE'); el('contractEmploymentStart').value = currentHistoryEmployee.start_date || ''; el('contractWorkerEmail').value = currentHistoryEmployee.email || ''; state.initialized.contract = true; }
         el('newContractForm').classList.remove('hidden'); contractTypeChanged(); el('contractType').focus();
     }

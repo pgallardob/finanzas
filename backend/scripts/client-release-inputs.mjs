@@ -67,6 +67,7 @@ const frontend = [
   'js/properties.js',
   'js/register.js',
   'js/reports.js',
+  'js/rut-picker.js',
   'js/reset-password.js',
   'js/role-privileges.js',
   'js/shared.js',

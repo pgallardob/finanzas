@@ -112,6 +112,7 @@ function loadExpenses() {
 }
 
 async function refreshExpenseData() {
+    window.RutPicker?.set('newExpenseProviderRut', []);
     const tbody = document.getElementById('expensesTableBody');
     expenseState = 'loading'; document.getElementById('expensesStatus').textContent = 'Actualizando egresos y catálogos...';
     document.getElementById('expensesStatus').dataset.state = 'loading'; updateExpenseControls();
@@ -120,6 +121,7 @@ async function refreshExpenseData() {
         const [expenses, providers, categories] = await Promise.allSettled([apiRequest('/expenses'), apiRequest('/providers'), apiRequest('/expense-categories')]);
         expenseCatalogReady = providers.status === 'fulfilled' && categories.status === 'fulfilled';
         if (providers.status === 'fulfilled') allProviders = providers.value.data || [];
+        RutPicker.set('newExpenseProviderRut', providers.status === 'fulfilled' ? providers.value.data || [] : []);
         if (categories.status === 'fulfilled') allCategories = categories.value.data || [];
         populateProviderSelect(); populateCategorySelect();
         if (expenses.status === 'rejected') throw expenses.reason;

@@ -5,6 +5,13 @@ html { scroll-padding-top: var(--community-scope-height, 0px); }
 .document-storage-unavailable { opacity: .6; cursor: not-allowed; }
 a.document-storage-unavailable::after, button.document-storage-unavailable::after { content: ' · No disponible'; font-size: .85em; }
 
+.rut-picker { position: relative; min-width: 0; }
+.rut-picker > input.form-input[data-rut-picker-available="true"] { padding-right: 32px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath d='m4 6 4 4 4-4' fill='none' stroke='%23475569' stroke-width='1.5'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 10px center; }
+.rut-picker-options { position: absolute; inset-inline: 0; top: calc(100% + 4px); z-index: 50; max-height: 224px; overflow-y: auto; border: 1px solid #94a3b8; border-radius: 6px; background: #fff; color: #0f172a; box-shadow: 0 4px 12px #0f172a1a; }
+.rut-picker-options [role="option"] { padding: 8px 12px; cursor: pointer; overflow-wrap: anywhere; }
+.rut-picker-options [role="option"]:is(:hover, [aria-selected="true"]) { background: #e0e7ff; color: #1e3a8a; }
+.vest-input-pane:has(.rut-picker:focus-within) { z-index: 20; }
+
 .community-scope-bar { position: sticky; top: 0; z-index: 30; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px 16px; background: #eff6ff; border-bottom: 1px solid #93c5fd; color: #172554; font: 14px/1.4 Arial,sans-serif; }
 .community-scope-bar label { font-weight: 700; }
 .unit-state-tags { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0; font-size: 12px; font-weight: 600; line-height: 1.5; white-space: normal; }

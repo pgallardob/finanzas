@@ -168,6 +168,7 @@ window.AppAuth = (() => {
         try {
             await import('/js/unit-states.js');
             await import('/js/document-storage.js');
+            await import('/js/rut-picker.js');
             const response = await fetch('/api/auth/me', { credentials: 'same-origin', cache: 'no-store' });
             const result = await response.json();
             if (response.status === 401) { window.location.replace('/login.html'); return null; }

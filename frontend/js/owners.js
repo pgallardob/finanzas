@@ -57,6 +57,7 @@ function setDirectoryStatus(message, state) {
 async function loadDirectory() {
     if (directoryLoading) return;
     directoryLoading = true;
+    for (const id of ['filterRut', 'ownerRut', 'tenantRut']) window.RutPicker?.set(id, []);
     const controls = document.querySelectorAll('[data-directory-action]');
     controls.forEach(button => { button.disabled = true; });
     document.getElementById('directoryContent').setAttribute('aria-busy', 'true');
@@ -83,6 +84,9 @@ async function loadDirectory() {
         applyFilters(false);
         document.getElementById('connectionNotice')?.remove();
         setDirectoryStatus('Contactos y unidades actualizados.', 'ready');
+        RutPicker.set('ownerRut', allOwners);
+        RutPicker.set('tenantRut', allTenants, { label: 'RUT del arrendatario' });
+        RutPicker.set('filterRut', currentTab === 'owners' ? allOwners : allTenants);
     } catch (error) {
         setDirectoryStatus('No se pudo actualizar. Los datos pueden estar desactualizados; use Actualizar para reintentar.', 'error');
         showToast(error.message || 'No se pudieron cargar los contactos', 'error');
@@ -109,6 +113,7 @@ function switchTab(tab) {
         ? 'Contactos y sus unidades en la comunidad actual'
         : 'Contactos de arrendatarios registrados en la comunidad actual';
     clearFilters();
+    RutPicker.set('filterRut', document.getElementById('directoryStatus').dataset.state === 'ready' ? (owners ? allOwners : allTenants) : []);
     AppAuth.applyPermissions();
 }
 

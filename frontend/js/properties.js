@@ -60,6 +60,7 @@ function setPropertyStatus(message, state) {
 async function loadProperties() {
     if (propertiesLoading) return;
     propertiesLoading = true;
+    window.RutPicker?.set('filterOwnerRut', []);
     document.getElementById('propertiesContent').setAttribute('aria-busy', 'true');
     document.querySelectorAll('[data-property-action]').forEach(button => { button.disabled = true; });
     setPropertyStatus('Actualizando unidades...', 'loading');
@@ -78,6 +79,7 @@ async function loadProperties() {
         allProperties = properties.value.data;
         ownersAvailable = owners.status === 'fulfilled' && AppAuth.can('owners.read');
         if (owners.status === 'fulfilled') allOwners = owners.value.data;
+        RutPicker.set('filterOwnerRut', [...(owners.status === 'fulfilled' ? owners.value.data : []), ...RutPicker.references(allProperties)]);
         healthVerified = health.status === 'fulfilled';
         unitStatesReady = healthVerified && health.value.data.unitStatesReady === true;
         communityConfigured = community.status === 'fulfilled' && community.value.data.configured === true;

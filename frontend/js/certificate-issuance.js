@@ -13,6 +13,7 @@ let issuanceSignatureData = null;
 let issuanceSignatureVersion = null;
 let issuanceSignatureIssuerVersion = null;
 let issuanceSignatureFlight = null;
+let issuanceRutChoiceEpoch = 0;
 const issuanceEl = id => document.getElementById(id);
 const issuanceFields = { rut: 'issuerRut', address: 'issuerAddress', city: 'issuerCity', responsible_name: 'issuerName', responsible_rut: 'issuerResponsibleRut', responsible_title: 'issuerTitle' };
 const issuanceSame = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -76,6 +77,8 @@ function issuanceBusy(action) {
     issuanceAction = action; updateIssuanceControls(); return true;
 }
 function clearIssuanceAccess() {
+    issuanceRutChoiceEpoch++;
+    for (const id of ['issuerRut', 'issuerResponsibleRut', 'verifiedPersonRut']) window.RutPicker?.set(id, []);
     issuanceDenied = true; issuanceData = null; issuanceAdminData = null; issuanceIssuerBaseline = null; issuancePersonBaseline = null; issuancePersonVersion = null;
     issuanceSignatureData = null; issuanceSignatureVersion = null; issuanceSignatureIssuerVersion = null;
     for (const id of ['certificateRequestForm', 'certificateIssuerForm', 'certificatePersonForm', 'certificateSigningForm']) issuanceEl(id).reset();
@@ -157,6 +160,8 @@ async function loadIssuanceAdmin({ replaceEdits = false } = {}) {
             const remoteChanged = preserveIssuer && issuanceIssuerVersion !== data.issuer_version
                 || preservePerson && issuancePersonVersion !== (data.people.find(person => person.id === selected)?.version ?? null);
             issuanceAdminData = data;
+            populateIssuanceRutChoices(data);
+            void loadIssuanceRutChoices(data);
             if (!preserveIssuer) {
                 for (const [key, id] of Object.entries(issuanceFields)) issuanceEl(id).value = data.issuer?.[key] || '';
                 issuanceEl('issuerDefaultLogo').checked = !data.issuer?.logo_file_id;
@@ -169,12 +174,23 @@ async function loadIssuanceAdmin({ replaceEdits = false } = {}) {
                 ? 'La ficha cambió en otra sesión. Recargue los datos guardados antes de guardar.' : replaceEdits ? 'Datos guardados cargados.' : ''); return true;
         } catch (error) {
             if ([401, 403].includes(error.responseStatus)) clearIssuanceAccess();
-            else { issuanceAdminData = null; issuanceNotice('issuanceAdminStatus', 'error', 'No se pudo verificar la configuración. Actualice antes de guardar. ' + error.message); }
+            else { issuanceAdminData = null; populateIssuanceRutChoices(null); issuanceNotice('issuanceAdminStatus', 'error', 'No se pudo verificar la configuración. Actualice antes de guardar. ' + error.message); }
             return false;
         }
     })();
     issuanceAdminFlight = work; updateIssuanceControls();
     try { return await work; } finally { if (issuanceAdminFlight === work) issuanceAdminFlight = null; updateIssuanceControls(); }
+}
+function populateIssuanceRutChoices(data, contacts = []) {
+    const verified = (data?.people || []).map(row => row.person?.rut).filter(Boolean);
+    RutPicker.set('issuerRut', [data?.issuer?.rut]);
+    RutPicker.set('issuerResponsibleRut', [data?.issuer?.responsible_rut, ...verified, ...contacts]);
+    RutPicker.set('verifiedPersonRut', [...verified, ...contacts]);
+}
+async function loadIssuanceRutChoices(data) {
+    const epoch = ++issuanceRutChoiceEpoch; const scope = RutPicker.scope();
+    const contacts = await RutPicker.sources(['owners', 'tenants', 'employees']);
+    if (epoch === issuanceRutChoiceEpoch && data === issuanceAdminData && !issuanceDenied && scope === RutPicker.scope()) populateIssuanceRutChoices(data, contacts);
 }
 function renderIssuancePerson(id) {
     const row = issuanceAdminData?.people.find(person => person.id === id);
@@ -209,6 +225,7 @@ async function saveIssuanceIssuer(event) {
         const result = (await api.request('/certificate-issuance/issuer', { method: 'PUT', body: JSON.stringify(payload) })).data;
         if (!result?.issuer || typeof result.version !== 'string') throw new Error('No se recibió una confirmación verificable');
         issuanceIssuerVersion = result.version; issuanceAdminData.issuer = result.issuer; issuanceIssuerBaseline = issuanceIssuerDraft(); issuanceEl('issuerLogo').value = '';
+        populateIssuanceRutChoices(issuanceAdminData); void loadIssuanceRutChoices(issuanceAdminData);
         issuanceNotice('issuanceAdminStatus', 'success', result.changed ? 'Ficha de documentos guardada en esta comunidad.' : 'Ficha confirmada, sin cambios.'); saved = true;
     } catch (error) { if ([401, 403].includes(error.responseStatus)) clearIssuanceAccess(); issuanceNotice('issuanceAdminStatus', error.outcomeUncertain ? 'warning' : 'error', error.outcomeUncertain ? 'No se pudo confirmar el guardado. Recargue los datos guardados antes de reintentar. ' + error.message : error.message); }
     finally { issuanceBusy(null); }
@@ -225,6 +242,7 @@ async function saveIssuancePerson(event) {
         if (!result?.person || typeof result.version !== 'string') throw new Error('No se recibió una confirmación verificable');
         const index = issuanceAdminData.people.findIndex(person => person.id === draft.profile_id); issuanceAdminData.people[index] = { ...issuanceAdminData.people[index], ...result };
         renderIssuancePerson(draft.profile_id); issuanceNotice('issuanceAdminStatus', 'success', result.changed ? 'Identidad y residencias verificadas guardadas. No se modificaron cuentas, permisos o propietarios.' : 'Verificación confirmada sin repetir cambios.'); saved = true;
+        populateIssuanceRutChoices(issuanceAdminData); void loadIssuanceRutChoices(issuanceAdminData);
     } catch (error) { if ([401, 403].includes(error.responseStatus)) clearIssuanceAccess(); issuanceNotice('issuanceAdminStatus', error.outcomeUncertain ? 'warning' : 'error', error.outcomeUncertain ? 'No se pudo confirmar la verificación. Recargue los datos guardados antes de reintentar. ' + error.message : error.message); }
     finally { issuanceBusy(null); }
     if (saved) await loadIssuance();

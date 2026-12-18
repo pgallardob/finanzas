@@ -74,6 +74,7 @@ function loadHistoryData() {
         }
         const scope = AppAuth.communityId;
         historyState = 'loading'; updateHistoryControls();
+        window.RutPicker?.set('filterSearch', [], { label: 'RUT de los registros del historial' });
         historyEl('historyDataNotice').textContent = 'Consultando los registros de esta comunidad...';
         if (!historyLoaded) renderHistoryUnavailable();
         try {
@@ -81,6 +82,7 @@ function loadHistoryData() {
             if (scope !== AppAuth.communityId) throw new Error('La comunidad cambió durante la consulta');
             if (responses.some(response => !Array.isArray(response.data))) throw new Error('Respuesta de historial incompleta');
             [allPayments, allExpenses, allOwners, allProperties, allEmployees, allPayslips, allCharges] = responses.map(response => response.data);
+            RutPicker.set('filterSearch', RutPicker.references(responses.flatMap(response => response.data)), { label: 'RUT de los registros del historial' });
             historyScope = scope; historyLoaded = true; historyState = 'ready';
             historyLoadedAt = new Date().toLocaleString('es-CL', { timeZone: 'America/Santiago' });
             historyEl('historyDataNotice').textContent = `Registros autorizados consultados. Última carga: ${historyLoadedAt} (hora de Santiago). Los filtros se conservaron.`;

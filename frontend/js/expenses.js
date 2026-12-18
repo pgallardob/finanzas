@@ -29,9 +29,12 @@ async function loadExpenses() {
 }
 
 async function loadProviders() {
+    for (const id of ['providerRut', 'filterProvider']) window.RutPicker?.set(id, []);
     try {
         const response = await api.getProviders();
         allProviders = response.data || [];
+        RutPicker.set('providerRut', allProviders);
+        RutPicker.set('filterProvider', allProviders, { onSelect: applyFilters, label: 'Buscar proveedor por nombre o RUT' });
         
         const expenseSelect = document.getElementById('expenseProvider');
         const selected = expenseSelect.value;

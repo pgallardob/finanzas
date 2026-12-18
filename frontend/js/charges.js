@@ -39,14 +39,17 @@ function setChargesStatus(message, state) {
 async function loadCharges() {
     if (chargesLoading) return;
     chargesLoading = true; updateChargeControls();
+    populateChargeOwnerRutOptions([]);
     document.getElementById('chargesContent').setAttribute('aria-busy', 'true'); setChargesStatus('Actualizando gastos comunes...', 'loading');
     try {
         await AppAuth.ready;
         if (!AppAuth.can('finance.read')) throw new Error('No se pudo verificar el acceso. Vuelva a ingresar.');
         const mayReadUnits = AppAuth.can('properties.read');
+        const mayReadOwners = AppAuth.can('owners.read');
         const visibleCommunity = AppAuth.communities.find(row => row.id === AppAuth.communityId) || { name: 'Comunidad autorizada' };
-        const [charges, properties, community, summary] = await Promise.allSettled([api.getCharges(), mayReadUnits ? api.getProperties(true) : Promise.resolve({ data: [] }),
-            mayReadUnits ? api.getCommunity() : Promise.resolve({ data: { community: visibleCommunity } }), api.getChargesSummary()]);
+        const [charges, properties, community, summary, owners] = await Promise.allSettled([api.getCharges(), mayReadUnits ? api.getProperties(true) : Promise.resolve({ data: [] }),
+            mayReadUnits ? api.getCommunity() : Promise.resolve({ data: { community: visibleCommunity } }), api.getChargesSummary(),
+            mayReadOwners ? api.getOwners() : Promise.resolve({ data: [] })]);
         chargeUnitsReady = mayReadUnits && properties.status === 'fulfilled';
         chargeCommunity = community.status === 'fulfilled' ? community.value.data.community : null;
         if (properties.status === 'fulfilled') allProperties = uniqueChargeUnits(properties.value.data);
@@ -63,8 +66,13 @@ async function loadCharges() {
         if (charges.status === 'rejected') throw charges.reason;
         allCharges = charges.value.data;
         if (!mayReadUnits) allProperties = uniqueChargeUnits(allCharges.map(row => row.properties).filter(Boolean));
+        populateChargeOwnerRutOptions([
+            ...(owners.status === 'fulfilled' ? owners.value.data : []),
+            ...(properties.status === 'fulfilled' ? properties.value.data : []).map(unit => ({ rut: unit.owner_rut, community_id: unit.community_id })),
+            ...allCharges.map(charge => ({ rut: charge.properties?.owner_rut, community_id: charge.properties?.community_id }))
+        ]);
         chargesLoaded = true; applyFilters(false);
-        const incomplete = [properties, community, summary].some(result => result.status === 'rejected');
+        const incomplete = [properties, community, summary, owners].some(result => result.status === 'rejected');
         setChargesStatus(incomplete ? 'Listado cargado. Alguna información adicional no pudo actualizarse; use Actualizar antes de modificar.'
             : 'Gastos comunes actualizados. Los filtros se conservaron.', incomplete ? 'warning' : 'ready');
     } catch (error) {
@@ -83,6 +91,9 @@ function updateChargeControls() {
 }
 
 function normalizedChargeText(value) { return String(value ?? '').trim().toLocaleLowerCase('es-CL').normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
+function populateChargeOwnerRutOptions(owners) {
+    window.RutPicker?.set('filterOwnerRut', owners);
+}
 function applyFilters(reset = true) {
     const period = document.getElementById('filterPeriod').value;
     const status = document.getElementById('filterStatus').value;
@@ -96,7 +107,7 @@ function applyFilters(reset = true) {
     if (reset) currentPage = 1;
     renderTable();
 }
-function clearFilters() { document.getElementById('chargeFilters').reset(); applyFilters(); }
+function clearFilters() { document.getElementById('chargeFilters').reset(); window.RutPicker?.close('filterOwnerRut'); applyFilters(); }
 function changePage(page) { currentPage = page; renderTable(); }
 
 function renderTable() {

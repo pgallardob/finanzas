@@ -9,6 +9,9 @@ let reportCatalogFlight = null;
 let reportCatalogReady = false;
 let configuredReportType = null;
 let reportDefinitions = Object.create(null);
+let reportRutFlight = null;
+let reportRutContext = '';
+let reportRutSnapshotScope = '';
 const reportCollator = new Intl.Collator('es-CL', { sensitivity: 'base', numeric: true });
 const financialReportDefinitions = {
     income: { title: 'Reporte de Ingresos', note: 'Solo pagos aprobados dentro de las fechas informadas.' },
@@ -23,6 +26,7 @@ document.addEventListener('DOMContentLoaded', () => {
     reportEl('reportType').value = '';
     reportEl('reportFilters').addEventListener('input', markReportDraft);
     reportEl('reportFilters').addEventListener('change', markReportDraft);
+    reportEl('reportSearch').addEventListener('focus', () => { void loadReportRutChoices(); });
     renderReportUnavailable('Seleccione un tipo y sus filtros; luego pulse Generar.');
     setReportState('idle', 'Cargando el catálogo. Todavía no se consultaron registros de reportes.');
     void loadReportCatalog();
@@ -69,6 +73,7 @@ function syncReportFilters() {
     const type = reportEl('reportType').value;
     if (configuredReportType === type) return;
     configuredReportType = type; const definition = reportDefinitions[type];
+    window.RutPicker?.set('reportSearch', [], { label: 'RUT de los registros del reporte' });
     const states = definition?.states || [];
     reportOptions('reportStatusFilter', states); reportEl('reportStatusFilter').disabled = !states.length;
     for (const [field, property] of [['reportOccupancy', 'occupancyStates'], ['reportCommercial', 'commercialStates']]) {
@@ -129,13 +134,36 @@ function reportSource(endpoint) {
     const work = api.request(endpoint).finally(() => { if (reportSourceFlights.get(key) === work) reportSourceFlights.delete(key); });
     reportSourceFlights.set(key, work); return work;
 }
+function reportSnapshotRuts() {
+    if (!reportSnapshot || reportRutSnapshotScope !== RutPicker.scope() || reportSnapshot.type !== reportEl('reportType').value) return [];
+    const columns = reportSnapshot.headers.flatMap((label, index) => /\brut\b/i.test(label) ? [index] : []);
+    return reportSnapshot.rows.flatMap(row => columns.map(index => row[index]).filter(value => typeof value === 'string'));
+}
+async function loadReportRutChoices() {
+    await AppAuth.ready;
+    const type = reportEl('reportType').value; const scope = RutPicker.scope(); const key = JSON.stringify([scope, type]);
+    if (reportRutFlight && reportRutContext === key) return reportRutFlight;
+    RutPicker.set('reportSearch', reportSnapshotRuts(), { label: 'RUT de los registros del reporte' });
+    if (!type) return;
+    const kinds = /provider|expense/.test(type) ? ['providers'] : /employee|contract|license|vacation|payslip|payroll/.test(type) ? ['employees']
+        : /tenant|rental/.test(type) ? ['tenants'] : /owner|unit|propert|charge|debt|payment|income|balance/.test(type) ? ['owners']
+            : /certificate|residen/.test(type) ? ['owners', 'tenants', 'verified'] : [];
+    const work = (async () => {
+        const records = await RutPicker.sources(kinds);
+        if (scope !== RutPicker.scope() || type !== reportEl('reportType').value) return;
+        RutPicker.set('reportSearch', [...records, ...reportSnapshotRuts()], { label: 'RUT de los registros del reporte' });
+        if (document.activeElement === reportEl('reportSearch')) RutPicker.open('reportSearch');
+    })();
+    reportRutFlight = work; reportRutContext = key;
+    try { return await work; } finally { if (reportRutFlight === work) reportRutFlight = null; }
+}
 function reportArray(response) { if (!Array.isArray(response.data)) throw new Error('Datos de reporte incompletos'); return response.data; }
 function reportRowStatus(value) { return ({ approved: 'Aprobado', pending: 'Pendiente', rejected: 'Rechazado', paid: 'Pagado', overdue: 'Vencido', partial: 'Parcial' })[value] || value || 'Sin estado informado'; }
 function reportSearchKey(value) { return String(value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim().replace(/\s+/g, ' '); }
 function reportText(value) { return String(value ?? '').replace(/([a-f0-9]{4})[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{8}([a-f0-9]{4})/gi, '$1…$2'); }
 function reportSearchMatches(row, criteria) { return !criteria.search || reportSearchKey(reportText(row.join(' '))).includes(reportSearchKey(reportText(criteria.search))); }
-function financialReportModel(headers, sourceRows, criteria) {
-    const rows = sourceRows.filter(row => reportSearchMatches(row, criteria));
+function financialReportModel(headers, sourceRows, criteria, identifiers = []) {
+    const rows = sourceRows.filter((row, index) => reportSearchMatches([...row, ...(identifiers[index] || [])], criteria));
     const total = rows.reduce((sum, row) => reportAmount(sum + reportAmount(row.at(-1))), 0);
     return { headers, rows, total, totalKind: 'money' };
 }
@@ -170,15 +198,15 @@ async function loadReportModel(criteria) {
     switch (criteria.type) {
         case 'income': case 'payments': {
             const data = reportArray(await reportSource('/payments')).filter(row => reportInRange(row.payment_date, criteria) && row.status === 'approved');
-            return financialReportModel(['Fecha', 'Unidad', 'Propietario', 'Monto'], data.map(paymentReportRow), criteria);
+            return financialReportModel(['Fecha', 'Unidad', 'Propietario', 'Monto'], data.map(paymentReportRow), criteria, data.map(row => [row.properties?.owner_rut]));
         }
         case 'expenses': {
             const data = reportArray(await reportSource('/expenses')).filter(row => reportInRange(row.expense_date, criteria) && (!criteria.status || row.status === criteria.status));
-            return financialReportModel(['Fecha', 'Proveedor', 'Categoría', 'Estado', 'Monto'], data.map(expenseReportRow), criteria);
+            return financialReportModel(['Fecha', 'Proveedor', 'Categoría', 'Estado', 'Monto'], data.map(expenseReportRow), criteria, data.map(row => [row.provider_rut]));
         }
         case 'charges': {
             const data = reportArray(await reportSource('/charges')).filter(row => reportInRange(row.period, criteria) && (!criteria.status || row.status === criteria.status));
-            return financialReportModel(['Período', 'Unidad', 'Concepto', 'Monto'], data.map(row => [formatPeriod(row.period), row.properties?.unit_number || '—', row.concept || 'Gasto común', reportAmount(row.total)]), criteria);
+            return financialReportModel(['Período', 'Unidad', 'Concepto', 'Monto'], data.map(row => [formatPeriod(row.period), row.properties?.unit_number || '—', row.concept || 'Gasto común', reportAmount(row.total)]), criteria, data.map(row => [row.properties?.owner_rut]));
         }
         case 'debt': {
             const [charges, arrears] = await Promise.all([reportSource('/charges'), reportSource('/arrears?minMonths=1&sortBy=days')]);
@@ -187,12 +215,12 @@ async function loadReportModel(criteria) {
             // Reuse the canonical arrears condition and stored balances, not a
             // browser-clock cutoff or an independent debt/interest calculation.
             const data = reportArray(charges).filter(row => reportAmount(row.balance) > 0 && reportDateKey(row.due_date) < asOf && reportInRange(row.due_date, criteria));
-            return { ...financialReportModel(['Unidad', 'Propietario', 'Vencimiento', 'Saldo vencido'], data.map(row => [row.properties?.unit_number || '—', row.properties?.owners?.full_name || 'Sin propietario informado', reportDate(row.due_date), reportAmount(row.balance)]), criteria), asOf };
+            return { ...financialReportModel(['Unidad', 'Propietario', 'Vencimiento', 'Saldo vencido'], data.map(row => [row.properties?.unit_number || '—', row.properties?.owners?.full_name || 'Sin propietario informado', reportDate(row.due_date), reportAmount(row.balance)]), criteria, data.map(row => [row.properties?.owner_rut])), asOf };
         }
         case 'balance': {
             const [payments, expenses] = await Promise.all([reportSource('/payments'), reportSource('/expenses')]);
-            const incomeRows = reportArray(payments).filter(row => reportInRange(row.payment_date, criteria) && row.status === 'approved' && reportSearchMatches(paymentReportRow(row), criteria));
-            const expenseRows = reportArray(expenses).filter(row => reportInRange(row.expense_date, criteria) && row.status === 'paid' && reportSearchMatches(expenseReportRow(row), criteria));
+            const incomeRows = reportArray(payments).filter(row => reportInRange(row.payment_date, criteria) && row.status === 'approved' && reportSearchMatches([...paymentReportRow(row), row.properties?.owner_rut], criteria));
+            const expenseRows = reportArray(expenses).filter(row => reportInRange(row.expense_date, criteria) && row.status === 'paid' && reportSearchMatches([...expenseReportRow(row), row.provider_rut], criteria));
             const income = reportSum(incomeRows, 'amount'); const outgoings = reportSum(expenseRows, 'amount'); const total = reportAmount(income - outgoings);
             return { headers: ['Concepto', 'Monto'], rows: [['Ingresos (pagos aprobados)', income], ['Egresos pagados', outgoings], ['Diferencia registrada', total]], total, totalKind: 'money' };
         }
@@ -229,6 +257,8 @@ async function generateReport(event) {
             formats: Object.freeze(model.formats || model.headers.map((_, index) => index === model.headers.length - 1 ? 'money' : 'text')),
             loadedAt: new Date().toLocaleString('es-CL', { timeZone: 'America/Santiago' }) });
         reportSnapshot = snapshot; renderReportSnapshot(snapshot);
+        reportRutSnapshotScope = RutPicker.scope();
+        RutPicker.set('reportSearch', reportSnapshotRuts(), { label: 'RUT de los registros del reporte' });
         const noun = criteria.type === 'balance' ? snapshot.rows.length === 1 ? 'concepto' : 'conceptos' : snapshot.rows.length === 1 ? 'registro' : 'registros';
         setReportState('ready', `Reporte verificado: ${snapshot.rows.length} ${noun}. Puede exportar o imprimir esta consulta.`);
         return true;

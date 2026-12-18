@@ -5,6 +5,7 @@ let rutDocumentCatalog = [];
 let rutCertificateAction = null;
 let rutCertificateDenied = false;
 let rutResolutionEpoch = 0;
+let rutChoiceEpoch = 0;
 const rutEl = id => document.getElementById(id);
 const compactCertificateRut = value => String(value || '').replace(/[.\s-]/g, '').toUpperCase();
 const rutDocumentTypes = ['residency','debt_status','payment_receipt','payment_confirmation','expense_receipt'];
@@ -17,6 +18,7 @@ document.addEventListener('DOMContentLoaded', () => {
     rutEl('findRutCertificatesBtn').addEventListener('click',event=>{if(!rutDocumentCatalog.length&&!rutCertificateAction&&!rutCertificateDenied){event.preventDefault();void loadRutDocumentCatalog();}});
     for (const [id,event] of [['certificateRut','input'],['rutCertificateChoice','change']]) rutEl(id).addEventListener(event,()=>{
         clearRutResults();rutEl('certificateRutStatus').hidden=true;rutEl('certificateRut').removeAttribute('aria-invalid');
+        if (id === 'rutCertificateChoice') void loadRutChoices();
     });
     rutEl('rutDocumentTargets').addEventListener('change',syncRutDownloadControls);
     rutEl('rutCertificateDownloadForm').addEventListener('submit',event=>{event.preventDefault();void downloadRutCertificate();});
@@ -58,6 +60,7 @@ function rutBusy(action) {
     rutEl('certificateRutForm').setAttribute('aria-busy',String(!!action));rutEl('rutCertificateDownloadForm').setAttribute('aria-busy',String(['download','preview'].includes(action)));return true;
 }
 function denyRutCertificates() {
+    rutChoiceEpoch++; window.RutPicker?.set('certificateRut', []);
     rutCertificateDenied=true;clearRutResults();rutDocumentCatalog=[];FormSelects.populate('rutCertificateChoice',[]);rutEl('certificateRut').value='';
     rutNotice('error','Su sesión o autorización cambió. Vuelva a ingresar para emitir documentos.');syncRutDownloadControls();
 }
@@ -67,8 +70,17 @@ async function loadRutDocumentCatalog() {
         const data=(await api.request(rutDocumentsEndpoint+'/catalog')).data;
         if(!Array.isArray(data?.types)||!data.types.length||data.types.some(item=>!rutDocumentTypes.includes(item.code)||typeof item.label!=='string'||!item.label.trim()||typeof item.signed!=='boolean')||new Set(data.types.map(item=>item.code)).size!==data.types.length)throw new Error('No se pudo verificar el catálogo de documentos.');
         rutDocumentCatalog=data.types;FormSelects.populate('rutCertificateChoice',data.types.map(item=>({value:item.code,label:item.label})));rutEl('certificateRutStatus').hidden=true;
+        void loadRutChoices();
     } catch(error) { if([401,403].includes(error.responseStatus))denyRutCertificates();else rutNotice('error',error.message||'No se pudo cargar el catálogo de documentos.'); }
     finally { rutBusy(null); }
+}
+async function loadRutChoices() {
+    const epoch = ++rutChoiceEpoch; const scope = RutPicker.scope();
+    RutPicker.set('certificateRut', []);
+    const provider = rutEl('rutCertificateChoice').value === 'expense_receipt';
+    const kinds = AppAuth.user?.role === 'user' ? ['self'] : provider ? ['providers'] : ['owners', 'tenants', 'self'];
+    const records = await RutPicker.sources(kinds);
+    if (epoch === rutChoiceEpoch && !rutCertificateDenied && scope === RutPicker.scope()) RutPicker.set('certificateRut', records);
 }
 async function findRutCertificates(event) {
     event.preventDefault();if(rutCertificateAction||rutCertificateDenied)return;

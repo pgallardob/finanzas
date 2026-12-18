@@ -77,9 +77,13 @@ function paymentNotice(message, warning = false) {
 }
 
 async function loadPayments() {
+    window.RutPicker?.set('filterRut', []);
     try {
-        const response = await api.getPayments();
-        allPayments = response.data || [];
+        await AppAuth.ready;
+        const [payments, owners] = await Promise.allSettled([api.getPayments(), AppAuth.can('owners.read') ? api.getOwners() : Promise.resolve({ data: [] })]);
+        if (payments.status === 'rejected') throw payments.reason;
+        allPayments = payments.value.data || [];
+        RutPicker.set('filterRut', [...(owners.status === 'fulfilled' ? owners.value.data : []), ...RutPicker.references(allPayments)]);
         applyFilters();
         return true;
     } catch (error) {

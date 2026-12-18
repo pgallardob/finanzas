@@ -14,6 +14,7 @@ const employeeDeletes = new Set();
 
 document.addEventListener('DOMContentLoaded', () => {
     loadEmployees();
+    document.getElementById('filterType').addEventListener('change', updateEmployeeRutChoices);
     window.addEventListener('beforeunload', event => { if (employeeSaving) { event.preventDefault(); event.returnValue = ''; } });
     document.addEventListener('keydown', event => {
         const modal = document.getElementById('employeeModal'); if (modal.classList.contains('hidden')) return;
@@ -28,6 +29,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
 async function loadEmployees() {
     employeeReadState = 'loading'; updateEmployeeControls();
+    updateEmployeeRutChoices();
     try {
         const response = await api.getEmployees();
         allEmployees = response.data || [];
@@ -35,6 +37,7 @@ async function loadEmployees() {
         applyFilters();
         updateSummary();
         employeeReadState = 'ready';
+        updateEmployeeRutChoices();
         document.getElementById('employeeDataNotice').textContent = 'Empleados actualizados. Los filtros se conservaron.';
         return true;
     } catch (error) {
@@ -47,6 +50,13 @@ async function loadEmployees() {
         showToast('Error al cargar empleados', 'error');
         return false;
     } finally { updateEmployeeControls(); }
+}
+
+function updateEmployeeRutChoices() {
+    const records = employeeReadState === 'ready' ? allEmployees : [];
+    window.RutPicker?.set('employeeRut', records);
+    const type = document.getElementById('filterType').value;
+    window.RutPicker?.set('filterText', !type || type === 'rut' ? records : [], { onSelect: applyFilters, label: 'Buscar empleados por nombre, RUT o cargo' });
 }
 
 function updateEmployeeControls() {
