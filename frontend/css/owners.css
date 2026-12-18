@@ -43,6 +43,12 @@
 .directory-table-scroll td { overflow-wrap: anywhere; }
 .directory-row-actions { display: flex; gap: 8px; }
 .directory-row-actions button { min-width: 36px; min-height: 36px; border: 1px solid #d1d5db; border-radius: 6px; }
+.owners-page #directoryList .unit-state-badge {
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+}
 .owners-page button:disabled { opacity: .5; cursor: not-allowed; }
 .owners-page :focus-visible { outline: 3px solid #2563eb; outline-offset: 3px; }
 .directory-help { color: #4b5563; font-size: 14px; line-height: 1.5; margin-bottom: 12px; }
