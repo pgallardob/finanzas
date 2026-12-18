@@ -1,0 +1,2 @@
+# Preserve the reviewed manual bytes without text conversion or textual diffs.
+frontend/manual/condominio-manual-de-uso.pdf binary

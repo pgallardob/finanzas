@@ -1,80 +1,20 @@
-import { supabase } from "../config/supabase.js";
+import type { Row } from '../config/database.js';
+import { HttpError } from '../http/errors.js';
+import * as payslips from './payslipsService.js';
 
-// LIQUIDACIONES
-export const getEmployeePayrolls = async (employeeRut: string) => {
-  const { data, error } = await supabase
-    .from("employee_payrolls")
-    .select("*")
-    .eq("employee_rut", employeeRut)
-    .order("period", { ascending: false });
-  if (error) throw new Error(error.message);
-  return data || [];
+// Keep both legacy payroll field names and canonical payslip fields readable.
+const legacyShape = (row: Row) => ({ ...row, gross_amount: row.base_salary + row.bonuses,
+  net_amount: row.total, file_url: row.pdf_url });
+const canonicalFields = (input: Row) => {
+  if (!input || typeof input !== 'object' || Array.isArray(input)) throw new HttpError(400, 'Se requiere un objeto JSON');
+  return { ...input,
+    ...(input.base_salary === undefined && input.gross_amount !== undefined ? { base_salary: input.gross_amount } : {}),
+    ...(input.pdf_url === undefined && input.file_url !== undefined ? { pdf_url: input.file_url } : {}),
+  };
 };
-
-export const createPayroll = async (payroll: any) => {
-  const { data, error } = await supabase
-    .from("employee_payrolls")
-    .insert([payroll])
-    .select();
-  if (error) throw new Error(error.message);
-  return data?.[0];
-};
-
-export const deletePayroll = async (id: string) => {
-  const { error } = await supabase.from("employee_payrolls").delete().eq("id", id);
-  if (error) throw new Error(error.message);
-};
-
-// CONTRATOS
-export const getEmployeeContracts = async (employeeRut: string) => {
-  const { data, error } = await supabase
-    .from("employee_contracts")
-    .select("*")
-    .eq("employee_rut", employeeRut)
-    .order("created_at", { ascending: false });
-  if (error) throw new Error(error.message);
-  return data || [];
-};
-
-export const createContract = async (contract: any) => {
-  const { data, error } = await supabase
-    .from("employee_contracts")
-    .insert([contract])
-    .select();
-  if (error) throw new Error(error.message);
-  return data?.[0];
-};
-
-// LICENCIAS
-export const getEmployeeLicenses = async (employeeRut: string) => {
-  const { data, error } = await supabase
-    .from("employee_licenses")
-    .select("*")
-    .eq("employee_rut", employeeRut)
-    .order("start_date", { ascending: false });
-  if (error) throw new Error(error.message);
-  return data || [];
-};
-
-export const createLicense = async (license: any) => {
-  const { data, error } = await supabase
-    .from("employee_licenses")
-    .insert([license])
-    .select();
-  if (error) throw new Error(error.message);
-  return data?.[0];
-};
-
-// SUBIR ARCHIVO A STORAGE
-export const uploadFile = async (file: any, folder: string) => {
-  const fileName = `${folder}/${Date.now()}_${file.name}`;
-  const { error } = await supabase.storage
-    .from("employee-documents")
-    .upload(fileName, file);
-  if (error) throw new Error(error.message);
-  
-  const { data } = supabase.storage
-    .from("employee-documents")
-    .getPublicUrl(fileName);
-  return data.publicUrl;
-};
+export const getEmployeePayrolls = async (rut: string) => (await payslips.getPayslipsByEmployee(rut)).map(legacyShape);
+export const createPayroll = async (input: Row) => legacyShape(await payslips.createPayslip(canonicalFields(input)));
+export const updatePayroll = async (id: string, input: Row) => legacyShape(await payslips.updatePayslip(id, canonicalFields(input)));
+export const deletePayroll = payslips.deletePayslip;
+export { getEmployeeContracts, createContract, updateContract, getEmployeeLicenses,
+  createLicense, updateLicense } from './employeesService.js';

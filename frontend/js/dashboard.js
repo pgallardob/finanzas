@@ -1,281 +1,132 @@
-// Dashboard Module - Conectado a API
+// Both the home summary and dashboard render actual database values only.
+const dashboardCharts = new Map();
+let dashboardLoading = false;
+document.addEventListener('DOMContentLoaded', initializeDashboard);
 
-let incomeExpenseChart = null;
-let statusChart = null;
-let expenseCategoryChart = null;
-let debtChart = null;
-
-// Utility function (formatMoney no está en utils.js)
-function formatMoney(amount) {
-    return '$' + (amount || 0).toLocaleString('es-CL');
+function initializeDashboard() {
+    const year = document.getElementById('dashboardYear');
+    const requestedYear = new URLSearchParams(location.search).get('year');
+    if (year) year.value = /^\d{4}$/.test(requestedYear || '') && Number(requestedYear) >= 1900 && Number(requestedYear) <= 9998
+        ? requestedYear : String(new Date().getFullYear());
+    document.getElementById('dashboardFilters')?.addEventListener('submit', event => {
+        event.preventDefault();
+        void loadDashboardData();
+    });
+    void loadDashboardData();
 }
 
-document.addEventListener('DOMContentLoaded', () => {
-    // Esperar a que el DOM esté completamente renderizado
-    requestAnimationFrame(() => {
-        setTimeout(() => {
-            loadDashboardData();
-        }, 100);
-    });
-});
+function setDashboardStatus(message, state) {
+    const status = document.getElementById('dashboardStatus');
+    if (!status) return;
+    status.textContent = message;
+    status.dataset.state = state;
+}
 
 async function loadDashboardData() {
+    if (dashboardLoading) return;
+    const year = document.getElementById('dashboardYear');
+    const targetYear = year ? Number(year.value) : new Date().getFullYear();
+    if (!Number.isInteger(targetYear) || targetYear < 1900 || targetYear > 9998) {
+        setDashboardStatus('Indique un año entre 1900 y 9998.', 'error');
+        year?.reportValidity();
+        return;
+    }
+    const refresh = document.getElementById('refreshDashboard');
+    const content = document.getElementById('dashboardContent');
+    dashboardLoading = true;
+    if (refresh) { refresh.disabled = true; refresh.textContent = 'Actualizando...'; }
+    if (year) year.disabled = true;
+    content?.setAttribute('aria-busy', 'true');
+    setDashboardStatus('Actualizando el resumen...', 'loading');
     try {
-        const year = new Date().getFullYear();
-        console.log('📊 Cargando dashboard data...');
-        
-        const [kpisRes, monthlyRes, statusRes, alertsRes] = await Promise.all([
-            api.getDashboardKPIs(),
-            api.getDashboardMonthly(year),
-            api.getDashboardChargeStatus(),
-            api.getDashboardAlerts()
+        await AppAuth.ready;
+        if (!AppAuth.can('finance.read')) {
+            setDashboardStatus('No fue posible verificar el acceso al resumen financiero.', 'error');
+            return;
+        }
+        const [kpis, monthly, status, alerts, categories, debt] = await Promise.all([
+            api.getDashboardKPIs(), api.getDashboardMonthly(targetYear),
+            api.getDashboardChargeStatus(), document.getElementById('alertsList') ? api.getDashboardAlerts() : Promise.resolve({ data: [] }),
+            api.getDashboardExpenses(), api.getDashboardDebt()
         ]);
-        
-        console.log('✅ KPIs:', kpisRes);
-        console.log('✅ Monthly:', monthlyRes);
-        console.log('✅ Status:', statusRes);
-        console.log('✅ Alerts:', alertsRes);
-        
-        // Extraer datos - puede venir como res.data o directamente
-        const kpisData = kpisRes.data || kpisRes;
-        const monthlyData = monthlyRes.data || monthlyRes;
-        const statusData = statusRes.data || statusRes;
-        const alertsData = alertsRes.data || alertsRes;
-        
-        console.log('📦 Datos extraídos - Monthly:', monthlyData);
-        console.log('📦 Datos extraídos - Status:', statusData);
-        
-        updateKPIs(kpisData);
-        initCharts(monthlyData, statusData);
-        renderAlerts(alertsData);
+        updateKPIs(kpis.data);
+        renderAlerts(alerts.data);
+        renderExpenseBreakdown(categories.data);
+        if (year) {
+            const route = new URL(location.href); route.searchParams.set('year', String(targetYear));
+            history.replaceState(null, '', route.pathname + route.search + route.hash);
+        }
+        const selectedYear = document.getElementById('annualChartYear');
+        if (selectedYear) selectedYear.textContent = String(targetYear);
+        const period = document.getElementById('dashboardPeriod');
+        if (period) period.textContent = `Mes de referencia de los indicadores: ${kpis.data.month}. La deuda es acumulada.`;
+        const empty = document.getElementById('annualChartEmpty');
+        if (empty) empty.hidden = monthly.data.income.some(value => value !== 0) || monthly.data.expense.some(value => value !== 0);
+        document.getElementById('connectionNotice')?.remove();
+        if (typeof Chart === 'undefined') {
+            setDashboardStatus('Los datos se actualizaron, pero el módulo local de gráficos no está disponible.', 'warning');
+            showToast('No se pudo cargar el módulo local de gráficos.', 'warning');
+            return;
+        }
+        renderChart('incomeExpenseChart', 'bar', monthly.data.months, [
+            { label: 'Ingresos', data: monthly.data.income, backgroundColor: '#10b981' },
+            { label: 'Egresos pagados', data: monthly.data.expense, backgroundColor: '#ef4444' }
+        ]);
+        renderChart('paymentStatusChart', 'doughnut', status.data.labels, [{ data: status.data.data, backgroundColor: ['#fbbf24', '#3b82f6', '#10b981', '#ef4444'] }]);
+        renderChart('expenseCategoryChart', 'bar', categories.data.map(row => row.name), [{ label: 'Egresos pagados', data: categories.data.map(row => row.total), backgroundColor: '#3b82f6' }]);
+        renderChart('debtChart', 'doughnut', debt.data.labels, [{ data: debt.data.data, backgroundColor: ['#10b981', '#fbbf24', '#3b82f6', '#ef4444'] }]);
+        setDashboardStatus(`Actualizado a las ${new Date().toLocaleTimeString('es-CL')}.`, 'ready');
     } catch (error) {
-        console.error('❌ Error cargando dashboard:', error);
-        console.error('Stack:', error.stack);
+        setDashboardStatus('No se pudo actualizar el resumen. Los datos pueden estar desactualizados. Use Actualizar para volver a intentarlo.', 'error');
+        showToast(error.message || 'No se pudo cargar el dashboard', 'error');
+    } finally {
+        dashboardLoading = false;
+        if (refresh) { refresh.disabled = false; refresh.textContent = 'Actualizar'; }
+        if (year) year.disabled = false;
+        content?.setAttribute('aria-busy', 'false');
     }
 }
 
 function updateKPIs(kpis) {
-    if (!kpis) return;
-    const monthIncome = document.getElementById('monthIncome');
-    const monthExpenses = document.getElementById('monthExpenses');
-    const totalDebt = document.getElementById('totalDebt');
-    const totalProperties = document.getElementById('totalProperties');
-    
-    if (monthIncome) monthIncome.textContent = formatMoney(kpis.month_income || 0);
-    if (monthExpenses) monthExpenses.textContent = formatMoney(kpis.month_expenses || 0);
-    if (totalDebt) totalDebt.textContent = formatMoney(kpis.total_debt || 0);
-    if (totalProperties) totalProperties.textContent = kpis.total_properties || 0;
-}
-
-function initCharts(monthlyData, statusData) {
-    initIncomeExpenseChart(monthlyData);
-    initStatusChart(statusData);
-    initExpenseCategoryChart();
-    initDebtChart();
-}
-
-function initIncomeExpenseChart(data) {
-    const ctx = document.getElementById('incomeExpenseChart');
-    if (!ctx) {
-        console.warn('Canvas incomeExpenseChart no encontrado');
-        return;
-    }
-    
-    console.log('📊 Iniciando IncomeExpenseChart con datos:', data);
-    
-    // Verificar que Chart esté disponible
-    if (typeof Chart === 'undefined') {
-        console.error('Chart.js no está cargado');
-        return;
-    }
-    
-    // Destruir gráfico anterior si existe
-    if (incomeExpenseChart) {
-        incomeExpenseChart.destroy();
-    }
-    
-    // Crear primero con datos vacíos (para que el canvas tenga dimensiones)
-    try {
-        incomeExpenseChart = new Chart(ctx, {
-            type: 'bar',
-            data: {
-                labels: ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun'],
-                datasets: [
-                    {
-                        label: 'Ingresos',
-                        data: [0, 0, 0, 0, 0, 0],
-                        backgroundColor: 'rgba(16, 185, 129, 0.8)',
-                        borderColor: 'rgb(16, 185, 129)',
-                        borderWidth: 1
-                    },
-                    {
-                        label: 'Egresos',
-                        data: [0, 0, 0, 0, 0, 0],
-                        backgroundColor: 'rgba(239, 68, 68, 0.8)',
-                        borderColor: 'rgb(239, 68, 68)',
-                        borderWidth: 1
-                    }
-                ]
-            },
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                plugins: { legend: { position: 'top' } },
-                scales: {
-                    y: {
-                        beginAtZero: true,
-                        ticks: { callback: v => '$' + v.toLocaleString('es-CL') }
-                    }
-                }
-            }
-        });
-        console.log('✅ IncomeExpenseChart creado vacío');
-        
-        // Ahora actualizar con datos reales si existen
-        if (data && data.months && data.income && data.expense) {
-            incomeExpenseChart.data.labels = data.months;
-            incomeExpenseChart.data.datasets[0].data = data.income;
-            incomeExpenseChart.data.datasets[1].data = data.expense;
-            incomeExpenseChart.update();
-            console.log('✅ IncomeExpenseChart actualizado con datos reales');
-        }
-    } catch (error) {
-        console.error('❌ Error creando IncomeExpenseChart:', error);
+    const money = value => new Intl.NumberFormat('es-CL', { style: 'currency', currency: 'CLP' }).format(value);
+    const values = {
+        monthIncome: money(kpis.totalIncome), monthlyIncome: money(kpis.totalIncome),
+        monthExpenses: money(kpis.totalExpenses), monthlyExpenses: money(kpis.totalExpenses),
+        totalDebt: money(kpis.totalDebt), totalProperties: kpis.totalProperties,
+        monthlyBalance: money(kpis.balance), debtorCount: `${kpis.totalDebtors} ${kpis.totalDebtors === 1 ? 'unidad' : 'unidades'} en mora`,
+        pendingPaymentsCount: kpis.pendingPayments,
+        balanceLabel: kpis.balance >= 0 ? 'Saldo no negativo' : 'Déficit del mes'
+    };
+    for (const [id, value] of Object.entries(values)) {
+        const element = document.getElementById(id);
+        if (element) element.textContent = value;
     }
 }
 
-function initStatusChart(data) {
-    const ctx = document.getElementById('paymentStatusChart');
-    if (!ctx) {
-        console.warn('Canvas paymentStatusChart no encontrado');
-        return;
-    }
-    
-    console.log('📊 Iniciando StatusChart con datos:', data);
-    
-    // Verificar que Chart esté disponible
-    if (typeof Chart === 'undefined') {
-        console.error('Chart.js no está cargado');
-        return;
-    }
-    
-    if (statusChart) {
-        statusChart.destroy();
-    }
-    
-    // Crear primero vacío (para que el canvas tenga dimensiones)
-    try {
-        statusChart = new Chart(ctx, {
-            type: 'doughnut',
-            data: {
-                labels: ['Pendiente', 'Parcial', 'Pagado', 'Vencido'],
-                datasets: [{
-                    data: [0, 0, 0, 0],
-                    backgroundColor: [
-                        'rgba(251, 191, 36, 0.8)',
-                        'rgba(59, 130, 246, 0.8)',
-                        'rgba(16, 185, 129, 0.8)',
-                        'rgba(239, 68, 68, 0.8)'
-                    ]
-                }]
-            },
-            options: {
-                responsive: true,
-                maintainAspectRatio: false
-            }
-        });
-        console.log('✅ StatusChart creado vacío');
-        
-        // Ahora actualizar con datos reales si existen
-        if (data && data.labels && data.data) {
-            statusChart.data.labels = data.labels;
-            statusChart.data.datasets[0].data = data.data;
-            statusChart.update();
-            console.log('✅ StatusChart actualizado con datos reales');
-        }
-    } catch (error) {
-        console.error('❌ Error creando StatusChart:', error);
-    }
+function renderChart(id, type, labels, datasets) {
+    const canvas = document.getElementById(id);
+    if (!canvas) return;
+    dashboardCharts.get(id)?.destroy();
+    dashboardCharts.set(id, new Chart(canvas, { type, data: { labels, datasets }, options: {
+        responsive: true, maintainAspectRatio: false,
+        ...(type === 'bar' ? { scales: { y: { beginAtZero: true } } } : {})
+    } }));
 }
 
 function renderAlerts(alerts) {
     const container = document.getElementById('alertsList');
     if (!container) return;
-    
-    if (!alerts || alerts.length === 0) {
-        container.innerHTML = '<div class="text-gray-500 text-center py-4">No hay alertas</div>';
-        return;
-    }
-    
-    container.innerHTML = alerts.map(a => `
-        <div class="flex items-center gap-3 p-3 border rounded-lg ${a.type === 'error' ? 'bg-red-50 border-red-200' : a.type === 'warning' ? 'bg-yellow-50 border-yellow-200' : 'bg-blue-50 border-blue-200'}">
-            <i class="bi ${a.type === 'error' ? 'bi-exclamation-triangle text-red-500' : a.type === 'warning' ? 'bi-exclamation-circle text-yellow-500' : 'bi-info-circle text-blue-500'}"></i>
-            <div class="flex-1">
-                <div class="font-medium">${a.title}</div>
-                <div class="text-sm text-gray-600">${a.message}</div>
-            </div>
-        </div>
-    `).join('');
+    const count = document.getElementById('dashboardAlertsCount');
+    if (count) { count.textContent = '(' + alerts.length + ')'; count.setAttribute('aria-label', alerts.length + (alerts.length === 1 ? ' alerta' : ' alertas')); }
+    container.innerHTML = alerts.length ? alerts.map(alert => `<div class="p-3 border rounded-lg">
+        <div class="font-medium">${escapeHtml(alert.title)}</div><p>${escapeHtml(alert.message)}</p>${alert.property?UnitStates.badges({unit_number:alert.property}):''}</div>`).join('')
+        : '<p class="text-gray-500">No hay alertas</p>';
 }
 
-function initExpenseCategoryChart() {
-    const ctx = document.getElementById('expenseCategoryChart');
-    if (!ctx) {
-        console.warn('Canvas expenseCategoryChart no encontrado');
-        return;
-    }
-    
-    if (expenseCategoryChart) expenseCategoryChart.destroy();
-    
-    expenseCategoryChart = new Chart(ctx, {
-        type: 'bar',
-        data: {
-            labels: ['Mantención', 'Servicios', 'Seguridad', 'Limpieza', 'Otros'],
-            datasets: [{
-                label: 'Gastos',
-                data: [320000, 280000, 450000, 180000, 120000],
-                backgroundColor: [
-                    'rgba(59, 130, 246, 0.8)',
-                    'rgba(16, 185, 129, 0.8)',
-                    'rgba(239, 68, 68, 0.8)',
-                    'rgba(251, 191, 36, 0.8)',
-                    'rgba(139, 92, 246, 0.8)'
-                ]
-            }]
-        },
-        options: {
-            responsive: true,
-            maintainAspectRatio: false
-        }
-    });
-}
-
-function initDebtChart() {
-    const ctx = document.getElementById('debtChart');
-    if (!ctx) {
-        console.warn('Canvas debtChart no encontrado');
-        return;
-    }
-    
-    if (debtChart) debtChart.destroy();
-    
-    debtChart = new Chart(ctx, {
-        type: 'doughnut',
-        data: {
-            labels: ['Al día', '1-30 días', '31-60 días', '60+ días'],
-            datasets: [{
-                data: [16, 4, 2, 2],
-                backgroundColor: [
-                    'rgba(16, 185, 129, 0.8)',
-                    'rgba(251, 191, 36, 0.8)',
-                    'rgba(59, 130, 246, 0.8)',
-                    'rgba(239, 68, 68, 0.8)'
-                ]
-            }]
-        },
-        options: {
-            responsive: true,
-            maintainAspectRatio: false
-        }
-    });
+function renderExpenseBreakdown(categories) {
+    const container = document.getElementById('expenseBreakdown');
+    if (!container) return;
+    container.innerHTML = categories.length ? categories.map(row => `<div class="flex justify-between p-3 bg-gray-50 rounded-lg">
+        <span>${escapeHtml(row.name)}</span><strong>${escapeHtml(new Intl.NumberFormat('es-CL', { style: 'currency', currency: 'CLP' }).format(row.total))}</strong></div>`).join('')
+        : '<p class="text-gray-500">No hay egresos pagados este mes</p>';
 }

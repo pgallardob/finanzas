@@ -1,225 +1,271 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="es">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Sistema de Finanzas - Condominio</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+    <link rel="stylesheet" href="/css/tailwind.css">
+    <link rel="stylesheet" href="/css/vendor/bootstrap-icons.css">
     <link rel="stylesheet" href="css/styles.css">
-</head>
-<body class="bg-gray-100 min-h-screen">
-    <!-- Header -->
+    <link rel="stylesheet" href="/css/footer.css">
+    <script src="/js/footer.js" defer></script>
+<style>@media screen and (max-width:600px){#homeScope summary{min-height:44px;padding:10px 16px;background:#e8edf4;color:#172554;border-bottom:1px solid #94a3b8;cursor:pointer}#homeScope summary:focus-visible{outline:3px solid #1e40af;outline-offset:-4px}#homeScope .community-scope-bar{position:static;overflow-wrap:anywhere}#homeScope select{min-height:44px}}</style></head>
+<body class="home-page bg-gray-100 min-h-screen">
     <header class="bg-blue-600 text-white shadow-lg">
         <div class="container mx-auto px-4 py-4">
             <div class="flex justify-between items-center">
                 <div class="flex items-center gap-3">
-                    <i class="bi bi-building text-3xl"></i>
+                    <i class="bi bi-building text-3xl" aria-hidden="true"></i>
                     <div>
-                        <h1 class="text-2xl font-bold">Condominio Manager</h1>
+                        <h1 class="text-2xl font-bold">Administrador Condominio</h1>
                         <p class="text-sm text-blue-200">Sistema de Administración Financiera</p>
                     </div>
                 </div>
-                <div class="flex items-center gap-4">
+                <div class="home-header-actions flex items-center gap-4">
                     <span id="userName" class="text-sm">Admin</span>
-                    <button id="logoutBtn" class="bg-blue-700 hover:bg-blue-800 px-4 py-2 rounded-lg transition">
-                        <i class="bi bi-box-arrow-right"></i> Salir
+                    <a href="/manual/condominio-manual-de-uso.pdf" download class="btn header-action text-sm">Manual de uso (PDF)</a>
+                    <a href="pages/community.html" data-permission="users.manage" class="btn header-action text-sm">Administrar comunidades</a>
+                    <button id="logoutBtn" class="btn header-action">
+                        <i class="bi bi-box-arrow-right" aria-hidden="true"></i> Salir
                     </button>
                 </div>
             </div>
         </div>
     </header>
 
-    <!-- Main Content -->
-    <main class="container mx-auto px-4 py-8">
-        <!-- Welcome Section -->
-        <div class="mb-8">
-            <h2 class="text-3xl font-bold text-gray-800 mb-2">Panel Principal</h2>
-            <p class="text-gray-600">Seleccione una opción para gestionar</p>
+    <details id="homeScope" hidden><summary>Ámbito de trabajo</summary><p id="homeScopeStatus" role="status">Verificando el ámbito de trabajo…</p></details>
+    <main class="home-workspace">
+        <nav class="home-rail" aria-label="Índice del panel">
+            <h2 class="workspace-sign">Mesa de trabajo</h2>
+            <ol>
+                <li><a href="#inicio-panel"><span aria-hidden="true">01</span> Inicio</a></li>
+                <li><a href="#inicio-directorio"><span aria-hidden="true">02</span> Directorio</a></li>
+                <li><a href="#inicio-cuenta"><span aria-hidden="true">03</span> Cuenta</a></li>
+            </ol>
+            <figure aria-hidden="true">
+                <svg viewBox="0 0 110 63" fill="none" stroke="currentColor"><path d="M2 19h106v41H2zM14 19v41m21-41v41m40-41v41m21-41v41M2 28h106M43 60V35h24v25M55 2v20M49 8h12m-7-4 1-2 1 2"/><path d="M48 59V40h14v19" stroke-dasharray="2 2"/></svg>
+                <figcaption class="workspace-sign">Elevación / 01</figcaption>
+            </figure>
+        </nav>
+        <div class="home-heading" id="inicio-panel" tabindex="-1">
+            <p class="workspace-sign">Administración / Inicio</p>
+            <h2>Panel Principal</h2>
+            <p>Seleccione una opción para gestionar</p>
         </div>
 
-        <!-- Cards Grid -->
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-            <!-- Dashboard -->
-            <a href="pages/dashboard.html" class="card-hover bg-white rounded-xl shadow-md p-6 border-l-4 border-blue-500 hover:shadow-xl transition">
-                <div class="flex items-center justify-between mb-4">
-                    <i class="bi bi-speedometer2 text-4xl text-blue-500"></i>
-                    <span class="bg-blue-100 text-blue-800 text-xs font-semibold px-2 py-1 rounded">Principal</span>
-                </div>
-                <h3 class="text-xl font-bold text-gray-800 mb-2">Dashboard</h3>
-                <p class="text-gray-600 text-sm">Visualización de estadísticas y gráficos financieros</p>
-            </a>
-
-            <!-- Propietarios -->
-            <a href="pages/owners.html" class="card-hover bg-white rounded-xl shadow-md p-6 border-l-4 border-green-500 hover:shadow-xl transition">
-                <div class="flex items-center justify-between mb-4">
-                    <i class="bi bi-people-fill text-4xl text-green-500"></i>
-                    <span class="bg-green-100 text-green-800 text-xs font-semibold px-2 py-1 rounded">Gestión</span>
-                </div>
-                <h3 class="text-xl font-bold text-gray-800 mb-2">Propietarios</h3>
-                <p class="text-gray-600 text-sm">Administrar propietarios y sus datos de contacto</p>
-            </a>
-
-            <!-- Propiedades -->
-            <a href="pages/properties.html" class="card-hover bg-white rounded-xl shadow-md p-6 border-l-4 border-purple-500 hover:shadow-xl transition">
-                <div class="flex items-center justify-between mb-4">
-                    <i class="bi bi-houses-fill text-4xl text-purple-500"></i>
-                    <span class="bg-purple-100 text-purple-800 text-xs font-semibold px-2 py-1 rounded">Gestión</span>
-                </div>
-                <h3 class="text-xl font-bold text-gray-800 mb-2">Propiedades</h3>
-                <p class="text-gray-600 text-sm">Gestionar unidades, torres y coeficientes</p>
-            </a>
-
-            <!-- Cobros Mensuales -->
-            <a href="pages/charges.html" class="card-hover bg-white rounded-xl shadow-md p-6 border-l-4 border-orange-500 hover:shadow-xl transition">
-                <div class="flex items-center justify-between mb-4">
-                    <i class="bi bi-receipt text-4xl text-orange-500"></i>
-                    <span class="bg-orange-100 text-orange-800 text-xs font-semibold px-2 py-1 rounded">Cobros</span>
-                </div>
-                <h3 class="text-xl font-bold text-gray-800 mb-2">Gastos Comunes</h3>
-                <p class="text-gray-600 text-sm">Generar y administrar cobros mensuales</p>
-            </a>
-
-            <!-- Pagos -->
-            <a href="pages/payments.html" class="card-hover bg-white rounded-xl shadow-md p-6 border-l-4 border-green-500 hover:shadow-xl transition">
-                <div class="flex items-center justify-between mb-4">
-                    <i class="bi bi-cash-coin text-4xl text-green-500"></i>
-                    <span class="bg-green-100 text-green-800 text-xs font-semibold px-2 py-1 rounded">Ingresos</span>
-                </div>
-                <h3 class="text-xl font-bold text-gray-800 mb-2">Pagos</h3>
-                <p class="text-gray-600 text-sm">Registrar y aprobar pagos de propietarios</p>
-            </a>
-
-            <!-- Morosidad -->
-            <a href="pages/morosidad.html" class="card-hover bg-white rounded-xl shadow-md p-6 border-l-4 border-red-500 hover:shadow-xl transition">
-                <div class="flex items-center justify-between mb-4">
-                    <i class="bi bi-exclamation-triangle-fill text-4xl text-red-500"></i>
-                    <span class="bg-red-100 text-red-800 text-xs font-semibold px-2 py-1 rounded">Alertas</span>
-                </div>
-                <h3 class="text-xl font-bold text-gray-800 mb-2">Morosidad</h3>
-                <p class="text-gray-600 text-sm">Consultar deudas y estado de pagos pendientes</p>
-            </a>
-
-            <!-- Egresos -->
-            <a href="pages/egresos.html" class="card-hover bg-white rounded-xl shadow-md p-6 border-l-4 border-rose-500 hover:shadow-xl transition">
-                <div class="flex items-center justify-between mb-4">
-                    <i class="bi bi-cart-dash text-4xl text-rose-500"></i>
-                    <span class="bg-rose-100 text-rose-800 text-xs font-semibold px-2 py-1 rounded">Egresos</span>
-                </div>
-                <h3 class="text-xl font-bold text-gray-800 mb-2">Egresos</h3>
-                <p class="text-gray-600 text-sm">Administrar gastos y salidas de dinero</p>
-            </a>
-
-            <!-- Empleados -->
-            <a href="pages/employees.html" class="card-hover bg-white rounded-xl shadow-md p-6 border-l-4 border-cyan-500 hover:shadow-xl transition">
-                <div class="flex items-center justify-between mb-4">
-                    <i class="bi bi-person-workspace text-4xl text-cyan-500"></i>
-                    <span class="bg-cyan-100 text-cyan-800 text-xs font-semibold px-2 py-1 rounded">Recursos</span>
-                </div>
-                <h3 class="text-xl font-bold text-gray-800 mb-2">Empleados</h3>
-                <p class="text-gray-600 text-sm">Gestión de personal y contratos vigentes</p>
-            </a>
-
-            <!-- Liquidaciones -->
-            <a href="pages/payslips.html" class="card-hover bg-white rounded-xl shadow-md p-6 border-l-4 border-indigo-500 hover:shadow-xl transition">
-                <div class="flex items-center justify-between mb-4">
-                    <i class="bi bi-file-earmark-text text-4xl text-indigo-500"></i>
-                    <span class="bg-indigo-100 text-indigo-800 text-xs font-semibold px-2 py-1 rounded">Nómina</span>
-                </div>
-                <h3 class="text-xl font-bold text-gray-800 mb-2">Liquidaciones</h3>
-                <p class="text-gray-600 text-sm">Generar y consultar liquidaciones de sueldos</p>
-            </a>
-
-            <!-- Historial -->
-            <a href="pages/history.html" class="card-hover bg-white rounded-xl shadow-md p-6 border-l-4 border-teal-500 hover:shadow-xl transition">
-                <div class="flex items-center justify-between mb-4">
-                    <i class="bi bi-clock-history text-4xl text-teal-500"></i>
-                    <span class="bg-teal-100 text-teal-800 text-xs font-semibold px-2 py-1 rounded">Registro</span>
-                </div>
-                <h3 class="text-xl font-bold text-gray-800 mb-2">Historial</h3>
-                <p class="text-gray-600 text-sm">Historial de pagos y transacciones</p>
-            </a>
-
-            <!-- Reportes -->
-            <a href="pages/reports.html" class="card-hover bg-white rounded-xl shadow-md p-6 border-l-4 border-amber-500 hover:shadow-xl transition">
-                <div class="flex items-center justify-between mb-4">
-                    <i class="bi bi-file-earmark-bar-graph text-4xl text-amber-500"></i>
-                    <span class="bg-amber-100 text-amber-800 text-xs font-semibold px-2 py-1 rounded">Informes</span>
-                </div>
-                <h3 class="text-xl font-bold text-gray-800 mb-2">Reportes</h3>
-                <p class="text-gray-600 text-sm">Generar informes completos por período</p>
-            </a>
-
-            <!-- Usuarios -->
-            <a href="pages/users.html" class="card-hover bg-white rounded-xl shadow-md p-6 border-l-4 border-gray-500 hover:shadow-xl transition">
-                <div class="flex items-center justify-between mb-4">
-                    <i class="bi bi-shield-lock text-4xl text-gray-500"></i>
-                    <span class="bg-gray-100 text-gray-800 text-xs font-semibold px-2 py-1 rounded">Admin</span>
-                </div>
-                <h3 class="text-xl font-bold text-gray-800 mb-2">Usuarios</h3>
-                <p class="text-gray-600 text-sm">Gestión de usuarios y permisos del sistema</p>
-            </a>
-        </div>
-
-        <!-- Resumen Rápido -->
-        <div class="mt-12 grid grid-cols-1 md:grid-cols-4 gap-6">
-            <div class="bg-white rounded-lg shadow p-4 border-l-4 border-blue-500">
-                <div class="text-gray-500 text-sm">Total Propiedades</div>
-                <div class="text-2xl font-bold text-gray-800" id="totalProperties">-</div>
+        <a href="pages/dashboard.html" class="card-hover home-feature">
+            <div class="home-card-label">
+                <i class="bi bi-speedometer2 text-4xl text-blue-500" aria-hidden="true"></i>
+                <span class="bg-blue-100 text-blue-800 text-xs font-semibold px-2 py-1 rounded">Principal</span>
             </div>
-            <div class="bg-white rounded-lg shadow p-4 border-l-4 border-green-500">
-                <div class="text-gray-500 text-sm">Ingresos Mes</div>
-                <div class="text-2xl font-bold text-gray-800" id="monthIncome">-</div>
-            </div>
-            <div class="bg-white rounded-lg shadow p-4 border-l-4 border-red-500">
-                <div class="text-gray-500 text-sm">Morosidad</div>
-                <div class="text-2xl font-bold text-gray-800" id="totalDebt">-</div>
-            </div>
-            <div class="bg-white rounded-lg shadow p-4 border-l-4 border-orange-500">
-                <div class="text-gray-500 text-sm">Gastos Mes</div>
-                <div class="text-2xl font-bold text-gray-800" id="monthExpenses">-</div>
-            </div>
-        </div>
+            <h3 class="home-card-title">Dashboard</h3>
+            <p class="home-card-description">Visualización de estadísticas y gráficos financieros</p>
+            <svg class="home-feature-art" viewBox="0 0 310 170" preserveAspectRatio="xMaxYMid slice" aria-hidden="true" focusable="false">
+                <defs><pattern id="vestibule-hatch" width="5" height="5" patternUnits="userSpaceOnUse"><path d="M1 0v5" stroke="#94a3b8" stroke-opacity=".45"/></pattern></defs>
+                <path d="M108 0h202v170H9z" fill="#293449"/>
+                <path d="M122 18h188v152H40z" fill="url(#vestibule-hatch)"/>
+                <path d="M149 33h110v108H94z" fill="#111827" stroke="#94a3b8"/>
+                <path d="M156 45h87v85H112z" fill="#3730a3" stroke="#a5b4fc"/>
+                <path d="M166 56h63v65h-98z" fill="#64748b"/>
+                <path d="M174 64h43v50h-70z" fill="#cbd5e1"/>
+                <path d="M181 70h29v44h-45z" fill="#1e293b"/>
+                <path d="M259 33l51-33m-51 141 51 29M52 156h258m-28-126v111m-4-110h8m-8 109h8" fill="none" stroke="#94a3b8"/>
+                <circle cx="295" cy="147" r="3" fill="#5eead4"/>
+            </svg>
+        </a>
 
-        <!-- Gráficos -->
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mt-8">
-            <div class="bg-white rounded-lg shadow p-6">
-                <h3 class="text-lg font-semibold mb-4">Ingresos vs Egresos</h3>
-                <div style="height: 300px; background: #f0f9ff; border: 2px solid #3b82f6;">
-                    <canvas id="incomeExpenseChart" style="width: 100%; height: 100%; display: block;"></canvas>
+        <section id="inicio-directorio" class="home-menu" tabindex="-1" aria-labelledby="home-directory-title">
+            <p class="workspace-sign">Índice de módulos</p>
+            <h3 id="home-directory-title">Directorio operativo</h3>
+            <section class="home-group">
+                <h4 class="workspace-sign">Personas y unidades</h4>
+                <div class="home-links">
+                    <a href="pages/owners.html" class="card-hover">
+                        <div class="home-card-label">
+                            <i class="bi bi-people-fill text-4xl text-green-500" aria-hidden="true"></i>
+                            <span class="bg-green-100 text-green-800 text-xs font-semibold px-2 py-1 rounded">Gestión</span>
+                        </div>
+                        <h5 class="home-card-title">Propietarios</h5>
+                        <p class="home-card-description">Administrar propietarios y sus datos de contacto</p>
+                    </a>
+                    <a href="pages/properties.html" class="card-hover">
+                        <div class="home-card-label">
+                            <i class="bi bi-houses-fill text-4xl text-purple-500" aria-hidden="true"></i>
+                            <span class="bg-purple-100 text-purple-800 text-xs font-semibold px-2 py-1 rounded">Gestión</span>
+                        </div>
+                        <h5 class="home-card-title">Propiedades</h5>
+                        <p class="home-card-description">Gestionar unidades, torres y coeficientes</p>
+                    </a>
                 </div>
-            </div>
-            <div class="bg-white rounded-lg shadow p-6">
-                <h3 class="text-lg font-semibold mb-4">Estado de Cobros</h3>
-                <div style="height: 300px; background: #f0fdf4; border: 2px solid #10b981;">
-                    <canvas id="paymentStatusChart" style="width: 100%; height: 100%; display: block;"></canvas>
+            </section>
+            <section class="home-group">
+                <h4 class="workspace-sign">Cobros y tesorería</h4>
+                <div class="home-links">
+                    <a href="pages/charges.html" class="card-hover">
+                        <div class="home-card-label">
+                            <i class="bi bi-receipt text-4xl text-orange-500" aria-hidden="true"></i>
+                            <span class="bg-orange-100 text-orange-800 text-xs font-semibold px-2 py-1 rounded">Cobros</span>
+                        </div>
+                        <h5 class="home-card-title">Gastos Comunes</h5>
+                        <p class="home-card-description">Generar y administrar cobros mensuales</p>
+                    </a>
+                    <a href="pages/payments.html" class="card-hover">
+                        <div class="home-card-label">
+                            <i class="bi bi-cash-coin text-4xl text-green-500" aria-hidden="true"></i>
+                            <span class="bg-green-100 text-green-800 text-xs font-semibold px-2 py-1 rounded">Ingresos</span>
+                        </div>
+                        <h5 class="home-card-title">Pagos</h5>
+                        <p class="home-card-description">Registrar y aprobar pagos de propietarios</p>
+                    </a>
+                    <a href="pages/morosidad.html" class="card-hover">
+                        <div class="home-card-label">
+                            <i class="bi bi-exclamation-triangle-fill text-4xl text-red-500" aria-hidden="true"></i>
+                            <span class="bg-red-100 text-red-800 text-xs font-semibold px-2 py-1 rounded">Alertas</span>
+                        </div>
+                        <h5 class="home-card-title">Morosidad</h5>
+                        <p class="home-card-description">Consultar deudas y estado de pagos pendientes</p>
+                    </a>
+                    <a href="pages/egresos.html" class="card-hover">
+                        <div class="home-card-label">
+                            <i class="bi bi-cart-dash text-4xl text-rose-500" aria-hidden="true"></i>
+                            <span class="bg-rose-100 text-rose-800 text-xs font-semibold px-2 py-1 rounded">Egresos</span>
+                        </div>
+                        <h5 class="home-card-title">Egresos</h5>
+                        <p class="home-card-description">Administrar gastos y salidas de dinero</p>
+                    </a>
                 </div>
-            </div>
-            <div class="bg-white rounded-lg shadow p-6">
-                <h3 class="text-lg font-semibold mb-4">Gastos por Categoría</h3>
-                <div style="height: 300px;">
-                    <canvas id="expenseCategoryChart" style="width: 100%; height: 100%;"></canvas>
+            </section>
+            <section class="home-group">
+                <h4 class="workspace-sign">Personal y nómina</h4>
+                <div class="home-links">
+                    <a href="pages/employees.html" class="card-hover">
+                        <div class="home-card-label">
+                            <i class="bi bi-person-workspace text-4xl text-cyan-500" aria-hidden="true"></i>
+                            <span class="bg-cyan-100 text-cyan-800 text-xs font-semibold px-2 py-1 rounded">Recursos</span>
+                        </div>
+                        <h5 class="home-card-title">Empleados</h5>
+                        <p class="home-card-description">Gestión de personal y contratos vigentes</p>
+                    </a>
+                    <a href="pages/payslips.html" class="card-hover">
+                        <div class="home-card-label">
+                            <i class="bi bi-file-earmark-text text-4xl text-indigo-500" aria-hidden="true"></i>
+                            <span class="bg-indigo-100 text-indigo-800 text-xs font-semibold px-2 py-1 rounded">Nómina</span>
+                        </div>
+                        <h5 class="home-card-title">Liquidaciones</h5>
+                        <p class="home-card-description">Generar y consultar liquidaciones de sueldos</p>
+                    </a>
                 </div>
-            </div>
-            <div class="bg-white rounded-lg shadow p-6">
-                <h3 class="text-lg font-semibold mb-4">Distribución de Deuda</h3>
-                <div style="height: 300px;">
-                    <canvas id="debtChart" style="width: 100%; height: 100%;"></canvas>
+            </section>
+            <section class="home-group">
+                <h4 class="workspace-sign">Registro e informes</h4>
+                <div class="home-links">
+                    <a href="pages/history.html" class="card-hover">
+                        <div class="home-card-label">
+                            <i class="bi bi-clock-history text-4xl text-teal-500" aria-hidden="true"></i>
+                            <span class="bg-teal-100 text-teal-800 text-xs font-semibold px-2 py-1 rounded">Registro</span>
+                        </div>
+                        <h5 class="home-card-title">Historial</h5>
+                        <p class="home-card-description">Historial de pagos y transacciones</p>
+                    </a>
+                    <a href="pages/reports.html" class="card-hover">
+                        <div class="home-card-label">
+                            <i class="bi bi-file-earmark-bar-graph text-4xl text-amber-500" aria-hidden="true"></i>
+                            <span class="bg-amber-100 text-amber-800 text-xs font-semibold px-2 py-1 rounded">Informes</span>
+                        </div>
+                        <h5 class="home-card-title">Reportes</h5>
+                        <p class="home-card-description">Generar informes completos por período</p>
+                    </a>
                 </div>
-            </div>
-        </div>
-    </main>
+            </section>
+            <section class="home-group" id="inicio-cuenta" tabindex="-1">
+                <h4 class="workspace-sign">Cuenta y documentos</h4>
+                <div class="home-links">
+                    <a href="pages/portal.html" data-permission="portal.read" class="card-hover">
+                        <div class="home-card-label"><i class="bi bi-house-door text-4xl text-blue-500" aria-hidden="true"></i><span class="bg-blue-100 text-blue-800 text-xs font-semibold px-2 py-1 rounded">Mi cuenta</span></div>
+                        <h5 class="home-card-title">Mi portal de unidades</h5>
+                        <p class="home-card-description">Consultar únicamente sus unidades y operaciones autorizadas</p>
+                    </a>
+                    <a href="pages/users.html" data-permission="users.manage" class="card-hover">
+                        <div class="home-card-label">
+                            <i class="bi bi-shield-lock text-4xl text-gray-500" aria-hidden="true"></i>
+                            <span class="bg-gray-100 text-gray-800 text-xs font-semibold px-2 py-1 rounded">Admin</span>
+                        </div>
+                        <h5 class="home-card-title">Usuarios</h5>
+                        <p class="home-card-description">Cuentas, roles, contraseñas y asignación de unidades</p>
+                    </a>
+                    <a href="pages/certificates.html" data-permission="certificates.read" class="card-hover">
+                        <div class="home-card-label"><i class="bi bi-patch-check text-4xl text-teal-500" aria-hidden="true"></i><span class="bg-teal-100 text-teal-800 text-xs font-semibold px-2 py-1 rounded">Documentos</span></div>
+                        <h5 class="home-card-title">Certificados</h5><p class="home-card-description">Elegir, emitir, descargar e imprimir certificados y comprobantes</p>
+                    </a>
+                    <a href="change-password.html" class="card-hover">
+                        <div class="home-card-label"><i class="bi bi-key text-4xl text-blue-500" aria-hidden="true"></i><span class="bg-blue-100 text-blue-800 text-xs font-semibold px-2 py-1 rounded">Acceso</span></div>
+                        <h5 class="home-card-title">Mi contraseña</h5><p class="home-card-description">Cambiar su contraseña de acceso</p>
+                    </a>
+                </div>
+            </section>
+        </section>
 
-    <!-- Footer -->
+        <div class="home-operating">
+<div data-permission="finance.read" class="home-metrics">
+<div class="home-metric home-metric-blue">
+<div class="text-gray-500 text-sm">Total Propiedades</div>
+<div class="text-2xl font-bold text-gray-800" id="totalProperties">-</div>
+</div>
+<div class="home-metric home-metric-green">
+<div class="text-gray-500 text-sm">Ingresos Mes</div>
+<div class="text-2xl font-bold text-gray-800" id="monthIncome">-</div>
+</div>
+<div class="home-metric home-metric-red">
+<div class="text-gray-500 text-sm">Morosidad</div>
+<div class="text-2xl font-bold text-gray-800" id="totalDebt">-</div>
+</div>
+<div class="home-metric home-metric-orange">
+<div class="text-gray-500 text-sm">Gastos Mes</div>
+<div class="text-2xl font-bold text-gray-800" id="monthExpenses">-</div>
+</div>
+</div>
+
+<div data-permission="finance.read" class="home-charts">
+<div class="home-chart-panel">
+<h3 class="text-lg font-semibold mb-4">Ingresos vs Egresos</h3>
+<div class="home-chart">
+<canvas id="incomeExpenseChart" style="width: 100%; height: 100%; display: block;"></canvas>
+</div>
+</div>
+<div class="home-chart-panel">
+<h3 class="text-lg font-semibold mb-4">Estado de Cobros</h3>
+<div class="home-chart">
+<canvas id="paymentStatusChart" style="width: 100%; height: 100%; display: block;"></canvas>
+</div>
+</div>
+<div class="home-chart-panel">
+<h3 class="text-lg font-semibold mb-4">Gastos por Categoría</h3>
+<div class="home-chart">
+<canvas id="expenseCategoryChart" style="width: 100%; height: 100%;"></canvas>
+</div>
+</div>
+<div class="home-chart-panel">
+<h3 class="text-lg font-semibold mb-4">Distribución de Deuda</h3>
+<div class="home-chart">
+<canvas id="debtChart" style="width: 100%; height: 100%;"></canvas>
+</div>
+</div>
+</div>
+</div>
+</main>
+
     <footer class="bg-gray-800 text-white mt-12 py-6">
         <div class="container mx-auto px-4 text-center">
-            <p class="text-gray-400 text-sm">&copy; 2024 Condominio Manager. Todos los derechos reservados.</p>
+            <p class="text-gray-400 text-sm">&copy; 2026 Administrador Condominio. Todos los derechos reservados. Desarrollado por P.Gallardo.</p>
         </div>
     </footer>
 
+    <script src="js/shared.js"></script>
+    <script src="/js/password-feedback.js"></script>
+    <script src="js/auth.js"></script><script>(()=>{const d=document.getElementById('homeScope'),s=document.getElementById('homeScopeStatus'),m=matchMedia('screen and (max-width:600px)'),p=d.nextElementSibling;function sync(){const b=document.getElementById('communityScopeBar'),f=document.activeElement;const g=!m.matches&&f===d.firstChild;d.hidden=!m.matches;if(!b){if(g)p.querySelector("a").focus();return}if(m.matches){if(b.parentNode!==d){if(b.contains(f))d.open=true;d.append(b)}s.hidden=true}else if(b.parentNode===d)p.before(b);if(g)b.querySelector("select").focus();else if(b.contains(f)&&f!==document.activeElement)f.focus({preventScroll:true})}new MutationObserver(sync).observe(document.body,{childList:true});m.addEventListener('change',sync);sync();AppAuth.ready.then(v=>{if(!s.hidden)s.textContent=v?'Sin selector de comunidad.':'No se pudo verificar el ámbito de trabajo.'})})();</script>
     <script src="js/api.js"></script>
     <script src="js/main.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="/vendor/chart.umd.js"></script>
     <script src="js/dashboard.js"></script>
 </body>
 </html>

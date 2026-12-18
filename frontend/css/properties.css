@@ -1,0 +1,125 @@
+/* Bootstrap Icons 1.10.5 (MIT): the seven glyphs used by this page. Shared font files and license remain in css/vendor/. */
+@font-face {
+  font-display: block;
+  font-family: "bootstrap-icons";
+  src: url("./vendor/fonts/bootstrap-icons.woff2?1bb88866b4085542c8ed5fb61b9393dd") format("woff2"),
+url("./vendor/fonts/bootstrap-icons.woff?1bb88866b4085542c8ed5fb61b9393dd") format("woff");
+}
+.bi::before,
+[class^="bi-"]::before,
+[class*=" bi-"]::before {
+  display: inline-block;
+  font-family: bootstrap-icons !important;
+  font-style: normal;
+  font-weight: normal !important;
+  font-variant: normal;
+  text-transform: none;
+  line-height: 1;
+  vertical-align: -.125em;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+.bi-arrow-left::before { content: "\f12f"; }
+.bi-box-arrow-right::before { content: "\f1c3"; }
+.bi-x-lg::before { content: "\f659"; }
+.bi-pencil-square::before { content: "\f4ca"; }
+.bi-trash::before { content: "\f5de"; }
+.bi-chevron-left::before { content: "\f284"; }
+.bi-chevron-right::before { content: "\f285"; }
+
+.units-page { font-family: Arial, sans-serif; }
+.units-page * { box-sizing: border-box; }
+.units-page [hidden] { display: none !important; }
+.units-toolbar, .units-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.units-toolbar { justify-content: space-between; }
+.units-page header a, .units-page header button { white-space: nowrap; }
+.units-filters { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.units-filter-actions { grid-column: 1 / -1; }
+.units-help { color: #4b5563; font-size: 14px; line-height: 1.5; margin-top: 10px; }
+.units-status { padding: 12px 16px; margin-bottom: 20px; border-radius: 8px; color: #1e3a8a; background: #eff6ff; }
+.units-status[data-state="ready"] { color: #065f46; background: #ecfdf5; }
+.units-status[data-state="warning"], .units-notice { color: #92400e; background: #fffbeb; }
+.units-status[data-state="error"], .units-form-error { color: #991b1b; background: #fef2f2; }
+.units-form-error:not(:empty), .units-notice { padding: 12px; margin-bottom: 16px; border-radius: 8px; }
+.units-table-scroll { width: 100%; overflow-x: auto; }
+.units-table-scroll table { min-width: 1050px; }
+.units-table-scroll td { overflow-wrap: anywhere; }
+.units-row-actions { display: flex; gap: 8px; }
+.units-row-actions button { min-width: 36px; min-height: 36px; border: 1px solid #d1d5db; border-radius: 6px; }
+.units-page button:disabled { opacity: .5; cursor: not-allowed; }
+.units-page :focus-visible { outline: 3px solid #2563eb; outline-offset: 3px; }
+.units-dialog-header { padding: 20px; border-bottom: 1px solid #e5e7eb; }
+#propertyForm { padding: 20px; }
+.units-modal-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.units-modal-grid > div { min-width: 0; }
+.units-full-width { grid-column: 1 / -1; }
+.units-dialog-actions { margin-top: 20px; justify-content: flex-end; }
+.units-print-frame { position: fixed; left: -10000px; width: 1px; height: 1px; border: 0; }
+@media (max-width: 900px) { .units-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 540px) { .units-filters, .units-modal-grid { grid-template-columns: 1fr; } .units-filter-actions .btn { flex: 1 1 120px; justify-content: center; } .units-page .pagination { flex-wrap: wrap; } }
+
+@media screen {
+    .units-page #propertiesContent > .vest-module-intro {
+        background-image: none;
+        padding: 12px 0;
+        margin-block-end: 12px;
+    }
+    .units-page #propertiesStatus { margin-block-end: 12px; padding-block: 8px; }
+    .units-page .units-workbench { gap: 12px; }
+    .units-page .units-workbench > .vest-input-pane {
+        padding: 12px 8px;
+        border: 0;
+        border-block: 1px solid var(--vest-line);
+        border-radius: 0;
+        background: transparent;
+    }
+    .units-page .units-workbench > .vest-results-pane {
+        padding: 0;
+        border: 0;
+        border-block: 1px solid var(--vest-line);
+        border-radius: 0;
+    }
+    .units-page .units-workbench .units-filters {
+        margin: 0;
+        padding: 0;
+        border: 0;
+        background: transparent;
+        box-shadow: none;
+    }
+    .units-page .units-workbench .units-actions.units-filter-actions {
+        gap: 8px;
+        border-block-start: 1px solid #cbd5e1;
+        padding-block-start: .75rem;
+    }
+    .units-page .units-workbench .units-actions.units-filter-actions > .btn {
+        flex: 0 0 auto;
+        max-inline-size: 100%;
+        justify-content: center;
+        padding: 6px 12px;
+        font-size: .875rem;
+        line-height: 1.25;
+    }
+    .units-page .units-workbench .units-help { margin: 0; }
+    .units-page .units-workbench .units-table-scroll :is(th, td) { line-height: 1.4; }
+    .units-page .units-workbench .units-table-scroll td:first-child { font-weight: 700; }
+    .units-page .units-workbench .units-table-scroll th:nth-child(n+5):not(:last-child) { width: 12%; }
+    .units-page .units-workbench .vest-results-pane > .units-toolbar { padding-block: 8px; }
+    .units-page .units-workbench #totalRecords { font-variant-numeric: tabular-nums; }
+    .units-page .units-workbench .units-table-scroll + .units-toolbar { border-block-start: 1px solid #cbd5e1; }
+    .units-page .units-dialog-header { border-block-start: 3px solid #64748b; }
+    .units-page .units-dialog-header > button { min-width: 44px; min-height: 44px; }
+    .units-page .units-dialog-actions { border-block-start: 1px solid #cbd5e1; padding-block-start: 12px; }
+
+    @container vest-module (min-width: 69rem) {
+        .units-page .units-filter-actions > [onclick="exportData()"] { margin-inline-start: auto; }
+    }
+    @container vest-module (min-width: 77rem) {
+        .units-page .units-workbench .units-filters {
+            grid-template-columns: minmax(13.5rem, 1fr) minmax(11rem, 1fr) minmax(12rem, 1.15fr) repeat(3, minmax(11.75rem, 1fr));
+        }
+    }
+}
+
+@media screen and (min-width: 69rem) {
+    #propertiesContent[aria-busy="true"] .units-table-scroll:has(tbody:empty) { min-block-size: 30rem; }
+}

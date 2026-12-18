@@ -4,30 +4,37 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Egresos - Finanzas Condominio</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+    <link rel="stylesheet" href="/css/tailwind.css">
+    <link rel="stylesheet" href="/css/vendor/bootstrap-icons.css">
     <link rel="stylesheet" href="../css/styles.css">
+    <link rel="stylesheet" href="/css/expenses.css" media="screen">
+    <link rel="stylesheet" href="/css/footer.css">
+    <script src="/js/footer.js" defer></script>
 </head>
 <body class="bg-gray-50">
     <header class="bg-white shadow-sm border-b">
         <div class="max-w-7xl mx-auto px-4 py-4 flex justify-between items-center">
             <div class="flex items-center gap-3">
-                <i class="bi bi-wallet2 text-2xl text-blue-600"></i>
+                <i class="bi bi-wallet2 text-2xl text-blue-600" aria-hidden="true"></i>
                 <h1 class="text-2xl font-bold text-gray-800">Egresos</h1>
             </div>
             <div class="flex items-center gap-4">
-                <a href="../index.html" class="bg-blue-700 hover:bg-blue-800 px-4 py-2 rounded-lg transition text-white">
-                    <i class="bi bi-arrow-left"></i> Volver
+                <a href="../index.html" data-module-back class="bg-blue-700 hover:bg-blue-800 px-4 py-2 rounded-lg transition text-white">
+                    <i class="bi bi-arrow-left" aria-hidden="true"></i> Volver
                 </a>
                 <button id="logoutBtn" class="bg-blue-700 hover:bg-blue-800 px-4 py-2 rounded-lg transition text-white">
-                    <i class="bi bi-box-arrow-right"></i> Salir
+                    <i class="bi bi-box-arrow-right" aria-hidden="true"></i> Salir
                 </button>
             </div>
         </div>
     </header>
 
-    <main class="max-w-7xl mx-auto px-4 py-6">
-        <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+    <main class="max-w-7xl mx-auto px-4 py-6 vest-module vest-legacy-expenses">
+        <div class="vest-module-intro vest-screen-only">
+            <p class="vest-kicker">Finanzas / Proveedores y gastos</p>
+            <h2>Libro de egresos</h2>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6 vest-legacy-summary" role="group" aria-label="Resumen de egresos">
             <div class="bg-white rounded-lg shadow p-4 border-l-4 border-red-500">
                 <div class="text-sm text-gray-600">Total Egresos</div>
                 <div class="text-2xl font-bold" id="totalExpenses">$0</div>
@@ -46,61 +53,68 @@
             </div>
         </div>
 
-        <!-- Action Buttons -->
-        <div class="flex gap-2 mb-6">
-            <button onclick="openProviderModal()" class="btn btn-secondary">
-                <i class="bi bi-building"></i> Proveedores
-            </button>
-            <button onclick="openExpenseModal()" class="btn btn-success">
-                <i class="bi bi-plus-lg"></i> Nuevo Egreso
-            </button>
-        </div>
+        <div class="vest-workbench vest-workbench--stack">
+            <section class="vest-input-pane" aria-label="Operaciones y filtros de egresos">
+                <h3 class="vest-kicker vest-screen-only">Operaciones y filtros</h3>
+                <div class="flex gap-2 mb-6 vest-legacy-actions">
+                    <button onclick="openProviderModal()" class="btn btn-secondary">
+                        <i class="bi bi-building" aria-hidden="true"></i> Proveedores
+                    </button>
+                    <button onclick="openExpenseModal()" class="btn btn-success">
+                        <i class="bi bi-plus-lg" aria-hidden="true"></i> Nuevo Egreso
+                    </button>
+                </div>
 
-        <div class="bg-white rounded-lg shadow mb-6 p-4">
-            <div class="flex flex-wrap gap-3 items-end">
-                <div class="w-48">
-                    <label class="block text-sm font-medium text-gray-700 mb-1">Estado</label>
-                    <select id="filterStatus" class="form-input" onchange="applyFilters()">
-                        <option value="">Todos</option>
-                        <option value="pending">Pendiente</option>
-                        <option value="approved">Aprobado</option>
-                        <option value="paid">Pagado</option>
-                    </select>
+                <div class="bg-white rounded-lg shadow mb-6 p-4">
+                    <div class="flex flex-wrap gap-3 items-end vest-legacy-filters">
+                        <div class="w-48">
+                            <label for="filterStatus" class="block text-sm font-medium text-gray-700 mb-1">Estado</label>
+                            <select id="filterStatus" class="form-input" onchange="applyFilters()">
+                                <option value="">Seleccione una opción</option>
+                                <option value="approved">Aprobado</option>
+                                <option value="paid">Pagado</option>
+                                <option value="pending">Pendiente</option>
+                            </select>
+                        </div>
+                        <div class="w-48">
+                            <label for="filterCategory" class="block text-sm font-medium text-gray-700 mb-1">Categoría</label>
+                            <select id="filterCategory" class="form-input" onchange="applyFilters()">
+                                <option value="">Seleccione una opción</option>
+                            </select>
+                        </div>
+                        <div class="w-48">
+                            <label for="filterProvider" class="block text-sm font-medium text-gray-700 mb-1">Proveedor</label>
+                            <input type="text" id="filterProvider" class="form-input" placeholder="Nombre/RUT" onkeyup="applyFilters()">
+                        </div>
+                        <button onclick="clearFilters()" class="btn btn-secondary">
+                            <i class="bi bi-x-circle" aria-hidden="true"></i> Limpiar
+                        </button>
+                    </div>
                 </div>
-                <div class="w-48">
-                    <label class="block text-sm font-medium text-gray-700 mb-1">Categoría</label>
-                    <select id="filterCategory" class="form-input" onchange="applyFilters()">
-                        <option value="">Todas</option>
-                    </select>
-                </div>
-                <div class="w-48">
-                    <label class="block text-sm font-medium text-gray-700 mb-1">Proveedor</label>
-                    <input type="text" id="filterProvider" class="form-input" placeholder="Nombre/RUT" onkeyup="applyFilters()">
-                </div>
-                <button onclick="clearFilters()" class="btn btn-secondary">
-                    <i class="bi bi-x-circle"></i> Limpiar
-                </button>
-            </div>
-        </div>
+            </section>
 
-        <div class="bg-white rounded-lg shadow overflow-hidden">
-            <table class="min-w-full divide-y divide-gray-200">
-                <thead class="bg-gray-50">
-                    <tr>
-                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Fecha</th>
-                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Proveedor</th>
-                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Categoría</th>
-                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Descripción</th>
-                        <th class="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase">Monto</th>
-                        <th class="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase">Estado</th>
-                        <th class="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase">Acciones</th>
-                    </tr>
-                </thead>
-                <tbody id="expensesTableBody" class="divide-y divide-gray-200"></tbody>
-            </table>
-            <div class="bg-gray-50 px-4 py-3 border-t flex justify-between items-center">
-                <span id="paginationInfo" class="text-sm text-gray-600">Sin registros</span>
-            </div>
+            <section class="bg-white rounded-lg shadow overflow-hidden vest-results-pane vest-section" aria-label="Listado de egresos">
+                <h3 class="vest-kicker vest-screen-only">Listado de egresos</h3>
+                <div class="vest-legacy-scroll" tabindex="0" role="region" aria-label="Tabla de egresos">
+                    <table class="min-w-full divide-y divide-gray-200">
+                        <thead class="bg-gray-50">
+                            <tr>
+                                <th scope="col" class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Fecha</th>
+                                <th scope="col" class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Proveedor</th>
+                                <th scope="col" class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Categoría</th>
+                                <th scope="col" class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Descripción</th>
+                                <th scope="col" class="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase">Monto</th>
+                                <th scope="col" class="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase">Estado</th>
+                                <th scope="col" class="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase">Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody id="expensesTableBody" class="divide-y divide-gray-200"></tbody>
+                    </table>
+                </div>
+                <div class="bg-gray-50 px-4 py-3 border-t flex justify-between items-center">
+                    <span id="paginationInfo" class="text-sm text-gray-600">Sin registros</span>
+                </div>
+            </section>
         </div>
     </main>
 
@@ -109,8 +123,8 @@
         <div class="bg-white rounded-lg shadow-xl max-w-md w-full mx-4">
             <div class="px-6 py-4 border-b flex justify-between items-center">
                 <h3 class="text-lg font-semibold">Nuevo Egreso</h3>
-                <button onclick="closeModal('expenseModal')" class="text-gray-400 hover:text-gray-600">
-                    <i class="bi bi-x-lg"></i>
+                <button onclick="closeModal('expenseModal')" class="text-gray-400 hover:text-gray-600" aria-label="Cerrar formulario de egreso">
+                    <i class="bi bi-x-lg" aria-hidden="true"></i>
                 </button>
             </div>
             <form id="expenseForm" onsubmit="handleExpenseSubmit(event)">
@@ -118,13 +132,13 @@
                     <div>
                         <label class="block text-sm font-medium text-gray-700 mb-1">Proveedor</label>
                         <select id="expenseProvider" class="form-input w-full" required>
-                            <option value="">Seleccionar...</option>
+                            <option value="">Seleccione una opción</option>
                         </select>
                     </div>
                     <div>
                         <label class="block text-sm font-medium text-gray-700 mb-1">Categoría</label>
                         <select id="expenseCategory" class="form-input w-full" required>
-                            <option value="">Seleccionar...</option>
+                            <option value="">Seleccione una opción</option>
                         </select>
                     </div>
                     <div>
@@ -134,7 +148,7 @@
                     <div class="grid grid-cols-2 gap-3">
                         <div>
                             <label class="block text-sm font-medium text-gray-700 mb-1">Monto</label>
-                            <input type="number" id="expenseAmount" class="form-input w-full" required>
+                            <input type="number" id="expenseAmount" class="form-input w-full" min="1" step="1" required>
                         </div>
                         <div>
                             <label class="block text-sm font-medium text-gray-700 mb-1">Fecha</label>
@@ -155,14 +169,14 @@
         <div class="bg-white rounded-lg shadow-xl max-w-2xl w-full mx-4 max-h-[90vh] overflow-hidden">
             <div class="px-6 py-4 border-b flex justify-between items-center">
                 <h3 class="text-lg font-semibold">Proveedores</h3>
-                <button onclick="closeModal('providerModal')" class="text-gray-400 hover:text-gray-600">
-                    <i class="bi bi-x-lg"></i>
+                <button onclick="closeModal('providerModal')" class="text-gray-400 hover:text-gray-600" aria-label="Cerrar proveedores">
+                    <i class="bi bi-x-lg" aria-hidden="true"></i>
                 </button>
             </div>
             <div class="p-4 overflow-y-auto max-h-[60vh]">
                 <div class="mb-4">
                     <button onclick="openNewProviderForm()" class="btn btn-success text-sm">
-                        <i class="bi bi-plus-lg"></i> Nuevo Proveedor
+                        <i class="bi bi-plus-lg" aria-hidden="true"></i> Nuevo Proveedor
                     </button>
                 </div>
                 <div id="newProviderForm" class="hidden mb-4 p-4 border rounded-lg bg-gray-50">
@@ -201,6 +215,8 @@
 
     <div id="toastContainer" class="fixed bottom-4 right-4 z-50 space-y-2"></div>
 
+    <script src="../js/shared.js"></script>
+    <script src="../js/auth.js"></script>
     <script src="../js/api.js"></script>
     <script src="../js/utils.js"></script>
     <script src="../js/expenses.js"></script>

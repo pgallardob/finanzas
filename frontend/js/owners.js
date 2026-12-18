@@ -1,643 +1,505 @@
-// Owners Module - Condominio Manager
-
+// Owners Module - Administrador Condominio
 let allOwners = [];
 let filteredOwners = [];
 let allTenants = [];
 let filteredTenants = [];
+let allProperties = [];
 let currentPage = 1;
+let currentTab = 'owners';
+let directoryLoading = false;
+let directoryLoaded = false;
+let unitStatesReady = false;
+let communityConfigured = false;
+let contactArchiveReady = false;
 const itemsPerPage = 5;
-let currentTab = 'owners'; // 'owners' or 'tenants'
-let allProperties = []; // Para almacenar propiedades y mostrar asignación
 
-// Helper function to get property assigned to owner
-function getOwnerProperty(owner) {
-    console.log(`🔍 Buscando propiedad para RUT: ${owner.rut}`);
-    console.log(`📦 Total propiedades cargadas: ${allProperties.length}`);
-    console.log(`📋 Propiedades:`, allProperties.map(p => ({ id: p.id, unit: p.unit_number, owner: p.owner_rut })));
-    const property = allProperties.find(p => p.owner_rut === owner.rut);
-    console.log(`✅ Propiedad encontrada:`, property);
-    return property ? property.unit_number : null;
-}
-
-// Load owners on page load
 document.addEventListener('DOMContentLoaded', () => {
-    loadOwners();
-    loadTenants();
-    
-    // Form submit handlers
+    const contactStates = [{ value: 'active', label: 'Activo' }, { value: 'inactive', label: 'Inactivo' }];
+    FormSelects.populate('ownerStatus', contactStates);
+    FormSelects.populate('filterStatus', contactStates);
+    FormSelects.populate('tenantStatus', [{ value: 'activo', label: 'Activo' }, { value: 'arrendada', label: 'Arrendada' }, { value: 'inactivo', label: 'Inactivo' }]);
+    FormSelects.populate('ownerNewUnitOccupancy', UnitStates.occupancy);
+    FormSelects.populate('ownerNewUnitCommercial', UnitStates.commercial);
     document.getElementById('ownerForm').addEventListener('submit', handleFormSubmit);
     document.getElementById('tenantForm').addEventListener('submit', handleTenantFormSubmit);
-    
-    // Filter change handler
-    document.getElementById('filterType').addEventListener('change', updateFilterFields);
+    document.getElementById('tenantPropertyNumber').addEventListener('change', updateTenantUnitDate);
+    document.getElementById('tenantStatus').addEventListener('change', updateTenantUnitDate);
+    document.getElementById('directoryFilters').addEventListener('submit', event => {
+        event.preventDefault();
+        applyFilters();
+    });
+    document.querySelectorAll('.modal-overlay').forEach(modal => modal.addEventListener('click', event => {
+        if (event.target !== modal) return;
+        event.stopImmediatePropagation();
+        closeDirectoryModal(modal.id);
+    }, true));
+    document.addEventListener('keydown', event => {
+        if (event.key !== 'Escape') return;
+        for (const id of ['ownerModal', 'tenantModal']) {
+            if (document.getElementById(id).classList.contains('active')) closeDirectoryModal(id);
+        }
+    });
+    void loadDirectory();
 });
 
-// Update filter fields visibility based on selection
-function updateFilterFields() {
-    const filterType = document.getElementById('filterType').value;
-    
-    // Hide all filter containers
-    document.getElementById('filterRutContainer').classList.add('hidden');
-    document.getElementById('filterNameContainer').classList.add('hidden');
-    document.getElementById('filterPropertyContainer').classList.add('hidden');
-    
-    // Show selected filter container
-    if (filterType === 'rut') {
-        document.getElementById('filterRutContainer').classList.remove('hidden');
-    } else if (filterType === 'name') {
-        document.getElementById('filterNameContainer').classList.remove('hidden');
-    } else if (filterType === 'property') {
-        document.getElementById('filterPropertyContainer').classList.remove('hidden');
-    }
+function closeDirectoryModal(id) {
+    if (document.getElementById(id).querySelector('form').dataset.saving === 'true') return;
+    closeModal(id);
+    document.getElementById(currentTab === 'owners' ? 'btnNewOwner' : 'btnNewTenant').focus();
 }
 
-// Switch between Owners and Tenants tabs
-function switchTab(tab) {
-    currentTab = tab;
-    currentPage = 1;
-    
-    // Update tab styles
-    const tabOwners = document.getElementById('tabOwners');
-    const tabTenants = document.getElementById('tabTenants');
-    const btnNewOwner = document.getElementById('btnNewOwner');
-    const btnNewTenant = document.getElementById('btnNewTenant');
-    
-    if (tab === 'owners') {
-        tabOwners.className = 'px-6 py-3 font-medium text-blue-600 border-b-2 border-blue-600 bg-blue-50';
-        tabTenants.className = 'px-6 py-3 font-medium text-gray-500 border-b-2 border-transparent hover:text-gray-700 hover:border-gray-300';
-        btnNewOwner.classList.remove('hidden');
-        btnNewTenant.classList.add('hidden');
-        document.getElementById('pageTitle').textContent = 'Propietarios';
-        document.getElementById('pageSubtitle').textContent = 'Administre los propietarios del condominio';
-        filteredOwners = [...allOwners];
-    } else {
-        tabTenants.className = 'px-6 py-3 font-medium text-blue-600 border-b-2 border-blue-600 bg-blue-50';
-        tabOwners.className = 'px-6 py-3 font-medium text-gray-500 border-b-2 border-transparent hover:text-gray-700 hover:border-gray-300';
-        btnNewTenant.classList.remove('hidden');
-        btnNewOwner.classList.add('hidden');
-        document.getElementById('pageTitle').textContent = 'Arrendatarios';
-        document.getElementById('pageSubtitle').textContent = 'Administre los arrendatarios del condominio';
-        filteredTenants = [...allTenants];
-    }
-    
-    // Clear filters
-    document.getElementById('filterRut').value = '';
-    document.getElementById('filterName').value = '';
-    document.getElementById('filterProperty').value = '';
-    
-    renderTable();
-    updatePaginationInfo();
+function setDirectoryStatus(message, state) {
+    const status = document.getElementById('directoryStatus');
+    status.textContent = message;
+    status.dataset.state = state;
 }
 
-// Load owners from API (real database)
-async function loadOwners() {
-    const tableBody = document.getElementById('ownersTableBody');
+async function loadDirectory() {
+    if (directoryLoading) return;
+    directoryLoading = true;
+    const controls = document.querySelectorAll('[data-directory-action]');
+    controls.forEach(button => { button.disabled = true; });
+    document.getElementById('directoryContent').setAttribute('aria-busy', 'true');
+    setDirectoryStatus('Actualizando contactos y unidades...', 'loading');
     try {
-        console.log('📥 Cargando propietarios y propiedades desde API...');
-        
-        // Cargar propietarios y propiedades en paralelo
-        const [ownersResponse, propertiesResponse] = await Promise.all([
+        await AppAuth.ready;
+        if (!AppAuth.can('owners.read')) {
+            setDirectoryStatus('No se pudo verificar el acceso. Recargue la página o vuelva a ingresar.', 'error');
+            return;
+        }
+        const [owners, properties, tenants, health, community] = await Promise.all([
             api.getOwners(),
-            api.getProperties().catch((err) => {
-                console.error('❌ Error cargando propiedades:', err);
-                return { data: [] };
-            })
+            AppAuth.can('properties.read') ? api.getProperties() : Promise.resolve({ data: [] }),
+            AppAuth.can('tenants.read') ? api.getTenants() : Promise.resolve({ data: [] }),
+            api.request('/health'), api.getCommunity()
         ]);
-        
-        allOwners = ownersResponse.data || [];
-        allProperties = propertiesResponse.data || [];
-        
-        console.log('📊 Propiedades con owner_rut:', allProperties.filter(p => p.owner_rut).length);
-        
-        console.log('✅ Propietarios cargados:', allOwners.length);
-        console.log('✅ Propiedades cargadas:', allProperties.length);
-        
-        if (currentTab === 'owners') {
-            filteredOwners = [...allOwners];
-            renderTable();
-            updatePaginationInfo();
-        }
+        allOwners = owners.data;
+        allProperties = properties.data;
+        allTenants = tenants.data;
+        unitStatesReady = health.data.unitStatesReady === true;
+        contactArchiveReady = health.data.communitySchemaReady === true;
+        communityConfigured = community.data.configured === true;
+        directoryLoaded = true;
+        applyFilters(false);
+        document.getElementById('connectionNotice')?.remove();
+        setDirectoryStatus('Contactos y unidades actualizados.', 'ready');
     } catch (error) {
-        console.error('❌ Error loading owners:', error);
-        showToast('Error al cargar propietarios desde la base de datos', 'error');
-        tableBody.innerHTML = '<tr><td colspan="7" class="text-center py-4 text-red-500">Error al conectar con la base de datos</td></tr>';
+        setDirectoryStatus('No se pudo actualizar. Los datos pueden estar desactualizados; use Actualizar para reintentar.', 'error');
+        showToast(error.message || 'No se pudieron cargar los contactos', 'error');
+    } finally {
+        directoryLoading = false;
+        controls.forEach(button => { button.disabled = !directoryLoaded && button.id !== 'refreshDirectory'; });
+        document.getElementById('directoryContent').setAttribute('aria-busy', 'false');
+        AppAuth.applyPermissions();
     }
 }
 
-// Load tenants from API (real database)
-async function loadTenants() {
-    const tableBody = document.getElementById('ownersTableBody');
-    try {
-        const response = await api.getTenants();
-        allTenants = response.data || [];
-        console.log('✅ Arrendatarios cargados:', allTenants.length, allTenants);
-        if (currentTab === 'tenants') {
-            filteredTenants = [...allTenants];
-            renderTable();
-            updatePaginationInfo();
-        }
-    } catch (error) {
-        console.error('Error loading tenants:', error);
-        showToast('Error al cargar arrendatarios desde la base de datos', 'error');
-        tableBody.innerHTML = '<tr><td colspan="7" class="text-center py-4 text-red-500">Error al conectar con la base de datos</td></tr>';
+function switchTab(tab) {
+    if (tab === 'tenants' && !AppAuth.can('tenants.read')) return;
+    currentTab = tab === 'tenants' ? 'tenants' : 'owners';
+    const owners = currentTab === 'owners';
+    for (const [id, selected] of [['tabOwners', owners], ['tabTenants', !owners]]) {
+        document.getElementById(id).setAttribute('aria-selected', String(selected));
     }
+    document.getElementById('btnNewOwner').hidden = !owners;
+    document.getElementById('btnNewTenant').hidden = owners;
+    document.getElementById('pageTitle').textContent = owners ? 'Propietarios' : 'Arrendatarios';
+    document.getElementById('listTitle').textContent = owners ? 'Lista de Propietarios' : 'Lista de Arrendatarios';
+    document.getElementById('pageSubtitle').textContent = owners
+        ? 'Contactos y sus unidades en la comunidad actual'
+        : 'Contactos de arrendatarios registrados en la comunidad actual';
+    clearFilters();
+    AppAuth.applyPermissions();
 }
 
-// Render table with pagination
+function normalized(value) {
+    return String(value ?? '').trim().toLocaleLowerCase('es-CL').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+}
+
+function normalizeRut(value) {
+    return normalized(value).replace(/[.\-\s]/g, '');
+}
+
+function getOwnerProperty(owner) {
+    return (owner.properties || []).map(unit => `${unit.unit_number}${unit.active ? '' : ' (inactiva)'}`).join(', ');
+}
+
+function recordActive(record) {
+    return record.active !== false && (currentTab === 'owners' || record.status !== 'inactivo');
+}
+
+function recordStatus(record) {
+    if (!recordActive(record)) return 'Inactivo';
+    return currentTab === 'tenants' && record.status === 'arrendada' ? 'Arrendada' : 'Activo';
+}
+
+function filteredRecords() {
+    return currentTab === 'owners' ? filteredOwners : filteredTenants;
+}
+
+function applyFilters(resetPage = true) {
+    const rut = normalizeRut(document.getElementById('filterRut').value);
+    const name = normalized(document.getElementById('filterName').value);
+    const unit = normalized(document.getElementById('filterProperty').value);
+    const state = document.getElementById('filterStatus').value;
+    const rows = (currentTab === 'owners' ? allOwners : allTenants).filter(record => {
+        const units = currentTab === 'owners' ? getOwnerProperty(record) : record.property_number;
+        return normalizeRut(record.rut).includes(rut) && normalized(record.full_name).includes(name)
+            && normalized(units).includes(unit) && (!state || recordActive(record) === (state === 'active'));
+    });
+    if (currentTab === 'owners') filteredOwners = rows; else filteredTenants = rows;
+    if (resetPage) currentPage = 1;
+    renderTable();
+}
+
+function clearFilters() {
+    document.getElementById('directoryFilters').reset();
+    applyFilters();
+}
+
 function renderTable() {
-    const tableBody = document.getElementById('ownersTableBody');
+    const data = filteredRecords();
+    currentPage = Math.min(currentPage, Math.max(1, Math.ceil(data.length / itemsPerPage)));
     const start = (currentPage - 1) * itemsPerPage;
-    const end = start + itemsPerPage;
-    
-    if (currentTab === 'owners') {
-        const pageData = filteredOwners.slice(start, end);
-        
-        if (pageData.length === 0) {
-            tableBody.innerHTML = '<tr><td colspan="7" class="text-center py-4 text-gray-500">No hay registros</td></tr>';
-            return;
-        }
-        
-        tableBody.innerHTML = pageData.map(owner => `
-            <tr>
-                <td class="font-mono">${formatRut(owner.rut)}</td>
-                <td class="font-semibold">${owner.full_name}</td>
-                <td>${owner.email || '-'}</td>
-                <td>${owner.phone || '-'}</td>
-                <td>${getOwnerProperty(owner) || '-'}</td>
-                <td>
-                    <span class="badge ${owner.active ? 'badge-success' : 'badge-danger'}">
-                        ${owner.active ? 'Activo' : 'Inactivo'}
-                    </span>
-                </td>
-                <td>
-                    <div class="flex gap-2">
-                        <button onclick="editOwner('${owner.rut}')" class="text-blue-500 hover:text-blue-700" title="Editar">
-                            <i class="bi bi-pencil-square text-lg"></i>
-                        </button>
-                        <button onclick="deleteOwner('${owner.rut}', '${owner.full_name}')" class="text-red-500 hover:text-red-700" title="Eliminar">
-                            <i class="bi bi-trash text-lg"></i>
-                        </button>
-                    </div>
-                </td>
-            </tr>
-        `).join('');
-    } else {
-        const pageData = filteredTenants.slice(start, end);
-        
-        if (pageData.length === 0) {
-            tableBody.innerHTML = '<tr><td colspan="7" class="text-center py-4 text-gray-500">No hay registros</td></tr>';
-            return;
-        }
-        
-        tableBody.innerHTML = pageData.map(tenant => `
-            <tr>
-                <td class="font-mono">${formatRut(tenant.rut)}</td>
-                <td class="font-semibold">${tenant.full_name}</td>
-                <td>${tenant.email || '-'}</td>
-                <td>${tenant.phone || '-'}</td>
-                <td>${tenant.property_number || '-'}</td>
-                <td>
-                    <span class="badge ${tenant.active ? 'badge-success' : 'badge-danger'}">
-                        ${tenant.status || (tenant.active ? 'Activo' : 'Inactivo')}
-                    </span>
-                </td>
-                <td>
-                    <div class="flex gap-2">
-                        <button onclick="editTenant('${tenant.rut}')" class="text-blue-500 hover:text-blue-700" title="Editar">
-                            <i class="bi bi-pencil-square text-lg"></i>
-                        </button>
-                        <button onclick="deleteTenant('${tenant.rut}', '${tenant.full_name}')" class="text-red-500 hover:text-red-700" title="Eliminar">
-                            <i class="bi bi-trash text-lg"></i>
-                        </button>
-                    </div>
-                </td>
-            </tr>
-        `).join('');
-    }
-    
+    const ownerTab = currentTab === 'owners';
+    document.getElementById('ownersTableBody').innerHTML = data.slice(start, start + itemsPerPage).map(record => {
+        const active = recordActive(record);
+        const units = ownerTab ? getOwnerProperty(record) : record.property_number;
+        const edit = ownerTab ? 'editOwner' : 'editTenant';
+        const remove = ownerTab ? 'deleteOwner' : 'deleteTenant';
+        const linked = ownerTab && record.properties.length > 0 && !contactArchiveReady;
+        return `<tr>
+            <td class="font-mono">${escapeHtml(formatRut(record.rut))}</td>
+            <td class="font-semibold">${escapeHtml(record.full_name)}</td>
+            <td>${escapeHtml(record.email || '-')}</td><td>${escapeHtml(record.phone || '-')}</td>
+            <td>${escapeHtml(units||'Sin unidad')}${ownerTab ? record.properties.map(unit => `<div class="directory-unit-state">${UnitStates.reference(unit)} · ${escapeHtml(UnitStates.occupantLabel(unit, record))}</div>`).join('') : UnitStates.badges({id:record.property_id,unit_number:record.property_number})}</td>
+            <td><span class="badge ${active ? 'badge-success' : 'badge-danger'}">${recordStatus(record)}</span></td>
+            <td><div class="directory-row-actions">
+                <button onclick="${edit}(${jsArgument(record.rut)})" class="text-blue-500" title="Editar" aria-label="Editar ${escapeHtml(record.full_name)}"><i class="bi bi-pencil-square" aria-hidden="true"></i></button>
+                <button onclick="${remove}(${jsArgument(record.rut)}, ${jsArgument(record.full_name)})" class="text-red-500" ${linked ? 'disabled' : ''}
+                    title="${linked ? 'Desasigne las unidades antes de eliminar' : 'Eliminar'}" aria-label="Eliminar ${escapeHtml(record.full_name)}"><i class="bi bi-trash" aria-hidden="true"></i></button>
+            </div></td></tr>`;
+    }).join('') || '<tr><td colspan="7" class="text-center py-4 text-gray-500">No hay registros que coincidan</td></tr>';
+    document.getElementById('totalRecords').textContent = `${data.length} registros`;
+    document.getElementById('paginationInfo').textContent = data.length
+        ? `Mostrando ${start + 1}-${Math.min(start + itemsPerPage, data.length)} de ${data.length} registros` : 'Sin registros';
     renderPagination();
-    updateTotalRecords();
+    AppAuth.applyPermissions();
 }
 
-// Render pagination controls
 function renderPagination() {
     const container = document.getElementById('paginationContainer');
-    const dataLength = currentTab === 'owners' ? filteredOwners.length : filteredTenants.length;
-    const totalPages = Math.ceil(dataLength / itemsPerPage);
-    
-    if (totalPages <= 1) {
-        container.innerHTML = '';
-        return;
-    }
-    
-    const pagination = createPagination(dataLength, itemsPerPage, currentPage, (page) => {
+    container.replaceChildren();
+    if (filteredRecords().length <= itemsPerPage) return;
+    const pagination = createPagination(filteredRecords().length, itemsPerPage, currentPage, page => {
         currentPage = page;
         renderTable();
     });
-    
-    container.innerHTML = '';
+    const buttons = pagination.querySelectorAll('button');
+    buttons[0].setAttribute('aria-label', 'Página anterior');
+    buttons[buttons.length - 1].setAttribute('aria-label', 'Página siguiente');
+    pagination.querySelector('.active')?.setAttribute('aria-current', 'page');
     container.appendChild(pagination);
 }
 
-// Update pagination info text
-function updatePaginationInfo() {
-    const data = currentTab === 'owners' ? filteredOwners : filteredTenants;
-    const start = (currentPage - 1) * itemsPerPage + 1;
-    const end = Math.min(currentPage * itemsPerPage, data.length);
-    const total = data.length;
-    
-    document.getElementById('paginationInfo').textContent = 
-        total > 0 ? `Mostrando ${start}-${end} de ${total} registros` : 'Sin registros';
-}
-
-// Update total records count
-function updateTotalRecords() {
-    const data = currentTab === 'owners' ? filteredOwners : filteredTenants;
-    document.getElementById('totalRecords').textContent = `${data.length} registros`;
-}
-
-// Normalize RUT for comparison (remove dots and dash)
-function normalizeRut(rut) {
-    return rut.toLowerCase().replace(/[.\-]/g, '');
-}
-
-// Apply filters
-function applyFilters() {
-    const filterType = document.getElementById('filterType').value;
-    let filterValue = '';
-    
-    // Get value from the appropriate filter field
-    if (filterType === 'rut') {
-        filterValue = document.getElementById('filterRut').value;
-    } else if (filterType === 'name') {
-        filterValue = document.getElementById('filterName').value.toLowerCase();
-    } else if (filterType === 'property') {
-        filterValue = document.getElementById('filterProperty').value.toLowerCase();
-    }
-    
-    const data = currentTab === 'owners' ? allOwners : allTenants;
-    console.log('🔍 Aplicando filtro:', { currentTab, filterType, filterValue, totalData: data.length });
-    
-    if (!filterValue || !filterType) {
-        if (currentTab === 'owners') {
-            filteredOwners = [...allOwners];
-        } else {
-            filteredTenants = [...allTenants];
-        }
-    } else {
-        // Normalize filter value for RUT
-        const normalizedFilterValue = filterType === 'rut' ? normalizeRut(filterValue) : filterValue;
-        
-        if (currentTab === 'owners') {
-            filteredOwners = allOwners.filter(owner => {
-                switch (filterType) {
-                    case 'rut':
-                        const normalizedOwnerRut = owner.rut ? normalizeRut(owner.rut) : '';
-                        return normalizedOwnerRut.includes(normalizedFilterValue);
-                    case 'name':
-                        return owner.full_name && owner.full_name.toLowerCase().includes(filterValue);
-                    case 'property':
-                        const propUnit = getOwnerProperty(owner);
-                        return (propUnit || '').toLowerCase().includes(filterValue);
-                    default:
-                        const normRut = owner.rut ? normalizeRut(owner.rut) : '';
-                        return normRut.includes(normalizedFilterValue) ||
-                               (owner.full_name && owner.full_name.toLowerCase().includes(filterValue));
-                }
-            });
-        } else {
-            filteredTenants = allTenants.filter(tenant => {
-                switch (filterType) {
-                    case 'rut':
-                        const normalizedTenantRut = tenant.rut ? normalizeRut(tenant.rut) : '';
-                        return normalizedTenantRut.includes(normalizedFilterValue);
-                    case 'name':
-                        return tenant.full_name && tenant.full_name.toLowerCase().includes(filterValue);
-                    case 'property':
-                        return (tenant.property_number || '').toLowerCase().includes(filterValue);
-                    default:
-                        const normRut = tenant.rut ? normalizeRut(tenant.rut) : '';
-                        return normRut.includes(normalizedFilterValue) ||
-                               (tenant.full_name && tenant.full_name.toLowerCase().includes(filterValue));
-                }
-            });
-        }
-    }
-    
-    const resultCount = currentTab === 'owners' ? filteredOwners.length : filteredTenants.length;
-    console.log('✅ Filtro aplicado:', { resultados: resultCount });
-    
-    currentPage = 1;
-    renderTable();
-    updatePaginationInfo();
-}
-
-// Clear filters
-function clearFilters() {
-    document.getElementById('filterType').value = '';
-    document.getElementById('filterRut').value = '';
-    document.getElementById('filterName').value = '';
-    document.getElementById('filterProperty').value = '';
-    
-    // Hide all filter containers
-    document.getElementById('filterRutContainer').classList.add('hidden');
-    document.getElementById('filterNameContainer').classList.add('hidden');
-    document.getElementById('filterPropertyContainer').classList.add('hidden');
-    
-    if (currentTab === 'owners') {
-        filteredOwners = [...allOwners];
-    } else {
-        filteredTenants = [...allTenants];
-    }
-    currentPage = 1;
-    renderTable();
-    updatePaginationInfo();
-}
-
-// Export to Excel
-function exportData() {
-    const data = filteredOwners.map(owner => ({
-        RUT: owner.rut,
-        Nombre: owner.full_name,
-        Email: owner.email || '',
-        Telefono: owner.phone || '',
-        Propiedad: getOwnerProperty(owner) || '',
-        Estado: owner.active ? 'Activo' : 'Inactivo'
+function exportRows() {
+    return filteredRecords().map(record => ({
+        RUT: record.rut, Nombre: record.full_name, Email: record.email || '', Telefono: record.phone || '',
+        Unidades: (currentTab === 'owners' ? getOwnerProperty(record) : record.property_number) || '',
+        Estado: recordStatus(record),
+        Estados_unidades: currentTab === 'owners' ? record.properties.map(unit => `${unit.unit_number}: ${UnitStates.summary(unit)}`).join('; ') : ''
     }));
-    exportToExcel(data, 'propietarios');
-    showToast('Datos exportados correctamente');
 }
 
-// Print data - use browser print without opening new window
+function exportData() {
+    const rows = exportRows();
+    if (!rows.length) return showToast('No hay resultados para exportar', 'warning');
+    exportToExcel(rows, currentTab === 'owners' ? 'propietarios' : 'arrendatarios');
+    showToast('Resultados filtrados exportados en CSV');
+}
+
 function printTableData() {
-    // Create a hidden iframe for printing
-    const iframe = document.createElement('iframe');
-    iframe.style.position = 'fixed';
-    iframe.style.bottom = '-1000px';
-    iframe.style.width = '0';
-    iframe.style.height = '0';
-    document.body.appendChild(iframe);
-    
-    const printContent = `
-        <html>
-        <head>
-            <title>Lista de Propietarios</title>
-            <style>
-                body { font-family: Arial, sans-serif; margin: 20px; }
-                h1 { text-align: center; color: #333; }
-                table { width: 100%; border-collapse: collapse; margin-top: 20px; }
-                th, td { padding: 10px; border: 1px solid #ddd; text-align: left; }
-                th { background-color: #f5f5f5; font-weight: bold; }
-                tr:nth-child(even) { background-color: #f9f9f9; }
-                .badge { padding: 4px 8px; border-radius: 4px; font-size: 12px; }
-                .badge-success { background-color: #d1fae5; color: #065f46; }
-                .badge-danger { background-color: #fee2e2; color: #991b1b; }
-            </style>
-        </head>
-        <body>
-            <h1>Lista de Propietarios - Condominio Manager</h1>
-            <p>Fecha: ${new Date().toLocaleDateString('es-CL')}</p>
-            <table>
-                <thead>
-                    <tr>
-                        <th>RUT</th>
-                        <th>Nombre Completo</th>
-                        <th>Email</th>
-                        <th>Teléfono</th>
-                        <th>Dirección</th>
-                        <th>Estado</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    ${filteredOwners.map(owner => `
-                        <tr>
-                            <td>${formatRut(owner.rut)}</td>
-                            <td>${owner.full_name}</td>
-                            <td>${owner.email || '-'}</td>
-                            <td>${owner.phone || '-'}</td>
-                            <td>${getOwnerProperty(owner) || '-'}</td>
-                            <td><span class="badge ${owner.active ? 'badge-success' : 'badge-danger'}">${owner.active ? 'Activo' : 'Inactivo'}</span></td>
-                        </tr>
-                    `).join('')}
-                </tbody>
-            </table>
-        </body>
-        </html>
-    `;
-    
-    iframe.contentWindow.document.open();
-    iframe.contentWindow.document.write(printContent);
-    iframe.contentWindow.document.close();
-    
-    iframe.onload = function() {
-        iframe.contentWindow.focus();
-        iframe.contentWindow.print();
-        setTimeout(() => {
-            document.body.removeChild(iframe);
-        }, 1000);
+    const rows = exportRows();
+    if (!rows.length) return showToast('No hay resultados para imprimir', 'warning');
+    document.getElementById('directoryPrintFrame')?.remove();
+    const frame = document.createElement('iframe');
+    frame.id = 'directoryPrintFrame';
+    frame.title = 'Impresión de contactos';
+    frame.className = 'directory-print-frame';
+    const title = currentTab === 'owners' ? 'Lista de Propietarios' : 'Lista de Arrendatarios';
+    frame.onload = () => {
+        frame.contentWindow.addEventListener('afterprint', () => frame.remove(), { once: true });
+        frame.contentWindow.focus();
+        frame.contentWindow.print();
     };
+    frame.srcdoc = `<!doctype html><html lang="es"><head><meta charset="UTF-8"><title>${title}</title>
+        <style>body{font-family:Arial,sans-serif;margin:20px}table{width:100%;border-collapse:collapse}th,td{padding:8px;border:1px solid #ccc;text-align:left;overflow-wrap:anywhere}thead{display:table-header-group}</style></head>
+        <body><h1>${title} - Administrador Condominio</h1><p>${rows.length} registros — ${new Date().toLocaleDateString('es-CL')}</p>
+        <table><thead><tr>${['RUT', 'Nombre', 'Email', 'Teléfono', 'Unidades', 'Estado del contacto', 'Estados de unidades'].map(label => `<th>${label}</th>`).join('')}</tr></thead>
+        <tbody>${rows.map(row => `<tr>${Object.values(row).map(value => `<td>${escapeHtml(value)}</td>`).join('')}</tr>`).join('')}</tbody></table></body></html>`;
+    document.body.appendChild(frame);
 }
 
-// Handle owner form submit (create or update) - using real API
-async function handleFormSubmit(e) {
-    e.preventDefault();
-    
-    const ownerData = {
-        rut: document.getElementById('ownerRut').value,
-        full_name: document.getElementById('ownerName').value,
-        email: document.getElementById('ownerEmail').value,
-        phone: document.getElementById('ownerPhone').value,
-        active: document.getElementById('ownerStatus').value === 'active'
-    };
-    
-    const propertyNumber = document.getElementById('ownerPropertyNumber').value.trim();
-    const originalRut = document.getElementById('ownerRutOriginal').value;
-    
-    console.log('🏠 N° de casa ingresado:', propertyNumber);
-    
+function populateOwnerUnits(owner) {
+    const canAssign = AppAuth.can('properties.read') && AppAuth.can('properties.write');
+    document.getElementById('ownerUnitsFieldset').disabled = !canAssign;
+    const selected = new Set((owner?.properties || []).map(unit => unit.id));
+    const available = allProperties.filter(unit => !unit.owner_rut || unit.owner_rut === owner?.rut);
+    const availableIds = new Set(available.map(unit => unit.id));
+    FormSelects.populate('ownerNewUnitNumber', allProperties.map(unit => ({ value: unit.id,
+        label: unit.unit_number + (availableIds.has(unit.id) ? '' : ' — ya asignada a otro propietario') })));
+    UnitStates.select('ownerNewUnitNumber',allProperties);
+    for (const option of document.getElementById('ownerNewUnitNumber').options) {
+        if (option.value) option.disabled = !availableIds.has(option.value);
+    }
+    document.getElementById('ownerUnitAvailabilityNotice').textContent = !canAssign
+        ? 'No tiene permiso para modificar las asignaciones.'
+        : !communityConfigured ? 'Primero se debe configurar el catálogo de la comunidad.'
+            : !allProperties.length ? 'No hay unidades activas en el catálogo. Revise su estado administrativo en Propiedades.'
+                : !available.length ? 'Todas las unidades activas ya tienen propietario. Se muestran como referencia, pero no se pueden seleccionar ni reasignar desde este formulario. Puede guardar el contacto sin vincular una unidad.'
+                    : 'Seleccione una unidad disponible. Las unidades ya asignadas a otro propietario se muestran solo como referencia y están deshabilitadas.';
+    document.getElementById('ownerUnitChoices').innerHTML = available.map(unit => `<label class="directory-unit-choice">
+        <input type="checkbox" name="property_ids" value="${escapeHtml(unit.id)}" ${selected.has(unit.id) ? 'checked' : ''}>
+        <span>${UnitStates.reference(unit,'Unidad '+unit.unit_number)}</span></label>`).join('')
+        || `<p>${!canAssign ? 'No puede modificar las asignaciones desde esta cuenta.' : !communityConfigured
+            ? 'El catálogo de la comunidad aún no está configurado. El superadmin debe ingresar su tipo y cantidades.'
+            : allProperties.length ? 'Todas las unidades activas ya tienen otro propietario. Revise las vinculaciones; no se puede ampliar el catálogo desde este formulario.'
+                : 'No hay unidades activas disponibles. Revise su estado administrativo en Propiedades.'}</p>`;
+    const inactive = (owner?.properties || []).filter(unit => !unit.active).map(unit => unit.unit_number);
+    document.getElementById('ownerUnitsHelp').textContent = canAssign
+        ? `Seleccione unidades sin otro propietario asignado. Su ocupación no restringe esta selección. Desmarcar desasigna.${inactive.length ? ` Se conservan las unidades inactivas: ${inactive.join(', ')}.` : ''}`
+        : 'No tiene permiso para modificar las asignaciones; se conservarán las unidades actuales.';
+    document.getElementById('showOwnerUnitRegistration').hidden = !canAssign;
+    document.getElementById('showOwnerUnitRegistration').disabled = !communityConfigured;
+    document.getElementById('ownerCommunityNotice').hidden = communityConfigured;
+}
+
+function clearOwnerUnitRegistration() {
+    if (document.getElementById('ownerForm').dataset.saving === 'true') return;
+    document.getElementById('ownerNewUnitNumber').value = '';
+    document.getElementById('ownerNewUnitOccupancy').value = '';
+    document.getElementById('ownerNewUnitCommercial').value = '';
+    document.getElementById('ownerUnitRegistration').hidden = true;
+}
+
+function toggleOwnerUnitRegistration() {
+    const panel = document.getElementById('ownerUnitRegistration');
+    panel.hidden = !panel.hidden;
+    document.getElementById('ownerNewUnitFields').disabled = !unitStatesReady || !communityConfigured;
+    const available = [...document.getElementById('ownerNewUnitNumber').options].some(option => option.value && !option.disabled);
+    document.getElementById('registerOwnerUnitBtn').disabled = !unitStatesReady || !communityConfigured || !available;
+    document.getElementById('ownerNewUnitOccupancy').disabled = !available;
+    document.getElementById('ownerNewUnitCommercial').disabled = !available;
+    document.getElementById('ownerUnitSchemaNotice').hidden = unitStatesReady && communityConfigured;
+    if (!panel.hidden && unitStatesReady && communityConfigured) document.getElementById('ownerNewUnitNumber').focus();
+}
+
+async function registerOwnerUnit() {
+    const form = document.getElementById('ownerForm');
+    if (form.dataset.saving === 'true' || !unitStatesReady || !communityConfigured || !AppAuth.can('properties.write')) return;
+    const id = document.getElementById('ownerNewUnitNumber').value;
+    const data = {
+        occupancy_status: document.getElementById('ownerNewUnitOccupancy').value,
+        commercial_status: document.getElementById('ownerNewUnitCommercial').value };
+    const error = document.getElementById('ownerFormError');
+    const unit = allProperties.find(unit => unit.id === id);
+    if (!unit || unit.owner_rut && unit.owner_rut !== document.getElementById('ownerRutOriginal').value || !data.occupancy_status || !data.commercial_status) {
+        error.textContent = 'Seleccione la unidad del catálogo, su ocupación y su situación comercial.';
+        return;
+    }
+    const selected = new Set([...form.querySelectorAll('[name="property_ids"]:checked')].map(input => input.value));
+    error.textContent = '';
+    setFormSaving(form, true);
+    document.getElementById('registerOwnerUnitBtn').disabled = true;
+    let registered = false;
     try {
-        if (originalRut) {
-            // Update existing in database
-            await api.updateOwner(originalRut, ownerData);
-            showToast('Propietario actualizado correctamente en la base de datos');
-        } else {
-            // Create new in database
-            await api.createOwner(ownerData);
-            showToast('Propietario creado correctamente en la base de datos');
-        }
-        
-        // Asignar propiedad si se especificó un número de casa
-        if (propertyNumber) {
-            try {
-                // Recargar propiedades si no están cargadas
-                if (allProperties.length === 0) {
-                    const propResponse = await api.getProperties();
-                    allProperties = propResponse.data || [];
-                }
-                
-                // Buscar la propiedad por número de unidad (búsqueda flexible)
-                const property = allProperties.find(p => {
-                    const normalizedInput = propertyNumber.toLowerCase().trim();
-                    const normalizedUnit = (p.unit_number || '').toLowerCase().trim();
-                    return normalizedUnit === normalizedInput || 
-                           normalizedUnit === normalizedInput.padStart(3, '0'); // 001 -> 1
-                });
-                if (property) {
-                    // Actualizar la propiedad con el RUT del propietario
-                    await api.updateProperty(property.id, {
-                        ...property,
-                        owner_rut: ownerData.rut
-                    });
-                    console.log(`✅ Propiedad ${propertyNumber} asignada a propietario ${ownerData.rut}`);
-                    
-                    // Actualizar allProperties localmente para reflejar el cambio inmediatamente
-                    property.owner_rut = ownerData.rut;
-                    
-                    // Recargar propiedades explícitamente para asegurar sincronización
-                    const refreshedProps = await api.getProperties();
-                    allProperties = refreshedProps.data || [];
-                    console.log('🔄 Propiedades recargadas después de asignación');
-                } else {
-                    console.warn(`⚠️ No se encontró propiedad con número ${propertyNumber}`);
-                    showToast(`Advertencia: No se encontró la propiedad ${propertyNumber}`, 'warning');
-                }
-            } catch (propError) {
-                console.error('Error asignando propiedad:', propError);
-                showToast('Propietario guardado pero error al asignar propiedad', 'warning');
-            }
-        }
-        
-        closeModal('ownerModal');
-        // Esperar un momento para que Supabase actualice los datos
-        await new Promise(resolve => setTimeout(resolve, 500));
-        await loadOwners(); // Reload from database
-    } catch (error) {
-        console.error('Error saving owner:', error);
-        showToast(error.message || 'Error al guardar propietario en la base de datos', 'error');
+        const response = await api.updateProperty(id, data);
+        UnitStates.changed();
+        const unit = response.data[0];
+        allProperties = allProperties.map(current => current.id === unit.id ? unit : current);
+        allProperties.sort((a, b) => a.unit_number.localeCompare(b.unit_number, 'es-CL', { numeric: true }));
+        selected.add(unit.id);
+        populateOwnerUnits(allOwners.find(owner => owner.rut === document.getElementById('ownerRutOriginal').value));
+        form.querySelectorAll('[name="property_ids"]').forEach(input => { input.checked = selected.has(input.value); });
+        document.getElementById('ownerUnitRegistrationStatus').textContent = `Unidad ${unit.unit_number} seleccionada del catálogo. Falta Guardar al propietario para vincularla. La unidad física no se elimina al cancelar.`;
+        registered = true;
+    } catch (failure) { error.textContent = failure.message || 'No se pudo registrar la unidad'; }
+    finally {
+        setFormSaving(form, false);
+        document.getElementById('registerOwnerUnitBtn').disabled = !unitStatesReady || !communityConfigured
+            || ![...document.getElementById('ownerNewUnitNumber').options].some(option => option.value && !option.disabled);
+        if (registered) clearOwnerUnitRegistration();
     }
 }
 
-// Handle tenant form submit - using real API
-async function handleTenantFormSubmit(e) {
-    e.preventDefault();
-    
-    const tenantData = {
-        rut: document.getElementById('tenantRut').value,
-        full_name: document.getElementById('tenantName').value,
-        phone: document.getElementById('tenantPhone').value,
-        email: document.getElementById('tenantEmail').value,
-        family_group: parseInt(document.getElementById('tenantFamilyGroup').value) || 1,
-        property_number: document.getElementById('tenantPropertyNumber').value,
-        status: document.getElementById('tenantStatus').value,
-        active: true
-    };
-    
-    const originalRut = document.getElementById('tenantRutOriginal').value;
-    
-    try {
-        if (originalRut) {
-            // Update existing in database
-            await api.updateTenant(originalRut, tenantData);
-            showToast('Arrendatario actualizado correctamente en la base de datos');
-        } else {
-            // Create new in database
-            await api.createTenant(tenantData);
-            showToast('Arrendatario creado correctamente en la base de datos');
-        }
-        
-        closeModal('tenantModal');
-        await loadTenants(); // Reload from database
-    } catch (error) {
-        console.error('Error saving tenant:', error);
-        showToast(error.message || 'Error al guardar arrendatario en la base de datos', 'error');
-    }
-}
-
-// Edit owner - open modal with data
-function editOwner(rut) {
-const owner = allOwners.find(o => o.rut === rut);
-if (!owner) return;
-
-    document.getElementById('modalTitle').textContent = 'Editar Propietario';
-    document.getElementById('ownerRutOriginal').value = owner.rut;
-    document.getElementById('ownerRut').value = owner.rut;
-    document.getElementById('ownerName').value = owner.full_name;
-    document.getElementById('ownerEmail').value = owner.email || '';
-    document.getElementById('ownerPhone').value = owner.phone || '';
-    document.getElementById('ownerStatus').value = owner.active !== false ? 'active' : 'inactive';
-    
-    // Buscar y cargar el número de propiedad asignada
-    const property = allProperties.find(p => p.owner_rut === owner.rut);
-    document.getElementById('ownerPropertyNumber').value = property ? property.unit_number : '';
-    
-    openModal('ownerModal');
-}
-
-// Edit tenant
-function editTenant(rut) {
-const tenant = allTenants.find(t => t.rut === rut);
-if (!tenant) return;
-
-document.getElementById('tenantModalTitle').textContent = 'Editar Arrendatario';
-document.getElementById('tenantRutOriginal').value = tenant.rut;
-document.getElementById('tenantRut').value = tenant.rut;
-document.getElementById('tenantName').value = tenant.full_name;
-document.getElementById('tenantEmail').value = tenant.email || '';
-document.getElementById('tenantPhone').value = tenant.phone || '';
-document.getElementById('tenantFamilyGroup').value = tenant.family_group || 1;
-document.getElementById('tenantPropertyNumber').value = tenant.property_number || '';
-document.getElementById('tenantStatus').value = tenant.status || 'activo';
-
-openModal('tenantModal');
-}
-
-// Delete tenant - using real API
-async function deleteTenant(rut, name) {
-    if (!confirm(`¿Está seguro de eliminar al arrendatario ${name}?`)) return;
-    
-    try {
-        // Soft delete in database
-        await api.deleteTenant(rut);
-        showToast('Arrendatario eliminado correctamente de la base de datos');
-        await loadTenants(); // Reload from database
-    } catch (error) {
-        console.error('Error deleting tenant:', error);
-        showToast(error.message || 'Error al eliminar arrendatario de la base de datos', 'error');
-    }
-}
-
-// Delete owner - using real API
-async function deleteOwner(rut, name) {
-    if (!confirm(`¿Está seguro de eliminar al propietario ${name}?`)) return;
-
-    try {
-        // Soft delete in database
-        await api.deleteOwner(rut);
-        showToast('Propietario eliminado correctamente de la base de datos');
-        await loadOwners(); // Reload from database
-    } catch (error) {
-        console.error('Error deleting owner:', error);
-        showToast(error.message || 'Error al eliminar propietario de la base de datos', 'error');
-    }
-}
-
-// Open modal for NEW owner
 function openNewOwnerModal() {
-    document.getElementById('modalTitle').textContent = 'Nuevo Propietario';
+    if (!AppAuth.can('owners.write') || !directoryLoaded) return;
     document.getElementById('ownerForm').reset();
+    clearOwnerUnitRegistration();
+    document.getElementById('ownerUnitRegistrationStatus').textContent = '';
     document.getElementById('ownerRutOriginal').value = '';
-    document.getElementById('ownerRut').readOnly = false;
-    // Valores por defecto
-    document.getElementById('ownerStatus').value = 'active';
-    document.getElementById('ownerPropertyNumber').value = '';
+    document.getElementById('ownerFormError').textContent = '';
+    document.getElementById('modalTitle').textContent = 'Nuevo Propietario';
+    populateOwnerUnits(null);
     openModal('ownerModal');
+    document.getElementById('ownerRut').focus();
 }
 
-// Open modal for NEW tenant  
+function editOwner(rut) {
+    if (!AppAuth.can('owners.write')) return;
+    const owner = allOwners.find(record => record.rut === rut);
+    if (!owner) return;
+    clearOwnerUnitRegistration();
+    document.getElementById('ownerUnitRegistrationStatus').textContent = '';
+    document.getElementById('ownerRutOriginal').value = owner.rut;
+    for (const [id, value] of Object.entries({ ownerRut: owner.rut, ownerName: owner.full_name,
+        ownerEmail: owner.email || '', ownerPhone: owner.phone || '', ownerAddress: owner.address || '',
+        ownerStatus: owner.active ? 'active' : 'inactive' })) document.getElementById(id).value = value;
+    document.getElementById('ownerFormError').textContent = '';
+    document.getElementById('modalTitle').textContent = 'Editar Propietario';
+    populateOwnerUnits(owner);
+    openModal('ownerModal');
+    document.getElementById('ownerName').focus();
+}
+
+async function handleFormSubmit(event) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    if (form.dataset.saving === 'true' || !AppAuth.can('owners.write')) return;
+    if (['ownerNewUnitNumber', 'ownerNewUnitOccupancy', 'ownerNewUnitCommercial'].some(id => document.getElementById(id).value)) {
+        document.getElementById('ownerFormError').textContent = 'Registre la unidad pendiente o cancele su registro antes de guardar el propietario.';
+        return;
+    }
+    const data = { rut: document.getElementById('ownerRut').value.trim(), full_name: document.getElementById('ownerName').value.trim(),
+        email: document.getElementById('ownerEmail').value.trim(), phone: document.getElementById('ownerPhone').value.trim(),
+        address: document.getElementById('ownerAddress').value.trim(), active: document.getElementById('ownerStatus').value === 'active' };
+    if (!document.getElementById('ownerUnitsFieldset').disabled) {
+        data.property_ids = [...form.querySelectorAll('[name="property_ids"]:checked')].map(input => input.value);
+    }
+    const original = document.getElementById('ownerRutOriginal').value;
+    document.getElementById('ownerFormError').textContent = '';
+    setFormSaving(form, true);
+    try {
+        if (original) await api.updateOwner(original, data); else await api.createOwner(data);
+        UnitStates.changed();
+        closeModal('ownerModal');
+        showToast(original ? 'Propietario y unidades actualizados' : 'Propietario y unidades guardados');
+        await loadDirectory();
+    } catch (error) {
+        document.getElementById('ownerFormError').textContent = error.message || 'No se pudo guardar el propietario';
+    } finally { setFormSaving(form, false); }
+}
+
+function setFormSaving(form, saving) {
+    form.dataset.saving = String(saving);
+    form.setAttribute('aria-busy', String(saving));
+    form.querySelector('button[type="submit"]').disabled = saving;
+}
+
+async function deleteOwner(rut, name) {
+    if (!AppAuth.can('owners.write')) return;
+    if (!contactArchiveReady) return showToast('Falta habilitar la actualización de bajas con historial.', 'warning');
+    if (!confirm(`¿Dar de baja al propietario ${name}? Se archivará su historial y se cerrará su uso de unidades. No se eliminarán unidades, arrendatarios, movimientos ni cuentas de acceso.`)) return;
+    try {
+        await api.deleteOwner(rut);
+        UnitStates.changed();
+        showToast('Propietario dado de baja; su identidad legal e historial se conservaron');
+        await loadDirectory();
+    } catch (error) { showToast(error.message || 'No se pudo eliminar el propietario', 'error'); }
+}
+
 function openNewTenantModal() {
-    document.getElementById('tenantModalTitle').textContent = 'Nuevo Arrendatario';
+    if (!AppAuth.can('tenants.write') || !directoryLoaded) return;
     document.getElementById('tenantForm').reset();
     document.getElementById('tenantRutOriginal').value = '';
-    document.getElementById('tenantRut').readOnly = false;
+    FormSelects.populate('tenantPropertyNumber', allProperties.filter(unit => !unit.current_tenant).map(unit => ({ value: unit.id, label: unit.unit_number })));
+    UnitStates.select('tenantPropertyNumber',allProperties);
+    document.getElementById('tenantPropertyNumber').disabled = !communityConfigured;
+    document.getElementById('tenantPropertyNumber').required = communityConfigured;
+    updateTenantUnitDate();
+    document.getElementById('tenantModalTitle').textContent = 'Nuevo Arrendatario';
     openModal('tenantModal');
+}
+
+function editTenant(rut) {
+    if (!AppAuth.can('tenants.write')) return;
+    const tenant = allTenants.find(record => record.rut === rut);
+    if (!tenant) return;
+    document.getElementById('tenantRutOriginal').value = tenant.rut;
+    for (const [id, value] of Object.entries({ tenantRut: tenant.rut, tenantName: tenant.full_name,
+        tenantEmail: tenant.email || '', tenantPhone: tenant.phone || '', tenantFamilyGroup: tenant.family_group || 1,
+        tenantStatus: tenant.active === false ? 'inactivo' : tenant.status || 'activo' })) document.getElementById(id).value = value;
+    const choices = allProperties.filter(unit => !unit.current_tenant || unit.current_tenant.rut === tenant.rut)
+        .map(unit => ({ value: unit.id, label: unit.unit_number }));
+    if (tenant.property_id && !choices.some(choice => choice.value === tenant.property_id)) choices.push({ value: tenant.property_id, label: tenant.property_number });
+    FormSelects.populate('tenantPropertyNumber', choices, tenant.property_id || allProperties.find(unit => unit.unit_number === tenant.property_number)?.id || '');
+    UnitStates.select('tenantPropertyNumber',allProperties);
+    document.getElementById('tenantPropertyNumber').disabled = !communityConfigured;
+    document.getElementById('tenantPropertyNumber').required = communityConfigured;
+    updateTenantUnitDate();
+    document.getElementById('tenantModalTitle').textContent = 'Editar Arrendatario';
+    openModal('tenantModal');
+}
+
+async function handleTenantFormSubmit(event) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    if (form.dataset.saving === 'true' || !AppAuth.can('tenants.write')) return;
+    const data = { rut: document.getElementById('tenantRut').value, full_name: document.getElementById('tenantName').value,
+        email: document.getElementById('tenantEmail').value, phone: document.getElementById('tenantPhone').value,
+        family_group: Number(document.getElementById('tenantFamilyGroup').value) || 1,
+        status: document.getElementById('tenantStatus').value, active: document.getElementById('tenantStatus').value !== 'inactivo' };
+    if (communityConfigured) data.property_id = document.getElementById('tenantPropertyNumber').value || null;
+    const start = document.getElementById('tenantOccupancyStart');
+    if (!start.disabled && start.value) data.start_date = start.value;
+    const original = document.getElementById('tenantRutOriginal').value;
+    setFormSaving(form, true);
+    try {
+        if (original) await api.updateTenant(original, data); else await api.createTenant(data);
+        UnitStates.changed();
+        closeModal('tenantModal');
+        showToast('Arrendatario guardado');
+        await loadDirectory();
+    } catch (error) { showToast(error.message || 'No se pudo guardar el arrendatario', 'error'); }
+    finally { setFormSaving(form, false); }
+}
+
+function updateTenantUnitDate() {
+    const tenant = allTenants.find(record => record.rut === document.getElementById('tenantRutOriginal').value);
+    const same = tenant?.property_id && tenant.property_id === document.getElementById('tenantPropertyNumber').value;
+    const start = document.getElementById('tenantOccupancyStart');
+    const inactive = document.getElementById('tenantStatus').value === 'inactivo';
+    document.getElementById('tenantPropertyNumber').required = communityConfigured && !inactive;
+    start.disabled = !communityConfigured || !!same || inactive;
+    start.required = communityConfigured && !same && !inactive;
+    start.value = same ? tenant.start_date || '' : '';
+}
+
+async function deleteTenant(rut, name) {
+    if (!contactArchiveReady) return showToast('Falta habilitar la actualización de bajas con historial.', 'warning');
+    if (!AppAuth.can('tenants.write') || !confirm(`¿Dar de baja al arrendatario ${name}? Se archivará su historial y finalizarán sus ocupaciones. El propietario legal y la unidad se conservan.`)) return;
+    try {
+        await api.deleteTenant(rut);
+        UnitStates.changed();
+        showToast('Arrendatario dado de baja e historial conservado');
+        await loadDirectory();
+    } catch (error) { showToast(error.message || 'No se pudo eliminar el arrendatario', 'error'); }
+}
+
+async function loadContactArchives() {
+    const section = document.getElementById('contactArchivesSection'); section.hidden = false;
+    const container = document.getElementById('contactArchivesList'); container.textContent = 'Consultando historial...';
+    try {
+        const [owners, tenants] = await Promise.all([api.getOwnerArchives(), AppAuth.can('tenants.read') ? api.getTenantArchives() : Promise.resolve({ data: [] })]);
+        const rows = [...owners.data, ...tenants.data].sort((a, b) => b.archived_at.localeCompare(a.archived_at));
+        container.innerHTML = rows.map(row => {
+            const person = row.snapshot.person;
+            const units = row.snapshot.units || [];
+            return `<article class="directory-units"><h4><strong>${escapeHtml(person.full_name)}</strong> — ${row.person_type === 'owner' ? 'Propietario' : 'Arrendatario'}</h4>
+                <p>RUT: ${escapeHtml(row.person_key)} · Baja: ${escapeHtml(formatLocalDate(row.archived_at))}</p>
+                <p>Motivo: ${escapeHtml(row.reason || 'Sin motivo informado')}</p>
+                <p>Unidades: ${escapeHtml(units.map(unit => `${unit.unit_number}${unit.owner_name ? ` — propietario legal: ${unit.owner_name}` : ''}`).join('; ') || 'Sin unidades vinculadas')}</p>
+                <p>Contactos: ${escapeHtml([person.email, person.phone].filter(Boolean).join(' · ') || 'Sin datos de contacto')}</p></article>`;
+        }).join('') || '<p>No hay bajas archivadas.</p>';
+    } catch (error) { container.textContent = error.message || 'No se pudo consultar el historial'; }
 }

@@ -1,0 +1,4 @@
+/* Tailwind 3.4.17 matches the previous Play CDN; regenerate with pnpm --dir backend build:css. */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;

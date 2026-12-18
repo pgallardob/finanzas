@@ -1,0 +1,33 @@
+# Free-only deployment. Enter secrets privately during Blueprint creation.
+services:
+  - type: web
+    name: condominio
+    runtime: node
+    plan: free
+    autoDeployTrigger: 'off'
+    buildCommand: pnpm --dir backend install --frozen-lockfile --prod=false && pnpm --dir backend build:css && pnpm --dir backend build
+    startCommand: pnpm --dir backend start:render
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: '22.23.5'
+      - key: NODE_ENV
+        value: production
+      - key: HOST
+        value: 0.0.0.0
+      - key: DOCUMENT_STORAGE_MODE
+        value: emit-only
+      - key: SMTP_HOST
+        value: smtp-relay.brevo.com
+      - key: SMTP_PORT
+        value: '2525'
+      - key: SMTP_SECURE
+        value: 'false'
+      - key: DATABASE_URL
+        sync: false
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASS
+        sync: false
+      - key: MAIL_FROM
+        sync: false

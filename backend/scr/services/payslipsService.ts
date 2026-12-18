@@ -1,235 +1,119 @@
-import { supabase } from "../config/supabase.js";
+import { db, type Queryable, type Row } from '../config/database.js';
+import { money, period, requireRecord, text } from '../http/handlers.js';
+import { HttpError } from '../http/errors.js';
+import { getIdentity } from '../auth/context.js';
+import { dataAccess } from '../config/communityScope.js';
+import { creationOperationId, requestOperation } from '../http/operation.js';
+import { fields, insert, softDelete, update } from './repository.js';
+import { requireDocumentStorage } from '../config/documentStorage.js';
 
-export const getAllPayslips = async () => {
-  // Obtener payslips sin joins para evitar error de schema cache
-  const { data: payslips, error } = await supabase
-    .from("payslips")
-    .select("*")
-    .order("period", { ascending: false });
-  
-  if (error) throw new Error(error.message);
-  if (!payslips || payslips.length === 0) return [];
-  
-  // Obtener empleados relacionados
-  const employeeRuts = [...new Set(payslips.map((p: any) => p.employee_rut).filter(Boolean))];
-  let employees: any[] = [];
-  
-  if (employeeRuts.length > 0) {
-    const { data: empsData } = await supabase
-      .from("employees")
-      .select("rut, full_name, position")
-      .in("rut", employeeRuts);
-    employees = empsData || [];
-  }
-  
-  // Unir datos manualmente
-  return payslips.map((p: any) => ({
-    ...p,
-    employees: employees.find((e: any) => e.rut === p.employee_rut) || null
-  }));
-};
-
-export const getPayslipById = async (id: string) => {
-  // Obtener payslip sin joins
-  const { data: payslip, error } = await supabase
-    .from("payslips")
-    .select("*")
-    .eq("id", id)
-    .single();
-  
-  if (error) throw new Error(error.message);
-  if (!payslip) return null;
-  
-  // Obtener empleado relacionado
-  if (payslip.employee_rut) {
-    const { data: employee } = await supabase
-      .from("employees")
-      .select("rut, full_name, position, email, phone")
-      .eq("rut", payslip.employee_rut)
-      .single();
-    
-    payslip.employees = employee || null;
-  }
-  
-  return payslip;
-};
-
-export const createPayslip = async (payslip: any) => {
-  // Verificar si ya existe una liquidación para este empleado y período
-  const { data: existing } = await supabase
-    .from("payslips")
-    .select("id")
-    .eq("employee_rut", payslip.employee_rut)
-    .eq("period", payslip.period)
-    .single();
-  
-  if (existing) {
-    throw new Error(`Ya existe una liquidación para este empleado en el período ${payslip.period}`);
-  }
-  
-  const total = (payslip.base_salary || 0) + (payslip.bonuses || 0) - (payslip.deductions || 0);
-  
-  const { data, error } = await supabase
-    .from("payslips")
-    .insert([{
-      ...payslip,
-      total,
-      created_at: new Date().toISOString()
-    }])
-    .select();
-  
-  if (error) {
-    // Si es error de duplicado, dar mensaje amigable
-    if (error.message?.includes('duplicate') || error.message?.includes('idx_payslips_employee_period')) {
-      throw new Error(`Ya existe una liquidación para este empleado en el período ${payslip.period}`);
-    }
-    throw new Error(error.message);
-  }
-  
-  return data ? data[0] : null;
-};
-
-export const updatePayslip = async (id: string, payslip: any) => {
-  const updateData: any = { ...payslip };
-  
-  if (payslip.base_salary !== undefined || payslip.bonuses !== undefined || payslip.deductions !== undefined) {
-    const current = await getPayslipById(id);
-    const base = payslip.base_salary !== undefined ? payslip.base_salary : current.base_salary;
-    const bonuses = payslip.bonuses !== undefined ? payslip.bonuses : (current.bonuses || 0);
-    const deductions = payslip.deductions !== undefined ? payslip.deductions : (current.deductions || 0);
-    updateData.total = base + bonuses - deductions;
-  }
-  
-  const { data, error } = await supabase
-    .from("payslips")
-    .update(updateData)
-    .eq("id", id)
-    .select();
-  
-  if (error) throw new Error(error.message);
-  return data ? data[0] : null;
-};
-
-export const deletePayslip = async (id: string) => {
-  const { error } = await supabase
-    .from("payslips")
-    .delete()
-    .eq("id", id);
-  
-  if (error) throw new Error(error.message);
-  return true;
-};
-
-export const getPayslipsByEmployee = async (employeeRut: string) => {
-  const { data, error } = await supabase
-    .from("payslips")
-    .select("*")
-    .eq("employee_rut", employeeRut)
-    .order("period", { ascending: false });
-  
-  if (error) throw new Error(error.message);
+const columns = ['employee_rut', 'period', 'base_salary', 'bonuses', 'deductions', 'notes', 'pdf_url'];
+const selection = `SELECT p.*, to_jsonb(e) AS employees FROM payslips p
+  LEFT JOIN employees e ON e.rut = p.employee_rut WHERE p.deleted_at IS NULL`;
+function inputData(input: Row) {
+  const data = fields(input, columns);
+  if (data.period !== undefined) data.period = period(data.period);
+  for (const name of ['base_salary', 'bonuses', 'deductions']) if (data[name] !== undefined) money(data[name], name, true);
   return data;
-};
-
-export const generateMonthlyPayslips = async (period: string) => {
-  console.log(`🔄 Generando liquidaciones para período: ${period}`);
-  
-  const { data: employees, error: empError } = await supabase
-    .from("employees")
-    .select("rut, salary, full_name, status")
-    .eq("active", true)
-    .is("deleted_at", null);
-  
-  if (empError) {
-    console.error('❌ Error al buscar empleados:', empError);
-    throw new Error(empError.message);
+}
+export const getAllPayslips = () => db.query(`${selection} ORDER BY p.period DESC, p.id`);
+export const getPayslipById = async (id: string) => requireRecord((await db.query(`${selection} AND p.id = $1`, [id]))[0], 'Liquidación');
+function operationId(resource: 'payslips' | 'payslip-generations') {
+  const id = creationOperationId(resource);
+  if (dataAccess()?.mode === 'isolated' && !id) throw new HttpError(400, 'Falta la clave de operación. Recargue la página antes de continuar.', 'IDEMPOTENCY_KEY_REQUIRED');
+  return id;
+}
+function replayed() { const operation = requestOperation(); if (operation) operation.replayed = true; }
+async function validatePdf(client: Queryable, value: unknown) {
+  if (value == null) return;
+  requireDocumentStorage();
+  if (typeof value !== 'string' || !/^\/uploads\/(payslips|payrolls)\/[a-f0-9-]{36}\.pdf$/.test(value)
+      || !(await client.query("SELECT id FROM files WHERE bucket='local' AND path=$1 AND mime_type='application/pdf'", [value.slice('/uploads/'.length)])).length) {
+    throw new HttpError(400, 'Use un PDF de liquidación cargado en esta comunidad');
   }
-  
-  // Filtrar manualmente por status (incluye 'activo', 'licencia')
-  const activeEmployees = employees?.filter((e: any) => {
-    return e.status === 'activo' || e.status === 'licencia' || e.status === null || e.status === undefined;
-  }) || [];
-  
-  console.log(`👥 ${activeEmployees.length} empleados encontrados para liquidar (de ${employees?.length || 0} total)`);
-  
-  if (activeEmployees.length === 0) {
-    return { count: 0, message: "No hay empleados activos para liquidar" };
+}
+function replayPayslip(existing: Row | undefined, data: Row) {
+  if (!existing || existing.created_by !== getIdentity()?.user.id) throw new HttpError(409, 'Este intento corresponde a otro registro', 'IDEMPOTENCY_CONFLICT');
+  if (existing.deleted_at) throw new HttpError(409, 'La liquidación de este intento fue dada de baja. No se creó otra.', 'IDEMPOTENCY_ARCHIVED');
+  if (['employee_rut', 'period', 'base_salary'].some(key => existing[key] !== data[key])
+      || ['bonuses', 'deductions'].some(key => existing[key] !== (data[key] ?? 0))
+      || ['notes', 'pdf_url'].some(key => (existing[key] ?? null) !== (data[key] ?? null))) {
+    throw new HttpError(409, 'Este intento ya corresponde a una liquidación con otros datos. Revise el historial.', 'IDEMPOTENCY_CONFLICT');
   }
-  
-  // Verificar si ya existen liquidaciones para este período
-  const { data: existingPayslips } = await supabase
-    .from("payslips")
-    .select("employee_rut")
-    .eq("period", period);
-  
-  const existingRuts = new Set(existingPayslips?.map((p: any) => p.employee_rut) || []);
-  
-  // Filtrar solo empleados que no tienen liquidación para este período
-  const newEmployees = activeEmployees.filter((emp: any) => !existingRuts.has(emp.rut));
-  
-  console.log(`🆕 ${newEmployees.length} empleados sin liquidación para ${period}`);
-  
-  if (newEmployees.length === 0) {
-    return { count: 0, message: "Todos los empleados ya tienen liquidación para este período" };
+  replayed(); return existing;
+}
+export const createPayslip = (input: Row) => db.transaction(async client => {
+  const data = inputData(input);
+  data.employee_rut = text(data.employee_rut, 'Empleado');
+  data.period = period(data.period);
+  money(data.base_salary, 'Sueldo base', true);
+  const id = operationId('payslips');
+  if (id) {
+    const [existing] = await client.query('SELECT * FROM payslips WHERE id=$1 FOR UPDATE', [id]);
+    if (existing) return replayPayslip(existing, data);
   }
-  
-  const payslips = newEmployees.map((emp: any) => ({
-    employee_rut: emp.rut,
-    period,
-    base_salary: emp.salary || 0,
-    bonuses: 0,
-    deductions: 0,
-    total: emp.salary || 0
-  }));
-  
-  console.log('💾 Insertando liquidaciones:', payslips.length);
-  
-  const { data, error } = await supabase
-    .from("payslips")
-    .insert(payslips)
-    .select();
-  
-  if (error) {
-    console.error('❌ Error al insertar liquidaciones:', error);
-    throw new Error(error.message);
+  await validatePdf(client, data.pdf_url);
+  const actor = getIdentity()?.user;
+  if (!id) return insert('payslips', { ...data, ...(actor ? { created_by: actor.id } : {}) }, client);
+  const [created] = await client.query(`INSERT INTO payslips(id,employee_rut,period,base_salary,bonuses,deductions,notes,pdf_url,created_by)
+    VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9) ON CONFLICT(id) DO NOTHING RETURNING *`,
+  [id, data.employee_rut, data.period, data.base_salary, data.bonuses ?? 0, data.deductions ?? 0, data.notes ?? null, data.pdf_url ?? null, actor!.id]);
+  return created || replayPayslip((await client.query('SELECT * FROM payslips WHERE id=$1 FOR UPDATE', [id]))[0], data);
+});
+export const updatePayslip = (id: string, input: Row) => db.transaction(async client => {
+  const current = requireRecord((await client.query('SELECT * FROM payslips WHERE id=$1 AND deleted_at IS NULL FOR UPDATE', [id]))[0], 'Liquidación');
+  const data = inputData(input);
+  if (!Object.keys(data).length) throw new HttpError(400, 'No hay campos para guardar');
+  if ((data.employee_rut !== undefined && data.employee_rut !== current.employee_rut) || (data.period !== undefined && data.period !== current.period)) {
+    throw new HttpError(409, 'No se puede cambiar el empleado o período de una liquidación registrada');
   }
-  
-  console.log(`✅ ${data?.length || 0} liquidaciones generadas exitosamente`);
-  return { count: data ? data.length : 0, payslips: data };
-};
-
-export const getPayslipPdf = async (id: string) => {
-  const { data, error } = await supabase
-    .from("payslips")
-    .select("pdf_url")
-    .eq("id", id)
-    .single();
-  
-  if (error) throw new Error(error.message);
-  return data?.pdf_url;
-};
-
+  if (data.pdf_url !== undefined && data.pdf_url !== current.pdf_url && input.expected_pdf_url !== undefined
+      && input.expected_pdf_url !== (current.pdf_url ?? null)) throw new HttpError(409, 'El documento cambió mientras se cargaba el archivo. Revise el PDF vigente; no se reemplazó.', 'PAYSLIP_DOCUMENT_CHANGED');
+  if (data.pdf_url !== undefined && data.pdf_url !== current.pdf_url) await validatePdf(client, data.pdf_url);
+  if (Object.entries(data).every(([key, value]) => current[key] === value)) return current;
+  return update('payslips', 'id', id, data, client);
+});
+export const deletePayslip = (id: string) => db.transaction(async client => {
+  const current = requireRecord((await client.query('SELECT * FROM payslips WHERE id=$1 FOR UPDATE', [id]))[0], 'Liquidación');
+  if (!current.deleted_at) await softDelete('payslips', 'id', id, {}, client);
+  return true;
+});
+export const getPayslipsByEmployee = (rut: string) => db.query(`${selection} AND p.employee_rut = $1 ORDER BY p.period DESC, p.id`, [rut]);
+export const generateMonthlyPayslips = (inputPeriod: string) => db.transaction(async client => {
+  const target = period(inputPeriod);
+  const id = operationId('payslip-generations'); const actor = getIdentity()?.user;
+  if (id) {
+    // Reserve a genuine generation audit event. Its final manifest and every row
+    // commit together; no previously committed audit event is ever rewritten.
+    const [reserved] = await client.query(`INSERT INTO audit_logs(id,user_id,action,table_name,record_id,new_data)
+      VALUES($1,$2,'GENERATE','payslips',$4,$3::jsonb) ON CONFLICT(id) DO NOTHING RETURNING id`, [id, actor!.id, JSON.stringify({ period: target }), id]);
+    if (!reserved) {
+      const [event] = await client.query('SELECT * FROM audit_logs WHERE id=$1', [id]);
+      if (!event || event.user_id !== actor!.id || event.action !== 'GENERATE' || event.table_name !== 'payslips' || event.new_data?.period !== target) {
+        throw new HttpError(409, 'Este intento corresponde a otra generación. Revise el período original.', 'IDEMPOTENCY_CONFLICT');
+      }
+      const ids = event.new_data.payslip_ids;
+      if (!Array.isArray(ids)) throw new HttpError(503, 'No se pudo verificar la generación original. No se creó otra.');
+      const rows = await client.query('SELECT * FROM payslips WHERE id=ANY($1::uuid[])', [ids]);
+      if (rows.length !== ids.length) throw new HttpError(503, 'Faltan referencias de la generación original. Revise el historial.');
+      if (rows.some(row => row.deleted_at)) throw new HttpError(409, 'Una liquidación de este intento fue dada de baja. No se restauró.', 'IDEMPOTENCY_ARCHIVED');
+      const byId = new Map(rows.map(row => [row.id, row])); replayed();
+      return { count: rows.length, payslips: ids.map(id => byId.get(id)) };
+    }
+  }
+  const payslips = await client.query(`INSERT INTO payslips(employee_rut, period, base_salary)
+    SELECT rut, $1::date, salary FROM employees
+    WHERE active AND deleted_at IS NULL AND status IN ('activo', 'licencia')
+    ON CONFLICT (employee_rut, period) WHERE deleted_at IS NULL DO NOTHING RETURNING *`, [target]);
+  if (id) await client.query('UPDATE audit_logs SET new_data=$2::jsonb WHERE id=$1', [id, JSON.stringify({ period: target, payslip_ids: payslips.map(row => row.id) })]);
+  return { count: payslips.length, payslips };
+});
+export const getPayslipPdf = async (id: string) => (await getPayslipById(id)).pdf_url;
 export const getPayslipsSummary = async () => {
-  const { data, error } = await supabase
-    .from("payslips")
-    .select("total, base_salary, bonuses, deductions");
-  
-  if (error) throw new Error(error.message);
-  
-  const summary = {
-    total_payslips: data?.length || 0,
-    total_amount: 0,
-    total_base: 0,
-    total_bonuses: 0,
-    total_deductions: 0
-  };
-  
-  data?.forEach((p: any) => {
-    summary.total_amount += p.total || 0;
-    summary.total_base += p.base_salary || 0;
-    summary.total_bonuses += p.bonuses || 0;
-    summary.total_deductions += p.deductions || 0;
-  });
-  
-  return summary;
+  const rows = await db.query('SELECT total, base_salary, bonuses, deductions FROM payslips WHERE deleted_at IS NULL');
+  return rows.reduce((summary, row) => ({
+    total_payslips: summary.total_payslips + 1, total_amount: summary.total_amount + row.total,
+    total_base: summary.total_base + row.base_salary, total_bonuses: summary.total_bonuses + row.bonuses,
+    total_deductions: summary.total_deductions + row.deductions,
+  }), { total_payslips: 0, total_amount: 0, total_base: 0, total_bonuses: 0, total_deductions: 0 });
 };

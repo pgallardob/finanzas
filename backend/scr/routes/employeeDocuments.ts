@@ -1,118 +1,13 @@
-import { Router } from "express";
-import * as service from "../services/employeeDocumentsService.js";
-import { supabase } from "../config/supabase.js";
+import { Router } from 'express';
+import { handle } from '../http/handlers.js';
+import * as service from '../services/employeeDocumentsService.js';
 
-const router = Router();
-
-// LIQUIDACIONES
-router.get("/:rut/payrolls", async (req, res) => {
-  try {
-    const data = await service.getEmployeePayrolls(req.params.rut);
-    res.json({ success: true, data });
-  } catch (err: any) {
-    res.status(500).json({ success: false, error: err.message });
-  }
-});
-
-router.post("/:rut/payrolls", async (req, res) => {
-  try {
-    const payroll = { ...req.body, employee_rut: req.params.rut };
-    const data = await service.createPayroll(payroll);
-    res.json({ success: true, data });
-  } catch (err: any) {
-    res.status(500).json({ success: false, error: err.message });
-  }
-});
-
-router.delete("/payrolls/:id", async (req, res) => {
-  try {
-    await service.deletePayroll(req.params.id);
-    res.json({ success: true });
-  } catch (err: any) {
-    res.status(500).json({ success: false, error: err.message });
-  }
-});
-
-router.put("/payrolls/:id", async (req, res) => {
-  try {
-    const { data, error } = await supabase
-      .from("employee_payrolls")
-      .update(req.body)
-      .eq("id", req.params.id)
-      .select();
-    if (error) throw error;
-    res.json({ success: true, data: data?.[0] });
-  } catch (err: any) {
-    res.status(500).json({ success: false, error: err.message });
-  }
-});
-
-// CONTRATOS
-router.get("/:rut/contracts", async (req, res) => {
-  try {
-    const data = await service.getEmployeeContracts(req.params.rut);
-    res.json({ success: true, data });
-  } catch (err: any) {
-    res.status(500).json({ success: false, error: err.message });
-  }
-});
-
-router.post("/:rut/contracts", async (req, res) => {
-  try {
-    const contract = { ...req.body, employee_rut: req.params.rut };
-    const data = await service.createContract(contract);
-    res.json({ success: true, data });
-  } catch (err: any) {
-    res.status(500).json({ success: false, error: err.message });
-  }
-});
-
-// LICENCIAS
-router.get("/:rut/licenses", async (req, res) => {
-  try {
-    const data = await service.getEmployeeLicenses(req.params.rut);
-    res.json({ success: true, data });
-  } catch (err: any) {
-    res.status(500).json({ success: false, error: err.message });
-  }
-});
-
-router.post("/:rut/licenses", async (req, res) => {
-  try {
-    const license = { ...req.body, employee_rut: req.params.rut };
-    const data = await service.createLicense(license);
-    res.json({ success: true, data });
-  } catch (err: any) {
-    res.status(500).json({ success: false, error: err.message });
-  }
-});
-
-router.put("/contracts/:id", async (req, res) => {
-  try {
-    const { data, error } = await supabase
-      .from("employee_contracts")
-      .update(req.body)
-      .eq("id", req.params.id)
-      .select();
-    if (error) throw error;
-    res.json({ success: true, data: data?.[0] });
-  } catch (err: any) {
-    res.status(500).json({ success: false, error: err.message });
-  }
-});
-
-router.put("/licenses/:id", async (req, res) => {
-  try {
-    const { data, error } = await supabase
-      .from("employee_licenses")
-      .update(req.body)
-      .eq("id", req.params.id)
-      .select();
-    if (error) throw error;
-    res.json({ success: true, data: data?.[0] });
-  } catch (err: any) {
-    res.status(500).json({ success: false, error: err.message });
-  }
-});
-
+const router: ReturnType<typeof Router> = Router();
+// Legacy payroll URLs intentionally use the same payslips table as the UI.
+router.get('/:rut/payrolls', handle(req => service.getEmployeePayrolls(req.params.rut)));
+router.post('/:rut/payrolls', handle(req => service.createPayroll({ ...req.body, employee_rut: req.params.rut }), 201));
+router.put('/payrolls/:id', handle(req => service.updatePayroll(req.params.id, req.body)));
+router.delete('/payrolls/:id', handle(req => service.deletePayroll(req.params.id)));
+// Contract and license GET/POST routes already belong to employees.ts.
+router.put('/contracts/:id', handle(req => service.updateContract(req.params.id, req.body)));
 export default router;

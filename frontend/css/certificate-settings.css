@@ -1,0 +1,77 @@
+/* Credential entry uses only local styles and scripts, never a runtime CDN. */
+.certificate-settings-page { margin: 0; min-height: 100vh; background: #f3f4f6; color: #111827; font: 16px/1.5 Arial, sans-serif; }
+.certificate-settings-page *, .certificate-settings-page *::before, .certificate-settings-page *::after { box-sizing: border-box; }
+.certificate-settings-page header { justify-content: space-between; padding: 20px; background: #2563eb; color: white; }
+.certificate-settings-page h1 { margin: 0; font-size: 24px; line-height: 1.3; font-weight: 700; }
+.certificate-settings-page main { width: 100%; max-width: 1152px; margin: 0 auto; padding: 24px; }
+.certificate-settings-page details { margin: 0; padding: 24px; border-radius: 12px; background: white; box-shadow: 0 1px 3px #0002; }
+.certificate-settings-page summary { font-size: 20px; font-weight: 700; }
+.certificate-settings-page h3 { margin: 24px 0 8px; font-size: 18px; font-weight: 700; }
+.certificate-settings-page input, .certificate-settings-page select, .certificate-settings-page button { font: inherit; }
+.certificate-settings-page .certificate-help a { color: #1d4ed8; text-decoration: underline; }
+.certificate-settings-page .certificate-actions { grid-column: 1 / -1; align-items: center; gap: 8px; }
+body.certificate-settings-page main.vest-module .certificate-actions .btn { flex: 0 1 auto; justify-content: center; min-height: 38px; max-width: 100%; padding: 8px 12px; border: 1px solid transparent; border-radius: 6px; font: 600 14px/20px Arial, sans-serif; text-align: center; transition: background-color .15s, border-color .15s, color .15s, box-shadow .15s; }
+.certificate-settings-page .certificate-actions .btn-secondary { border-color: #cbd5e1; background: white; color: #334155; }
+.certificate-settings-page .certificate-actions .btn-secondary:enabled:hover { background: #f1f5f9; }
+.certificate-settings-page .certificate-actions .btn-danger { border-color: #fecaca; background: white; color: #b91c1c; }
+.certificate-settings-page .certificate-actions .btn-danger:enabled:hover { background: #fef2f2; }
+.certificate-settings-page .certificate-actions .document-storage-unavailable::after { content: none; }
+@media (max-width: 600px) { body.certificate-settings-page main.vest-module .certificate-actions .btn { min-height: 44px; } }
+@media (max-width: 600px) { .certificate-settings-page main { padding: 16px; } .certificate-settings-page details { padding: 16px; } }
+
+@media screen {
+    .certificate-settings-page .vest-module > #certificateAdministration {
+        padding: var(--vest-pad);
+        border: 1px solid var(--vest-line);
+        border-block-start: 3px solid var(--vest-ink);
+        border-radius: 4px;
+        box-shadow: none;
+    }
+
+    .certificate-settings-page .vest-module summary.vest-module-intro {
+        min-block-size: 44px;
+        margin: 0;
+        padding: 0 0 12px;
+        background-image: none;
+        font: 750 clamp(1.375rem, 1.15rem + 1vw, 2rem)/1.2 system-ui, Arial, sans-serif;
+    }
+
+    .certificate-settings-page #certificateAdministration > .certificate-help { max-inline-size: 68ch; }
+    .certificate-settings-page .certificate-setting-wide { grid-column: 1 / -1; }
+
+    .certificate-settings-page #certificateIssuerForm {
+        margin-block: 16px 0;
+        padding-block-start: 16px;
+    }
+
+    .certificate-settings-page .certificate-setting-band {
+        margin-block-start: var(--vest-gap);
+        padding-block-start: var(--vest-gap);
+    }
+
+    .certificate-settings-page .certificate-setting-band h3 { margin: 0 0 8px; }
+    .certificate-settings-page .certificate-setting-band .certificate-form-grid { margin-block-end: 0; }
+    .certificate-settings-page .certificate-setting-band .certificate-actions { padding-block-start: 4px; }
+
+    .certificate-settings-page .vest-module > .vest-section {
+        margin-block-start: var(--vest-pad);
+        padding-block-start: 12px;
+    }
+
+    .certificate-settings-page .vest-module > .vest-section a {
+        color: #1e40af;
+        text-decoration: underline;
+    }
+
+    @container vest-module (min-width: 54rem) {
+        .certificate-settings-page .certificate-setting-band {
+            display: grid;
+            grid-template-columns: minmax(13rem, 1fr) minmax(0, 2fr);
+            align-items: start;
+            gap: 12px var(--vest-gap);
+        }
+
+        .certificate-settings-page .certificate-setting-band .certificate-form-grid,
+        .certificate-settings-page .certificate-setting-band > .certificate-help { margin: 0; }
+    }
+}

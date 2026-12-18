@@ -1,0 +1,23 @@
+.document-preview { width: min(1120px,calc(100vw - 24px)); max-width: none; max-height: calc(100dvh - 24px); margin: auto; padding: 0; border: 1px solid #cbd5e1; border-radius: 14px; background: #f8fafc; color: #0f172a; font: 15px/1.5 Arial,sans-serif; box-shadow: 0 24px 80px #0f172a55; }
+.document-preview[open] { display: flex; flex-direction: column; }
+.document-preview *, .document-preview *::before, .document-preview *::after { box-sizing: border-box; }
+.document-preview [hidden] { display: none !important; }
+.document-preview::backdrop { background: #0f172acc; }
+.document-preview-heading, .document-preview-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 18px 22px; background: white; }
+.document-preview-heading { justify-content: space-between; border-bottom: 1px solid #dbe3ef; }
+.document-preview-heading > div { min-width: 0; flex: 1 1 240px; }
+.document-preview h2 { margin: 0; font-size: 20px; color: #172554; overflow-wrap: anywhere; }
+.document-preview p { margin: 4px 0; overflow-wrap: anywhere; }
+.document-preview-eyebrow { color: #475569; font-size: 11px; font-weight: 700; letter-spacing: .08em; }
+.document-preview-status { flex: 0 0 auto; padding: 10px 22px; color: #1e3a8a; background: #eff6ff; }
+.document-preview-status[data-state="error"] { color: #991b1b; background: #fef2f2; }
+.document-preview-content { flex: 1 1 auto; min-height: 260px; overflow: auto; background: #e2e8f0; }
+.document-preview-content iframe { display: block; width: 100%; height: 62dvh; min-height: 260px; border: 0; background: white; }
+.document-preview-content img { display: block; max-width: 100%; height: auto; margin: 20px auto; background: white; }
+.document-preview-actions { flex: 0 0 auto; border-top: 1px solid #dbe3ef; }
+.document-preview-actions p { flex: 1 1 250px; font-size: 12px; color: #475569; }
+.document-preview-button { min-height: 44px; padding: 10px 16px; border: 1px solid #94a3b8; border-radius: 7px; background: white; color: #1e293b; font: inherit; cursor: pointer; }
+.document-preview-primary { color: white; background: #1d4ed8; border-color: #1d4ed8; }
+.document-preview-button:disabled { opacity: .5; cursor: not-allowed; }
+.document-preview :focus-visible { outline: 3px solid #2563eb; outline-offset: 3px; }
+@media(max-width:600px) { .document-preview-heading,.document-preview-actions { padding: 12px; } .document-preview-content iframe { height: 48dvh; } .document-preview-actions .document-preview-button { flex: 1 1 100px; } }

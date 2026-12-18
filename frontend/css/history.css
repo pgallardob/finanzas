@@ -1,0 +1,169 @@
+.history-page [hidden], .history-page .hidden { display: none !important; }
+.history-page header > div { display: flex; flex-wrap: wrap; gap: 12px; }
+.history-page button:disabled { opacity: .5; cursor: not-allowed; }
+.history-page :focus-visible { outline: 3px solid #2563eb; outline-offset: 3px; }
+.history-toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 16px; }
+#historyDataNotice { padding: 12px; border-radius: 8px; background: #eff6ff; color: #1e3a8a; }
+.history-help { color: #475569; font-size: 14px; line-height: 1.5; margin: 12px 0; }
+.history-card { padding: 20px; border-radius: 8px; background: #fff; box-shadow: 0 1px 4px #0002; overflow-wrap: anywhere; }
+.history-card h2 { font-size: 22px; font-weight: 700; margin: 8px 0; }
+.history-card p { font-size: 13px; color: #475569; }
+.history-filters { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; }
+.history-filters > div { flex: 1 1 150px; min-width: 0; }
+.history-filters .history-search { flex-basis: 240px; }
+.history-filters label { display: block; margin-bottom: 6px; }
+.history-page .form-input { width: 100%; min-width: 0; box-sizing: border-box; }
+.history-error { color: #991b1b; overflow-wrap: anywhere; }
+.history-error:not(:empty) { background: #fef2f2; padding: 12px; margin-top: 12px; }
+.history-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0; }
+.history-tab { border: 1px solid #cbd5e1; border-radius: 8px; padding: 10px 16px; background: #fff; }
+.history-tab-active { background: #1d4ed8; color: #fff; }
+.history-table-scroll { overflow-x: auto; width: 100%; }
+.history-table-scroll table { min-width: 1040px; border-collapse: collapse; }
+.history-table-scroll th, .history-table-scroll td { padding: 12px 16px; text-align: left; border-bottom: 1px solid #e2e8f0; overflow-wrap: anywhere; max-width: 300px; }
+.history-table-scroll th { background: #f8fafc; }
+.history-table-scroll .text-right { text-align: right; }
+.history-row-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.history-pagination { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; padding: 12px 16px; }
+#paginationContainer { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.history-modal { position: fixed; inset: 0 0 var(--app-footer-height, 72px); z-index: 1000; padding: 16px; display: flex; justify-content: center; align-items: center; box-sizing: border-box; }
+.history-modal > div { width: 100%; max-width: 760px; max-height: calc(100vh - var(--app-footer-height, 72px) - 32px); display: flex; flex-direction: column; overflow: hidden; }
+.history-detail-header, .history-detail-actions { flex-shrink: 0; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; padding: 16px 24px; border-bottom: 1px solid #e2e8f0; }
+.history-detail-content { padding: 24px; min-height: 0; overflow-y: auto; overflow-wrap: anywhere; }
+.history-detail-content dl > div { display: grid; grid-template-columns: minmax(120px, 1fr) minmax(0, 2fr); gap: 12px; margin-bottom: 12px; }
+.history-detail-content dt { font-weight: 600; }
+@media(max-width:600px) { .history-detail-content dl > div { grid-template-columns: 1fr; gap: 4px; } .history-detail-actions .btn { flex: 1 1 140px; justify-content: center; } }
+
+@media screen {
+    .vest-module .history-toolbar {
+        margin-block-end: var(--vest-gap);
+        align-items: center;
+    }
+
+    .vest-module #historyDataNotice {
+        flex: 1 1 18rem;
+        display: flex;
+        align-items: center;
+        border-inline-start: 3px solid var(--vest-accent);
+        border-radius: 0;
+    }
+
+    .vest-module #historyDataNotice[data-state="error"] {
+        border-color: #991b1b;
+        color: #991b1b;
+        background: #fef2f2;
+    }
+
+    .vest-module .history-totals {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 1px;
+        margin: 12px 0 0;
+        border: 1px solid var(--vest-line);
+        background: var(--vest-line);
+    }
+
+    .history-totals .history-card {
+        padding: 12px var(--vest-pad);
+        border-radius: 0;
+        box-shadow: none;
+    }
+
+    .history-totals .history-card:last-child {
+        grid-column: 1 / -1;
+        border-inline-start: 3px solid var(--vest-accent);
+        background: #e8edf4;
+    }
+
+    @container vest-module (min-width: 54rem) {
+        .vest-module .history-totals {
+            grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(0, 1.35fr);
+        }
+        .history-totals .history-card:last-child { grid-column: auto; }
+    }
+
+    .history-totals .history-card p:first-child {
+        font: 700 .75rem/1.45 var(--vest-sign);
+        color: var(--vest-accent);
+    }
+
+    .history-totals .history-card h2 {
+        font-variant-numeric: tabular-nums;
+        font-size: clamp(1.15rem, 2vw, 1.5rem);
+        color: var(--vest-ink);
+    }
+
+    .vest-module .history-query {
+        margin-block: var(--vest-gap);
+        box-shadow: none;
+    }
+
+    .history-query .history-filters { margin-block-start: 12px; }
+    .history-query .history-help:last-child { margin-block-end: 0; }
+    .history-query #historyFilterNotice:empty { margin: 0; }
+
+    .history-results .history-tabs {
+        margin: 12px 0 0;
+        padding-block-end: 12px;
+    }
+
+    .history-results .history-tab {
+        min-height: 44px;
+        border-radius: 4px;
+    }
+
+    .history-results .history-tab-active {
+        background: var(--vest-accent);
+        border-color: var(--vest-accent);
+    }
+
+    .history-results .history-tab:not(.history-tab-active):hover { background: #eef2ff; }
+
+    .history-results .history-register {
+        overflow: visible;
+        border: 1px solid var(--vest-line);
+        border-radius: 0;
+        box-shadow: none;
+        border-block-start: 3px solid var(--vest-ink);
+    }
+
+    .history-modal > div { max-inline-size: 42rem; }
+
+    /* The date spine belongs to record rows, never to the colspan messages. */
+    .history-results .history-table-scroll thead th:first-child,
+    .history-results #historyTableBody td:first-child:not([colspan]) {
+        padding-inline-start: 34px;
+    }
+
+    .history-results #historyTableBody td:first-child:not([colspan]) {
+        position: relative;
+        color: var(--vest-accent);
+        font-weight: 700;
+        white-space: nowrap;
+        background-image: linear-gradient(#a5b4fc, #a5b4fc);
+        background-size: 1px 100%;
+        background-position: 17px center;
+        background-repeat: no-repeat;
+    }
+
+    .history-results #historyTableBody td:first-child:not([colspan])::before {
+        content: "";
+        position: absolute;
+        inset-inline-start: 13px;
+        inset-block-start: 50%;
+        transform: translateY(-50%);
+        inline-size: 9px;
+        block-size: 9px;
+        border: 2px solid white;
+        border-radius: 50%;
+        background: var(--vest-accent);
+        box-shadow: 0 0 0 1px var(--vest-accent);
+        pointer-events: none;
+    }
+
+    .history-results .history-table-scroll :is(th, td):first-child:not([colspan]) {
+        border-inline-end: 1px solid var(--vest-line);
+    }
+
+    .history-results #historyTableBody td:nth-child(3) { font-weight: 600; }
+    .history-results .history-pagination { background: #f8fafc; }
+}

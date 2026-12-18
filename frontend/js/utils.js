@@ -27,8 +27,8 @@ function showToast(message, type = 'info', duration = 3000) {
     
     toast.className = `fixed bottom-4 right-4 ${colors[type] || colors.info} text-white px-6 py-3 rounded-lg shadow-lg flex items-center gap-2 z-50 transform transition-all duration-300 translate-y-0`;
     toast.innerHTML = `
-        <i class="bi ${icons[type] || icons.info}"></i>
-        <span>${message}</span>
+        <i class="bi ${icons[type] || icons.info}" aria-hidden="true"></i>
+        <span>${escapeHtml(message)}</span>
     `;
     
     // Agregar al DOM
@@ -65,8 +65,7 @@ function formatMoney(amount) {
  */
 function formatDate(dateString) {
     if (!dateString) return '-';
-    const date = new Date(dateString);
-    return date.toLocaleDateString('es-CL', {
+    return formatLocalDate(dateString, {
         year: 'numeric',
         month: '2-digit',
         day: '2-digit'
@@ -140,17 +139,10 @@ function exportToExcel(data, filename = 'export') {
     const headers = Object.keys(data[0]);
     
     // Crear CSV
-    let csv = headers.join(';') + '\n';
+    let csv = headers.map(csvCell).join(';') + '\n';
     
     data.forEach(row => {
-        const values = headers.map(h => {
-            const val = row[h];
-            // Escapar comillas y envolver en comillas si contiene punto y coma
-            if (typeof val === 'string' && (val.includes(';') || val.includes('"'))) {
-                return '"' + val.replace(/"/g, '""') + '"';
-            }
-            return val;
-        });
+        const values = headers.map(h => csvCell(row[h]));
         csv += values.join(';') + '\n';
     });
     
@@ -160,6 +152,7 @@ function exportToExcel(data, filename = 'export') {
     link.href = URL.createObjectURL(blob);
     link.download = `${filename}_${new Date().toISOString().slice(0, 10)}.csv`;
     link.click();
+    URL.revokeObjectURL(link.href);
 }
 
 /**

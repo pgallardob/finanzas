@@ -1,7 +1,15 @@
 import { Router } from "express";
 import * as chargesController from "../controllers/chargesController.js";
+import { currentUser } from '../auth/context.js';
+import { HttpError } from '../http/errors.js';
 
 const router = Router();
+router.use((req, _res, next) => {
+  if (!['GET', 'HEAD', 'OPTIONS'].includes(req.method) && currentUser().role !== 'super_admin') {
+    throw new HttpError(403, 'Solo el superadmin puede cargar o modificar los valores de Gastos Comunes');
+  }
+  next();
+});
 
 router.get("/", chargesController.getCharges);
 router.get("/pending", chargesController.getPendingCharges);

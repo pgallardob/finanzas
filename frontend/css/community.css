@@ -1,0 +1,126 @@
+.community-page { font-family: Arial, sans-serif; }
+.community-page * { box-sizing: border-box; }
+.community-page [hidden] { display: none !important; }
+.community-toolbar, .community-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; }
+header .community-toolbar { justify-content: space-between; }
+.community-panel { background: white; padding: 24px; border: 1px solid #d1d5db; border-radius: 12px; }
+.community-grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 20px; }
+.community-grid > div { min-width: 0; }
+.community-page label { display: block; margin-bottom: 8px; font-weight: 600; }
+.community-help { color: #4b5563; line-height: 1.5; margin: 16px 0; }
+.community-floor, .community-mapping { margin: 16px 0; padding: 12px; border: 1px solid #d1d5db; border-radius: 8px; }
+#communityStatus { padding: 12px; margin: 16px 0; background: #eff6ff; color: #1e3a8a; border-radius: 8px; }
+#communityError:not(:empty) { padding: 12px; margin-bottom: 16px; background: #fef2f2; color: #991b1b; border-radius: 8px; }
+.community-page :focus-visible { outline: 3px solid #2563eb; outline-offset: 3px; }
+.community-page button:disabled { opacity: .5; cursor: not-allowed; }
+.community-registry { margin: 20px 0; }
+.community-registry article { border-top: 1px solid #d1d5db; padding: 16px 0; overflow-wrap: anywhere; }
+.community-registry article p { margin: 8px 0; }
+.community-registry-picker { margin: 16px 0; }
+#communityRegistryTitle { scroll-margin-top: 16px; }
+.community-details { border: 0; padding: 0; margin: 0; min-width: 0; }
+.community-floor-overrides { min-width: 0; margin: 20px 0; }
+.community-floor-override { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr) auto; align-items: end; gap: 16px; }
+.community-floor-override > div { min-width: 0; }
+.community-actions [aria-disabled="true"] { opacity: .5; cursor: not-allowed; }
+.community-save-feedback { margin: 20px 0; padding: 16px; border: 2px solid #15803d; border-radius: 10px; background: #f0fdf4; color: #14532d; overflow-wrap: anywhere; scroll-margin-block: 20px; }
+.community-save-feedback p { margin: 10px 0; }
+.community-save-feedback[data-state="warning"] { border-color: #a16207; background: #fefce8; color: #713f12; }
+.community-save-feedback[data-state="error"] { border-color: #b91c1c; background: #fef2f2; color: #7f1d1d; }
+.community-page .toast { max-width: calc(100vw - 32px); overflow-wrap: anywhere; }
+@media(max-width:600px) { .community-floor-override { grid-template-columns: 1fr; } }
+@media(max-width:600px) { .community-grid { grid-template-columns: 1fr; } .community-panel { padding: 16px; } }
+
+@media screen {
+    .community-page .community-operating-profile {
+        background-image: none;
+        padding: 12px 0;
+        margin-block-end: 12px;
+    }
+    .community-page .community-operating-profile > .community-toolbar { justify-content: space-between; }
+    .community-page #operatingCommunityInfo {
+        margin: 12px 0 0;
+        border-inline-start: 3px solid var(--vest-accent);
+        padding-inline-start: 12px;
+        font-weight: 600;
+        overflow-wrap: anywhere;
+    }
+
+    .community-page :is(.community-document-profile, .community-configuration) {
+        display: grid;
+        grid-template-columns: minmax(12rem, 1fr) minmax(0, 2fr);
+        gap: .75rem clamp(1rem, 3vw, 2rem);
+        align-items: start;
+    }
+    .community-page .community-document-profile h3 { grid-row: span 2; }
+    .community-page .community-document-profile .community-help { margin: 0; max-inline-size: 65ch; }
+    .community-page .community-document-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+    .community-page .community-document-actions > .btn {
+        max-inline-size: 100%;
+        white-space: normal;
+        justify-content: center;
+        text-align: center;
+        padding: 6px 12px;
+        font-size: .875rem;
+        line-height: 1.25;
+    }
+
+    .community-page .community-registry-heading {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: .5rem 1rem;
+        margin-block-end: 1rem;
+    }
+    .community-page main > :is(.community-document-profile, .community-registry) {
+        padding: 12px 8px;
+        border: 0;
+        border-block-start: 1px solid var(--vest-line);
+        border-radius: 0;
+        box-shadow: none;
+        background: transparent;
+    }
+    .community-page .vest-module .community-registry-workbench:not(.vest-workbench--stack):has(> .vest-input-pane:not([hidden], .hidden) ~ .vest-results-pane:not([hidden], .hidden)) {
+        margin: 0;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 12px;
+    }
+    .community-page .community-registry-workbench > .vest-input-pane {
+        padding: 0;
+        border: 0;
+        background: transparent;
+    }
+    .community-page #communityRegistryControls {
+        display: grid;
+        align-items: end;
+        gap: 12px;
+    }
+    .community-page .community-registry-workbench .community-grid { gap: 12px; }
+    .community-page .community-registry-picker { min-width: 0; margin: 0; }
+    .community-page #clearCommunityRegistryFilters { justify-self: start; }
+    .community-page .community-registry-workbench > .vest-results-pane {
+        border: 0;
+        border-inline-start: 3px solid #94a3b8;
+        border-radius: 0;
+        padding: 12px;
+    }
+    .community-page .community-registry-workbench .vest-results-pane > .community-help { margin-block: .5rem; }
+    .community-page #communityRegistryCount:empty { display: none; }
+    .community-page #communityRegistryHelp { max-inline-size: 65ch; }
+
+    @container vest-module (min-width: 55rem) {
+        .community-page #communityRegistryControls {
+            grid-template-columns: minmax(0, 2fr) minmax(0, 1.25fr) auto;
+        }
+    }
+
+    .community-page .community-config-context { min-inline-size: 0; overflow-wrap: anywhere; }
+    .community-page .community-config-context h3 { scroll-margin-top: calc(var(--community-scope-height, 0px) + 1rem); }
+    .community-page #communityForm { min-inline-size: 0; box-shadow: none; }
+}
+
+@media screen and (max-width: 820px) {
+    .community-page :is(.community-document-profile, .community-configuration) { grid-template-columns: minmax(0, 1fr); }
+    .community-page .community-document-profile h3 { grid-row: auto; }
+}

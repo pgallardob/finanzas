@@ -4,6 +4,9 @@ let allExpenses = [];
 let filteredExpenses = [];
 let allProviders = [];
 let allCategories = [];
+let expenseSaving = false;
+let providerSaving = false;
+const expenseActionsInFlight = new Set();
 
 document.addEventListener('DOMContentLoaded', () => {
     loadExpenses();
@@ -17,10 +20,11 @@ async function loadExpenses() {
     try {
         const response = await api.getExpenses();
         allExpenses = response.data || [];
-        filteredExpenses = [...allExpenses];
-        renderTable();
+        applyFilters();
+        return true;
     } catch (error) {
         showToast('Error al cargar egresos', 'error');
+        return false;
     }
 }
 
@@ -30,10 +34,12 @@ async function loadProviders() {
         allProviders = response.data || [];
         
         const expenseSelect = document.getElementById('expenseProvider');
-        expenseSelect.innerHTML = '<option value="">Seleccionar...</option>' +
-            allProviders.filter(p => p.active).map(p => 
-                `<option value="${p.rut}">${p.name} (${p.rut})</option>`
+        const selected = expenseSelect.value;
+        expenseSelect.innerHTML = '<option value="">Seleccione una opción</option>' +
+            allProviders.filter(p => p.active).sort((a, b) => new Intl.Collator('es-CL', { numeric: true, sensitivity: 'base' }).compare(a.name, b.name)).map(p =>
+                `<option value="${escapeHtml(p.rut)}">${escapeHtml(p.name)} (${escapeHtml(p.rut)})</option>`
             ).join('');
+        expenseSelect.value = selected;
         
         renderProvidersTable();
     } catch (error) {
@@ -43,15 +49,17 @@ async function loadProviders() {
 
 async function loadCategories() {
     try {
-        const response = await api.request('/expenses/categories');
+        const response = await api.request('/expense-categories');
         allCategories = response.data || [];
         
         const expenseSelect = document.getElementById('expenseCategory');
         const filterSelect = document.getElementById('filterCategory');
         
-        const options = allCategories.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
-        expenseSelect.innerHTML = '<option value="">Seleccionar...</option>' + options;
-        filterSelect.innerHTML = '<option value="">Todas</option>' + options;
+        const selected = expenseSelect.value; const filtered = filterSelect.value;
+        const options = [...allCategories].sort((a, b) => new Intl.Collator('es-CL', { numeric: true, sensitivity: 'base' }).compare(a.name, b.name)).map(c => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.name)}</option>`).join('');
+        expenseSelect.innerHTML = '<option value="">Seleccione una opción</option>' + options;
+        filterSelect.innerHTML = '<option value="">Seleccione una opción</option>' + options;
+        expenseSelect.value = selected; filterSelect.value = filtered;
     } catch (error) {
         console.error('Error cargando categorías:', error);
     }
@@ -65,8 +73,10 @@ async function loadSummary() {
         document.getElementById('paidExpenses').textContent = formatMoney(s.paid || 0);
         document.getElementById('pendingExpenses').textContent = formatMoney(s.pending || 0);
         document.getElementById('toApproveExpenses').textContent = formatMoney(s.pending || 0);
+        return true;
     } catch (error) {
         console.error('Error cargando resumen:', error);
+        return false;
     }
 }
 
@@ -79,27 +89,27 @@ function renderTable() {
     }
     
     tbody.innerHTML = filteredExpenses.map(e => `
-        <tr>
+        <tr data-expense-id="${e.id}">
             <td class="px-4 py-3">${formatDate(e.expense_date)}</td>
-            <td class="px-4 py-3">${e.providers?.name || e.provider_rut || '-'}</td>
-            <td class="px-4 py-3">${e.expense_categories?.name || '-'}</td>
-            <td class="px-4 py-3">${e.description || '-'}</td>
+            <td class="px-4 py-3">${escapeHtml(e.providers?.name || e.provider_rut || '-')}</td>
+            <td class="px-4 py-3">${escapeHtml(e.expense_categories?.name || '-')}</td>
+            <td class="px-4 py-3">${escapeHtml(e.description || '-')}</td>
             <td class="px-4 py-3 text-right font-semibold">${formatMoney(e.amount)}</td>
             <td class="px-4 py-3 text-center">${renderStatus(e.status)}</td>
             <td class="px-4 py-3 text-center">
                 <div class="flex justify-center gap-2">
                     ${e.status === 'pending' ? `
                         <button onclick="approveExpense('${e.id}')" class="text-green-500 hover:text-green-700" title="Aprobar">
-                            <i class="bi bi-check-lg"></i>
+                            <i class="bi bi-check-lg" aria-hidden="true"></i>
                         </button>
                     ` : ''}
                     ${e.status === 'approved' ? `
                         <button onclick="payExpense('${e.id}')" class="text-blue-500 hover:text-blue-700" title="Marcar pagado">
-                            <i class="bi bi-cash"></i>
+                            <i class="bi bi-cash" aria-hidden="true"></i>
                         </button>
                     ` : ''}
                     <button onclick="deleteExpense('${e.id}')" class="text-red-500 hover:text-red-700" title="Eliminar">
-                        <i class="bi bi-trash"></i>
+                        <i class="bi bi-trash" aria-hidden="true"></i>
                     </button>
                 </div>
             </td>
@@ -113,12 +123,12 @@ function renderProvidersTable() {
     const tbody = document.getElementById('providersTableBody');
     tbody.innerHTML = allProviders.map(p => `
         <tr>
-            <td class="px-3 py-2 text-sm">${p.rut}</td>
-            <td class="px-3 py-2 text-sm font-medium">${p.name}</td>
-            <td class="px-3 py-2 text-sm text-gray-600">${p.phone || p.email || '-'}</td>
+            <td class="px-3 py-2 text-sm">${escapeHtml(p.rut)}</td>
+            <td class="px-3 py-2 text-sm font-medium">${escapeHtml(p.name)}</td>
+            <td class="px-3 py-2 text-sm text-gray-600">${escapeHtml(p.phone || p.email || '-')}</td>
             <td class="px-3 py-2 text-center">
-                <button onclick="deleteProvider('${p.rut}')" class="text-red-500 hover:text-red-700" title="Eliminar">
-                    <i class="bi bi-trash"></i>
+                <button onclick="deleteProvider(${jsArgument(p.rut)})" class="text-red-500 hover:text-red-700" title="Eliminar">
+                    <i class="bi bi-trash" aria-hidden="true"></i>
                 </button>
             </td>
         </tr>
@@ -164,27 +174,34 @@ function clearFilters() {
 
 async function handleExpenseSubmit(e) {
     e.preventDefault();
+    if (expenseSaving || providerSaving || document.getElementById('expenseModal').classList.contains('hidden') || !document.getElementById('expenseForm').reportValidity()) return;
     
     const expense = {
         provider_rut: document.getElementById('expenseProvider').value,
         category_id: document.getElementById('expenseCategory').value,
         description: document.getElementById('expenseDescription').value,
-        amount: parseInt(document.getElementById('expenseAmount').value),
+        amount: Number(document.getElementById('expenseAmount').value),
         expense_date: document.getElementById('expenseDate').value
     };
     
+    if (!Number.isSafeInteger(expense.amount) || expense.amount <= 0) return showToast('Ingrese un monto entero positivo', 'error');
+    expenseSaving = true; AppAuth.beginWrite(); setLegacyExpenseBusy(true);
     try {
         await api.createExpense(expense);
-        showToast('Egreso registrado exitosamente');
-        closeModal('expenseModal');
-        loadExpenses();
-        loadSummary();
+        document.getElementById('expenseModal').classList.add('hidden'); document.getElementById('expenseForm').reset();
+        const refreshed = (await Promise.all([loadExpenses(), loadSummary()])).every(Boolean);
+        showToast(refreshed ? 'Egreso registrado exitosamente' : 'Egreso registrado. No se pudo actualizar la vista; recargue sin registrarlo otra vez.', refreshed ? 'success' : 'warning');
     } catch (error) {
-        showToast(error.message || 'Error al registrar egreso', 'error');
-    }
+        showToast((error.message || 'Error al registrar egreso') + (error.outcomeUncertain ? ' Revise el listado o reintente el mismo guardado; no registre otro egreso.' : ''), 'error');
+    } finally { expenseSaving = false; AppAuth.endWrite(); setLegacyExpenseBusy(false); }
+}
+
+function setLegacyExpenseBusy(busy) {
+    for (const control of document.querySelectorAll('#expenseModal input,#expenseModal select,#expenseModal button,button[onclick="openExpenseModal()"]')) control.disabled = busy;
 }
 
 async function saveProvider() {
+    if (providerSaving || expenseSaving) return;
     const provider = {
         rut: document.getElementById('providerRut').value,
         name: document.getElementById('providerName').value,
@@ -198,53 +215,42 @@ async function saveProvider() {
         return;
     }
     
+    providerSaving = true;
+    for (const control of document.querySelectorAll('#newProviderForm input,#newProviderForm button')) control.disabled = true;
     try {
         await api.createProvider(provider);
         showToast('Proveedor creado');
         closeNewProviderForm();
-        loadProviders();
+        await loadProviders();
     } catch (error) {
         showToast(error.message || 'Error al crear proveedor', 'error');
+    } finally {
+        providerSaving = false;
+        for (const control of document.querySelectorAll('#newProviderForm input,#newProviderForm button')) control.disabled = false;
     }
 }
 
 async function approveExpense(id) {
-    if (!confirm('¿Aprobar este egreso?')) return;
-    
-    try {
-        await api.approveExpense(id);
-        showToast('Egreso aprobado');
-        loadExpenses();
-        loadSummary();
-    } catch (error) {
-        showToast(error.message || 'Error al aprobar', 'error');
-    }
+    return legacyExpenseAction(id, 'approve', '¿Aprobar este egreso?');
 }
 
 async function payExpense(id) {
-    if (!confirm('¿Marcar este egreso como pagado?')) return;
-    
-    try {
-        await api.payExpense(id);
-        showToast('Egreso marcado como pagado');
-        loadExpenses();
-        loadSummary();
-    } catch (error) {
-        showToast(error.message || 'Error al actualizar', 'error');
-    }
+    return legacyExpenseAction(id, 'pay', '¿Registrar este egreso como pagado? No se ejecuta una transferencia bancaria.');
 }
 
 async function deleteExpense(id) {
-    if (!confirm('¿Eliminar este egreso?')) return;
-    
+    return legacyExpenseAction(id, '', '¿Dar de baja este egreso conservando su historial?');
+}
+
+async function legacyExpenseAction(id, action, message) {
+    if (expenseSaving || expenseActionsInFlight.has(id) || !confirm(message)) return;
+    expenseActionsInFlight.add(id); AppAuth.beginWrite();
     try {
-        await api.deleteExpense(id);
-        showToast('Egreso eliminado');
-        loadExpenses();
-        loadSummary();
-    } catch (error) {
-        showToast(error.message || 'Error al eliminar', 'error');
-    }
+        await api.request(`/expenses/${id}${action ? '/' + action : ''}`, { method: action ? 'PUT' : 'DELETE' });
+        const refreshed = (await Promise.all([loadExpenses(), loadSummary()])).every(Boolean);
+        showToast(refreshed ? 'Operación registrada' : 'Operación registrada. Recargue la vista sin repetirla.', refreshed ? 'success' : 'warning');
+    } catch (error) { showToast(error.message || 'No se pudo confirmar la operación', 'error'); }
+    finally { expenseActionsInFlight.delete(id); AppAuth.endWrite(); }
 }
 
 async function deleteProvider(rut) {
@@ -264,6 +270,7 @@ function openModal(id) {
 }
 
 function closeModal(id) {
+    if (expenseSaving || providerSaving) return;
     document.getElementById(id).classList.add('hidden');
     if (id === 'expenseModal') {
         document.getElementById('expenseForm').reset();
@@ -271,6 +278,9 @@ function closeModal(id) {
 }
 
 function openExpenseModal() {
+    if (expenseSaving || providerSaving) return;
+    document.getElementById('expenseForm').reset();
+    document.getElementById('expenseDate').value = new Date().toLocaleDateString('sv-SE');
     openModal('expenseModal');
 }
 

@@ -1,31 +1,63 @@
-# Dependencies
+# Dependencies and generated application output
 node_modules/
-backend/node_modules/
-frontend/node_modules/
+backend/dist/
+*.exe
 
-# Environment variables (credenciales sensibles)
+# Private configuration, customer data and signing material
 .env
-.env.local
-.env.*.local
+.env.*
+*.env
+!*.env.example
+conecnueva.txt
+backend/private/
+backend/uploads/
+client-data/
+backups/
+*.p12
+*.pfx
+*.pem
+*.key
+*.jks
+*.p8
+*.keystore
+*.dump
+*.dpapi
+*.sqlite
+*.sqlite3
 
-# Logs
+# Local verification, prototypes and operational notes
+backend/tests/
+backend/coverage/
+backend/scripts/run-tests.mjs
+backend/scripts/build-user-manual.mjs
+backend/scripts/manual-ui.mjs
+design/
+docs/
+odd/
+.atl/
+NEXT_SESSION.md
+diseñomaster.md
+test-results/
+playwright-report/
+screenshots/
+captures/
+evidence/
 *.log
-npm-debug.log*
-pnpm-debug.log*
-yarn-debug.log*
-yarn-error.log*
+*.tmp
+*.temp
+*.bak
+*.backup
+*.tar.gz
+*.zip
+*.7z
+*_backup*
+*_checkpoint*
 
-# OS files
+# Workstation-specific files
 .DS_Store
 Thumbs.db
-
-# IDE
 .vscode/
 .idea/
 *.swp
 *.swo
 *~
-
-# Temporary files
-*.tmp
-*.temp

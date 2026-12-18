@@ -1,0 +1,181 @@
+.certificates-page [hidden] { display: none !important; }
+.certificate-request-page { margin: 0; min-height: 100vh; color: #111827; background: #f3f4f6; font: 16px/1.5 Arial,sans-serif; }
+.certificate-request-page * { box-sizing: border-box; }
+.certificate-request-page > header { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 16px; padding: 20px; color: white; background: #2563eb; }
+.certificate-request-page h1 { margin: 0; font-size: 24px; }
+.certificate-request-page h2 { margin: 0 0 16px; font-size: 20px; }
+.certificate-request-page main { width: 100%; max-width: 880px; margin: auto; padding: 24px; }
+.certificate-request-page main > section,
+.certificate-request-page main > :where(.certificate-issue-workbench) > section { margin-bottom: 24px; padding: 24px; background: white; border-radius: 12px; box-shadow: 0 1px 3px #0002; }
+.certificate-request-page .form-input { min-height: 44px; font: inherit; }
+.certificate-request-page .btn { font: inherit; text-decoration: none; }
+.certificate-request-page .btn-primary { background: #1d4ed8; }
+.certificate-request-page .btn-secondary { background: #4b5563; }
+.certificates-page header, .certificates-page header nav, .certificate-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.certificates-page .certificates-header-button { display: inline-flex; align-items: center; justify-content: center; min-width: 96px; min-height: 44px; padding: 10px 16px; border: 1px solid #ffffffb3; border-radius: 6px; background: #1e40af; color: white; font-weight: 600; text-decoration: none; }
+.certificates-page .certificates-header-button:hover { background: #1e3a8a; }
+.certificates-page .certificates-header-button:focus-visible { outline: 3px solid white; outline-offset: 3px; }
+.certificates-page main, .certificates-page section, .certificates-page fieldset, .certificate-form-grid > div, .certificate-filter-grid > div { min-width: 0; }
+.certificate-form-grid, .certificate-filter-grid { display: grid; gap: 16px; margin: 16px 0; }
+.certificate-form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.certificate-filter-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); }
+.certificates-page .form-input { width: 100%; min-width: 0; max-width: 100%; box-sizing: border-box; }
+.certificates-page button, .certificate-download { min-height: 44px; }
+.certificates-page button:disabled { opacity: .5; cursor: not-allowed; }
+.certificates-page :focus-visible { outline: 3px solid #2563eb; outline-offset: 3px; }
+.certificate-help { color: #475569; font-size: 14px; line-height: 1.5; margin: 12px 0; overflow-wrap: anywhere; }
+.certificate-notice { background: #eff6ff; color: #1e3a8a; border-radius: 8px; padding: 12px 16px; overflow-wrap: anywhere; }
+.certificate-notice:empty, #certificateError:empty { display: none; }
+.certificate-notice[data-state="success"] { background: #f0fdf4; color: #166534; }
+.certificate-notice[data-state="error"] { background: #fef2f2; color: #991b1b; }
+.certificate-notice[data-state="warning"] { background: #fefce8; color: #854d0e; }
+.certificate-table-wrap { overflow-x: auto; margin-top: 16px; }
+.certificates-page .data-table th { min-width: 120px; white-space: nowrap; }
+.certificates-page .data-table td { min-width: 120px; max-width: 320px; vertical-align: top; overflow-wrap: anywhere; }
+.certificates-page .data-table td:nth-child(2) { min-width: 180px; }
+.certificate-download, .certificate-revoke { display: inline-flex; align-items: center; margin: 4px; text-decoration: underline; }
+.certificate-download { color: #1d4ed8; }
+.certificate-download[aria-disabled="true"] { opacity: .5; cursor: not-allowed; }
+.certificate-revoke { color: #b91c1c; }
+#certificateError { margin-top: 12px; overflow-wrap: anywhere; }
+.certificate-request-heading { display: flex; align-items: center; flex-wrap: wrap; gap: 16px; }
+.certificate-request-heading > div { flex: 1 1 260px; min-width: 0; }
+.certificate-rut-form { display: flex; align-items: end; flex-wrap: wrap; gap: 16px; margin: 20px 0; }
+.certificate-rut-form > div { flex: 1 1 240px; min-width: 0; }
+.certificates-page summary { cursor: pointer; padding: 8px 0; }
+#certificateResidenceChoices { grid-column: 1 / -1; border: 1px solid #cbd5e1; border-radius: 6px; padding: 12px; }
+.certificate-residence-choice { display: grid; grid-template-columns: minmax(140px, 1fr) minmax(160px, 1fr); gap: 12px; margin: 8px 0; }
+@media(max-width:600px) { .certificate-residence-choice { grid-template-columns: minmax(0, 1fr); } }
+.certificates-page .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+@media(max-width:600px) { .certificates-page main { padding: 16px; } .certificate-form-grid { grid-template-columns: minmax(0, 1fr); } .certificate-actions .btn { flex: 1 1 150px; } }
+.certificate-document-targets { border: 1px solid #cbd5e1; border-radius: 10px; padding: 12px; margin: 16px 0; min-width: 0; max-height: 320px; overflow-y: auto; }
+.certificate-document-target { display: flex; align-items: flex-start; gap: 10px; padding: 12px 4px; min-height: 44px; cursor: pointer; overflow-wrap: anywhere; }
+.certificate-document-target input { flex: none; margin-top: 5px; }
+
+@media screen {
+    .certificate-request-page > main.vest-module { max-width: 72rem; }
+
+    .certificates-page > main.vest-module .form-input:enabled { border-color: #64748b; }
+
+    .vest-module .certificate-issue-workbench {
+        max-inline-size: 48rem;
+        margin-inline: auto;
+    }
+
+    .vest-module .certificate-issue-workbench > section {
+        margin: 0;
+        padding: var(--vest-pad);
+        background: #fff;
+        box-shadow: none;
+    }
+
+    .certificate-issue-workbench .vest-module-intro {
+        flex-wrap: nowrap;
+        gap: 12px;
+        margin: 0;
+        padding: 0 0 12px;
+        background-image: none;
+    }
+
+    .certificate-issue-workbench .vest-module-intro img {
+        display: block;
+        flex: none;
+        width: clamp(3rem, 6vw, 4rem);
+        height: auto;
+        aspect-ratio: 1;
+        object-fit: contain;
+    }
+
+    .certificate-issue-workbench .vest-module-intro > div { flex: 1 1 auto; }
+
+    .certificate-issue-workbench > .vest-input-pane .certificate-rut-form {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        align-items: start;
+        gap: 12px 16px;
+        margin: 16px 0 0;
+    }
+
+    .certificate-issue-workbench > .vest-input-pane .form-input { display: block; }
+    .certificate-issue-workbench > .vest-input-pane .certificate-rut-form > .btn {
+        grid-column: 1 / -1;
+        justify-self: start;
+    }
+
+    .certificate-issue-workbench > .vest-input-pane .certificate-notice { margin: 12px 0 0; }
+
+    .certificate-issue-workbench .vest-results-pane .certificate-rut-form {
+        gap: 12px;
+        padding-block-start: 12px;
+        border-block-start: 1px solid var(--vest-line);
+    }
+
+    #legacyCertificates.vest-module > .vest-module-intro { padding-inline-end: 0; background-image: none; }
+    #legacyCertificates.vest-module > .vest-module-intro p { margin: 0; }
+    #legacyCertificates.vest-module > .vest-module-intro a { color: #1e40af; text-decoration: underline; }
+    #legacyCertificates.vest-module .form-input:enabled:not(:focus) { border-color: #475569; }
+
+    #legacyCertificates.vest-module > :where(.certificate-archive-register, #certificatePublishSection) {
+        padding: var(--vest-pad);
+        border: 1px solid var(--vest-line);
+        border-radius: 4px;
+        box-shadow: none;
+    }
+
+    #legacyCertificates.vest-module > #certificatePublishSection {
+        padding-block: 8px;
+        background: #f8fafc;
+    }
+    .certificate-publish-context h2 { margin: 0; font-size: 1rem; line-height: 1.25; }
+    #certificatePublishHelp { margin-block: 4px 0; }
+    #certificatePublishSection .certificate-form-grid { gap: 8px 12px; margin-block: 8px 0; }
+    #certificatePublishSection .certificate-actions { grid-column: 1 / -1; }
+
+    #legacyCertificates.vest-module > .certificate-archive-register {
+        border-block-start: 3px solid var(--vest-ink);
+        background: #fff;
+    }
+
+    .certificate-archive-register .certificate-filter-grid {
+        margin: 0;
+        padding: 12px 0;
+        border: 0;
+        border-block: 1px solid var(--vest-line);
+        border-radius: 0;
+        background: transparent;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .certificate-archive-register .certificate-filter-grid > :is(:has(> input[type="search"]), .certificate-actions) { grid-column: 1 / -1; }
+    #legacyCertificates .certificate-actions { gap: 8px; }
+    #legacyCertificates .certificate-actions > .btn { flex: 0 1 auto; }
+    .certificate-archive-register .certificate-archive-tools { padding-block-end: 12px; }
+    .certificate-archive-register .certificate-table-wrap { margin-block-start: 0; }
+
+    @media (max-width: 600px) {
+        .certificate-issue-workbench > .vest-input-pane .certificate-rut-form,
+        .certificate-archive-register .certificate-filter-grid { grid-template-columns: minmax(0, 1fr); }
+    }
+
+    @container vest-module (min-width: 48rem) {
+        #legacyCertificates.vest-module > #certificatePublishSection {
+            display: grid;
+            grid-template-columns: minmax(12rem, 1fr) minmax(0, 2.5fr);
+            align-items: start;
+            gap: var(--vest-gap);
+        }
+
+        #certificatePublishSection .certificate-form-grid { margin-block-start: 0; }
+
+        .certificate-archive-register .certificate-filter-grid { grid-template-columns: minmax(0, 1.6fr) repeat(3, minmax(0, 1fr)); }
+        .certificate-archive-register .certificate-filter-grid > :has(> input[type="search"]) { grid-column: auto; }
+    }
+
+    @container vest-module (min-width: 60rem) {
+        .vest-module .certificate-issue-workbench:has(> .vest-results-pane:not([hidden])) { max-inline-size: none; }
+
+        .certificate-issue-workbench:has(> .vest-results-pane:not([hidden])) > .vest-input-pane .certificate-rut-form {
+            grid-template-columns: minmax(0, 1fr);
+        }
+    }
+}

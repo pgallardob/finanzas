@@ -4,42 +4,129 @@ let filteredArrears = [];
 let currentPage = 1;
 const itemsPerPage = 10;
 let currentDetail = null;
+let arrearsLoaded = false;
+let arrearsLoad = null;
+let arrearsState = 'loading';
+let arrearsLoadedAt = null;
+let arrearsReportBusy = false;
+let arrearsReturnFocus = null;
+let arrearsBodyOverflow = '';
+let arrearsOwners = [];
+let arrearsOwnersReady = false;
+let arrearsRutChoices = new Map();
+let arrearsAsOf = null;
 
 // Initialize
 document.addEventListener('DOMContentLoaded', () => {
-    console.log('🚀 Morosidad module iniciado');
+    const modal = document.getElementById('detailModal');
+    modal.addEventListener('click', event => { if (event.target === modal) closeArrearsDetail(); });
+    document.addEventListener('keydown', event => {
+        if (!modal.classList.contains('active')) return;
+        if (document.querySelector('#arrearsNoticeDialog[open],#privateDocumentPreview[open]')) return;
+        if (event.key === 'Escape') { event.preventDefault(); closeArrearsDetail(); }
+        if (event.key === 'Tab') {
+            const controls = [...modal.querySelectorAll('button:not(:disabled),a[href]')];
+            if (document.activeElement === (event.shiftKey ? controls[0] : controls.at(-1))) {
+                event.preventDefault(); (event.shiftKey ? controls.at(-1) : controls[0])?.focus();
+            }
+        }
+    });
     loadArrears();
 });
 
-// Load arrears from API
-async function loadArrears() {
+function setArrearsStatus(message, state) {
+    arrearsState = state;
+    const status = document.getElementById('arrearsStatus');
+    status.textContent = message; status.dataset.state = state;
+    document.getElementById('arrearsContent').setAttribute('aria-busy', String(state === 'loading'));
+    document.getElementById('retryArrearsBtn').hidden = state !== 'error';
+    updateArrearsActions();
+    updateRutResult();
+}
+
+function updateArrearsActions() {
+    for (const id of ['refreshArrearsBtn', 'retryArrearsBtn']) document.getElementById(id).disabled = arrearsState === 'loading';
+    for (const id of ['exportArrearsBtn', 'printArrearsBtn']) document.getElementById(id).disabled = arrearsState !== 'ready' || !filteredArrears.length || arrearsReportBusy || !rutSelectionVerified();
+    document.getElementById('filterRut').disabled = arrearsState === 'loading' || !arrearsOwnersReady;
+    document.getElementById('rutDirectoryStatus').hidden = arrearsState === 'loading' || arrearsOwnersReady;
+}
+
+function rutSelectionVerified() {
+    const rut = document.getElementById('filterRut').value;
+    return !rut || (arrearsOwnersReady && !!arrearsAsOfLabel() && arrearsRutChoices.has(rut));
+}
+
+function arrearsAsOfLabel() {
+    return typeof arrearsAsOf === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(arrearsAsOf) ? arrearsAsOf.split('-').reverse().join('-') : null;
+}
+
+function populateRutChoices() {
+    const select = document.getElementById('filterRut'); const selected = select.value;
+    const choices = new Map(arrearsOwners.filter(owner => owner.rut).map(owner => [String(owner.rut), owner.full_name || '']));
+    // Archived contacts can still have a legal ownership/debt reference.
+    for (const row of allArrears) if (row.owner_rut && !choices.has(row.owner_rut)) choices.set(row.owner_rut, row.owner_name || '');
+    arrearsRutChoices = choices;
+    const collator = new Intl.Collator('es-CL', { numeric: true, sensitivity: 'base' });
+    select.replaceChildren(new Option('Seleccione una opción', ''));
+    for (const [rut, name] of [...choices].sort(([a], [b]) => collator.compare(a, b))) select.add(new Option(name ? `${rut} — ${name}` : rut, rut));
+    if (selected && !choices.has(selected)) {
+        const option = new Option(`${selected} — no disponible en el listado actual`, selected); option.disabled = true; select.add(option);
+    }
+    select.value = selected;
+}
+
+function updateRutResult() {
+    const status = document.getElementById('rutQueryStatus'); const rut = document.getElementById('filterRut').value;
+    status.hidden = !rut; if (!rut) return;
+    const date = arrearsAsOfLabel();
+    if (arrearsState !== 'ready' || !arrearsLoaded || !arrearsOwnersReady || !date || !arrearsRutChoices.has(rut)) {
+        status.dataset.state = 'unavailable';
+        status.textContent = 'No se puede confirmar el estado del RUT seleccionado con información completa y actualizada. Use Actualizar o seleccione un RUT disponible.';
+        return;
+    }
+    const matches = allArrears.filter(row => row.owner_rut === rut);
+    status.dataset.state = matches.length ? 'overdue' : 'clear';
+    status.textContent = matches.length
+        ? `El RUT ${rut} registra morosidad en ${matches.length} unidad(es) a la fecha ${date} en esta comunidad.`
+        : `El RUT ${rut} no registra morosidades a la fecha ${date} en esta comunidad.`;
+    if (matches.length > filteredArrears.length) status.textContent += ' Algunos resultados no se muestran por los otros filtros.';
+}
+
+// One scoped snapshot supports every local filter, including widening a minimum.
+function loadArrears() {
+    if (arrearsLoad) return arrearsLoad;
+    arrearsLoad = fetchArrears().finally(() => { arrearsLoad = null; });
+    return arrearsLoad;
+}
+
+async function fetchArrears() {
     const tableBody = document.getElementById('arrearsTableBody');
-    showLoading(tableBody);
+    if (document.getElementById('detailModal').classList.contains('active')) closeArrearsDetail();
+    setArrearsStatus(arrearsLoaded ? 'Actualizando. Los datos anteriores se conservan mientras se consulta.' : 'Consultando morosidad...', 'loading');
+    if (!arrearsLoaded) showLoading(tableBody);
     
     try {
-        console.log('📥 Cargando morosos desde API...');
-        
-        const minMonths = document.getElementById('filterMonths')?.value || '1';
-        const sortBy = document.getElementById('sortBy')?.value || 'days';
-        
-        const response = await apiRequest(`/arrears?minMonths=${minMonths}&sortBy=${sortBy}`);
-        
-        if (response.success) {
-            allArrears = response.data.arrears || [];
-            updateSummaryCards(response.data);
-            
-            filteredArrears = [...allArrears];
-            currentPage = 1;
-            renderTable();
-            
-            console.log('✅ Morosos cargados:', allArrears.length);
-        } else {
-            throw new Error(response.error || 'Error al cargar morosos');
-        }
+        await AppAuth.ready;
+        const mayReadOwners = AppAuth.can('owners.read');
+        const [arrears, owners] = await Promise.allSettled([apiRequest('/arrears?minMonths=1&sortBy=days'), mayReadOwners ? api.getOwners() : Promise.resolve({ data: [] })]);
+        arrearsOwnersReady = mayReadOwners && owners.status === 'fulfilled' && Array.isArray(owners.value.data);
+        if (!mayReadOwners) arrearsOwners = [];
+        if (arrearsOwnersReady) arrearsOwners = owners.value.data.map(owner => ({ rut: owner.rut, full_name: owner.full_name }));
+        if (arrears.status === 'rejected') { populateRutChoices(); throw arrears.reason; }
+        const response = arrears.value;
+        if (!response.success || !Array.isArray(response.data?.arrears)) throw new Error(response.error || 'Respuesta de morosidad no válida');
+        allArrears = response.data.arrears; arrearsLoaded = true;
+        arrearsAsOf = response.data.as_of || null; populateRutChoices();
+        updateSummaryCards(response.data); arrearsLoadedAt = new Date().toLocaleString('es-CL');
+        document.getElementById('connectionNotice')?.remove();
+        setArrearsStatus(`Datos actualizados: ${arrearsLoadedAt}. Los filtros se conservaron.`, 'ready');
+        applyFilters();
+        return true;
     } catch (error) {
-        console.error('❌ Error al cargar morosos:', error);
-        showToast('Error al cargar morosos: ' + error.message, 'error');
-        tableBody.innerHTML = '<tr><td colspan="8" class="text-center py-4 text-red-500">Error al cargar datos</td></tr>';
+        setArrearsStatus(arrearsLoaded ? `No se pudo actualizar. Se conservan los datos de ${arrearsLoadedAt}; reintente antes de generar un reporte.`
+            : 'No se pudo consultar la morosidad. No se conoce el saldo; use Reintentar.', 'error');
+        if (!arrearsLoaded) tableBody.innerHTML = '<tr><td colspan="8" class="text-center py-4">Información no disponible. Reintente la consulta.</td></tr>';
+        return false;
     }
 }
 
@@ -54,12 +141,13 @@ function updateSummaryCards(data) {
 // Render table
 function renderTable() {
     const tableBody = document.getElementById('arrearsTableBody');
+    currentPage = Math.max(1, Math.min(currentPage, Math.ceil(filteredArrears.length / itemsPerPage) || 1));
     const start = (currentPage - 1) * itemsPerPage;
     const end = start + itemsPerPage;
     const pageData = filteredArrears.slice(start, end);
     
     if (pageData.length === 0) {
-        tableBody.innerHTML = '<tr><td colspan="8" class="text-center py-8 text-gray-500">No hay morosos registrados</td></tr>';
+        tableBody.innerHTML = `<tr><td colspan="8" class="text-center py-8 text-gray-500">${allArrears.length ? 'No hay unidades que coincidan con los filtros.' : 'No hay unidades con saldo vencido.'}</td></tr>`;
         renderPagination();
         updatePaginationInfo();
         return;
@@ -74,10 +162,10 @@ function renderTable() {
                           'Pendiente';
         
         return `
-        <tr class="hover:bg-gray-50 transition">
-            <td class="px-4 py-3 font-semibold">${arrear.unit_number}</td>
-            <td class="px-4 py-3">${arrear.owner_name}</td>
-            <td class="px-4 py-3 text-sm text-gray-600">${formatRut(arrear.owner_rut)}</td>
+        <tr data-property-id="${escapeHtml(arrear.property_id)}" class="hover:bg-gray-50 transition">
+            <td class="px-4 py-3 font-semibold">${UnitStates.reference(arrear)}</td>
+            <td class="px-4 py-3">${escapeHtml(arrear.owner_name)}</td>
+            <td class="px-4 py-3 text-sm text-gray-600">${escapeHtml(formatRut(arrear.owner_rut))}</td>
             <td class="px-4 py-3 text-center">
                 <span class="inline-flex items-center justify-center w-8 h-8 rounded-full bg-red-100 text-red-800 font-bold text-sm">
                     ${arrear.months_overdue}
@@ -100,11 +188,7 @@ function renderTable() {
                 <div class="flex justify-center gap-2">
                     <button type="button" onclick='showDetail("${arrear.property_id}")' 
                             class="text-blue-500 hover:text-blue-700" title="Ver detalle">
-                        <i class="bi bi-eye text-lg pointer-events-none"></i>
-                    </button>
-                    <button type="button" onclick='sendNotificationSingle("${arrear.property_id}")' 
-                            class="text-green-500 hover:text-green-700" title="Enviar notificación">
-                        <i class="bi bi-envelope text-lg pointer-events-none"></i>
+                        <i class="bi bi-eye text-lg pointer-events-none" aria-hidden="true"></i>
                     </button>
                 </div>
             </td>
@@ -168,53 +252,49 @@ function updatePaginationInfo() {
 
 // Apply filters
 function applyFilters() {
-    const searchText = document.getElementById('filterText').value.toLowerCase().trim();
+    if (!arrearsLoaded) { updateRutResult(); return; }
+    const normalize = value => String(value ?? '').trim().toLocaleLowerCase('es-CL').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    const searchText = normalize(document.getElementById('filterText').value);
     const minMonths = parseInt(document.getElementById('filterMonths').value) || 1;
     const sortBy = document.getElementById('sortBy').value || 'days';
-    
-    console.log('🔍 Aplicando filtros:', { searchText, minMonths, sortBy });
+    const rut = document.getElementById('filterRut').value;
     
     // Filtrar por meses mínimos
     filteredArrears = allArrears.filter(arrear => {
-        return arrear.months_overdue >= minMonths;
+        return arrear.months_overdue >= minMonths && (!rut || arrear.owner_rut === rut);
     });
     
     // Filtrar por texto de búsqueda
     if (searchText) {
         filteredArrears = filteredArrears.filter(arrear => {
-            return arrear.unit_number.toLowerCase().includes(searchText) ||
-                   arrear.owner_name.toLowerCase().includes(searchText) ||
-                   arrear.owner_rut.toLowerCase().includes(searchText);
+            return [arrear.unit_number, arrear.owner_name, arrear.owner_rut].some(value => normalize(value).includes(searchText));
         });
     }
     
     // Ordenar
-    filteredArrears.sort((a, b) => {
-        if (sortBy === 'debt') return b.total_debt - a.total_debt;
-        if (sortBy === 'months') return b.months_overdue - a.months_overdue;
-        return b.days_overdue - a.days_overdue; // default 'days'
-    });
-    
-    console.log('✅ Filtros aplicados:', filteredArrears.length, 'registros');
+    const sortKey = { debt: 'total_debt', months: 'months_overdue', days: 'days_overdue' }[sortBy];
+    const collator = new Intl.Collator('es-CL', { sensitivity: 'base', numeric: true });
+    filteredArrears.sort((a, b) => b[sortKey] - a[sortKey] || collator.compare(a.unit_number, b.unit_number));
     
     currentPage = 1;
     renderTable();
+    updateArrearsActions();
+    updateRutResult();
 }
 
-// Clear filters - recarga desde servidor
+// Clearing a local view never writes data or starts a duplicate request.
 function clearFilters() {
     document.getElementById('filterText').value = '';
-    document.getElementById('filterMonths').value = '1';
-    document.getElementById('sortBy').value = 'days';
+    document.getElementById('filterRut').value = '';
+    document.getElementById('filterMonths').value = '';
+    document.getElementById('sortBy').value = '';
     currentPage = 1;
-    loadArrears(); // Recarga desde servidor con filtros limpios
+    if (arrearsLoaded) applyFilters();
 }
 
 // Show detail modal
 async function showDetail(propertyId) {
     try {
-        console.log('👁️ Mostrando detalle de:', propertyId);
-        
         const arrear = allArrears.find(a => a.property_id === propertyId);
         if (!arrear) {
             showToast('No se encontró información', 'error');
@@ -222,32 +302,40 @@ async function showDetail(propertyId) {
         }
         
         currentDetail = arrear;
+        const register = document.getElementById('arrearsRegisterPayment');
+        register.hidden = !AppAuth.can('finance.write') || arrear.can_register_payment === false || arrearsState !== 'ready';
+        register.href = '/pages/payments.html?' + new URLSearchParams({ community_id: AppAuth.communityId, property_id: propertyId,
+            owner_rut: arrear.owner_rut || '', register: 'payment' });
+        const modal = document.getElementById('detailModal');
+        if (!modal.classList.contains('active')) { arrearsReturnFocus = document.activeElement; arrearsBodyOverflow = document.body.style.overflow; }
+        const view = escapeRecord(arrear);
         
         const content = document.getElementById('detailContent');
         content.innerHTML = `
             <div class="space-y-4">
-                <div class="grid grid-cols-2 gap-4">
+                <p class="arrears-help">Datos de ${escapeHtml(arrearsLoadedAt)}.${arrearsState === 'ready' ? '' : ' No se pudo actualizar; se muestra la última consulta confirmada.'}</p>
+                <div class="arrears-contact-grid">
                     <div class="bg-gray-50 p-3 rounded">
-                        <p class="text-sm text-gray-500">Propiedad</p>
-                        <p class="font-semibold">Casa ${arrear.unit_number}</p>
+                        <p class="text-sm text-gray-500">Unidad</p>
+                        <p class="font-semibold">${UnitStates.reference(view)}</p>
                     </div>
                     <div class="bg-gray-50 p-3 rounded">
-                        <p class="text-sm text-gray-500">Propietario</p>
-                        <p class="font-semibold">${arrear.owner_name}</p>
+                        <p class="text-sm text-gray-500">Propietario legal</p>
+                        <p class="font-semibold">${view.owner_name}</p>
                     </div>
                     <div class="bg-gray-50 p-3 rounded">
                         <p class="text-sm text-gray-500">RUT</p>
-                        <p class="font-semibold">${formatRut(arrear.owner_rut)}</p>
+                        <p class="font-semibold">${formatRut(view.owner_rut)}</p>
                     </div>
                     <div class="bg-gray-50 p-3 rounded">
                         <p class="text-sm text-gray-500">Teléfono</p>
-                        <p class="font-semibold">${arrear.owner_phone || 'No registrado'}</p>
+                        <p class="font-semibold">${view.owner_phone || 'No registrado'}</p>
                     </div>
                 </div>
                 
                 <div class="border-t pt-4">
                     <h4 class="font-semibold mb-3">Resumen de Deuda</h4>
-                    <div class="grid grid-cols-3 gap-4">
+                    <div class="arrears-debt-grid">
                         <div class="text-center bg-red-50 p-3 rounded">
                             <p class="text-2xl font-bold text-red-600">${arrear.months_overdue}</p>
                             <p class="text-sm text-gray-600">Meses adeudados</p>
@@ -265,8 +353,8 @@ async function showDetail(propertyId) {
                 
                 <div class="border-t pt-4">
                     <h4 class="font-semibold mb-2">Contacto</h4>
-                    <p class="text-sm"><i class="bi bi-envelope mr-2"></i> ${arrear.owner_email || 'No registrado'}</p>
-                    <p class="text-sm"><i class="bi bi-phone mr-2"></i> ${arrear.owner_phone || 'No registrado'}</p>
+                    <p class="text-sm"><i class="bi bi-envelope mr-2" aria-hidden="true"></i> ${view.owner_email || 'No registrado'}</p>
+                    <p class="text-sm"><i class="bi bi-phone mr-2" aria-hidden="true"></i> ${view.owner_phone || 'No registrado'}</p>
                 </div>
                 
                 <div class="bg-gray-50 p-3 rounded text-sm">
@@ -277,10 +365,17 @@ async function showDetail(propertyId) {
         `;
         
         openModal('detailModal');
+        modal.setAttribute('aria-hidden', 'false'); document.getElementById('closeArrearsDetailBtn').focus();
     } catch (error) {
-        console.error('❌ Error al mostrar detalle:', error);
         showToast('Error al cargar detalle', 'error');
     }
+}
+
+function closeArrearsDetail() {
+    closeModal('detailModal'); document.getElementById('detailModal').setAttribute('aria-hidden', 'true');
+    document.body.style.overflow = arrearsBodyOverflow; currentDetail = null;
+    document.getElementById('detailContent').replaceChildren();
+    if (arrearsReturnFocus?.isConnected) arrearsReturnFocus.focus();
 }
 
 // Send notification to all
@@ -290,9 +385,7 @@ async function sendNotification() {
         return;
     }
     
-    // Simulación de envío de notificación
-    showToast(`Notificación enviada a ${currentDetail.owner_name}`, 'success');
-    closeModal('detailModal');
+    return ArrearsNotice.open(currentDetail.property_id);
 }
 
 // Send notification to single arrear
@@ -303,19 +396,12 @@ async function sendNotificationSingle(propertyId) {
         return;
     }
     
-    // Simulación de envío
-    showToast(`Notificación enviada a ${arrear.owner_name}`, 'success');
+    return ArrearsNotice.open(propertyId);
 }
 
-// Export data
-function exportData() {
-    if (filteredArrears.length === 0) {
-        showToast('No hay datos para exportar', 'error');
-        return;
-    }
-    
-    const data = filteredArrears.map(arrear => ({
-        'N° Casa': arrear.unit_number,
+function arrearsReportRows() {
+    return filteredArrears.map(arrear => ({
+        'Unidad': arrear.unit_number,
         'Propietario': arrear.owner_name,
         'RUT': arrear.owner_rut,
         'Teléfono': arrear.owner_phone || '',
@@ -327,14 +413,37 @@ function exportData() {
         'Primer Vencimiento': arrear.oldest_due_date,
         'Último Vencimiento': arrear.last_due_date
     }));
-    
-    exportToExcel(data, 'morosidad');
-    showToast('Datos exportados correctamente', 'success');
+}
+
+function finishArrearsReport() { arrearsReportBusy = false; updateArrearsActions(); }
+
+function exportData() {
+    if (arrearsState !== 'ready' || !filteredArrears.length || arrearsReportBusy || !rutSelectionVerified()) return;
+    arrearsReportBusy = true; updateArrearsActions();
+    let url;
+    try {
+        const rows = arrearsReportRows();
+        const csv = [Object.keys(rows[0]).map(csvCell).join(';'), ...rows.map(row => Object.values(row).map(csvCell).join(';'))].join('\r\n');
+        url = URL.createObjectURL(new Blob(['\uFEFF', csv], { type: 'text/csv;charset=utf-8;' }));
+        const link = document.createElement('a'); link.href = url; link.download = 'morosidad.csv';
+        document.body.appendChild(link); link.click(); link.remove(); showToast('Resultados filtrados exportados a CSV');
+    } catch (error) { showToast('No se pudo generar el archivo CSV', 'error'); }
+    finally { setTimeout(() => { if (url) URL.revokeObjectURL(url); finishArrearsReport(); }, 250); }
 }
 
 // Print data
 function printData() {
-    printTable('arrearsTable', 'Reporte de Morosidad');
+    if (arrearsState !== 'ready' || !filteredArrears.length || arrearsReportBusy || !rutSelectionVerified()) return;
+    arrearsReportBusy = true; updateArrearsActions();
+    const report = window.open('', '_blank');
+    if (!report) { finishArrearsReport(); showToast('Permita abrir la ventana de impresión', 'warning'); return; }
+    try {
+        const rows = arrearsReportRows(); const headings = Object.keys(rows[0]);
+        const community = AppAuth.communities.find(item => item.id === AppAuth.communityId)?.name || 'Comunidad de trabajo';
+        report.document.write(`<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Reporte de morosidad</title><style>body{font:12px Arial,sans-serif}table{border-collapse:collapse;width:100%}th,td{border:1px solid #bbb;padding:6px;text-align:left;overflow-wrap:anywhere}footer{margin-top:20px}</style></head><body><h1>Reporte de morosidad</h1><p>${escapeHtml(community)} · ${rows.length} resultados filtrados · Datos de ${escapeHtml(arrearsLoadedAt)}</p><table><thead><tr>${headings.map(label => `<th>${escapeHtml(label)}</th>`).join('')}</tr></thead><tbody>${rows.map(row => `<tr>${headings.map(key => `<td>${escapeHtml(key === 'Deuda Total' ? formatCurrency(row[key]) : row[key])}</td>`).join('')}</tr>`).join('')}</tbody></table><footer>Administrador Condominio · P.Gallardo</footer></body></html>`);
+        report.document.close();
+        setTimeout(() => { try { if (!report.closed) { report.focus(); report.print(); } } catch { showToast('No se pudo abrir la impresión', 'error'); } finally { finishArrearsReport(); } }, 0);
+    } catch (error) { finishArrearsReport(); showToast('No se pudo generar el reporte', 'error'); }
 }
 
 // Utility functions
@@ -353,29 +462,11 @@ function formatRut(rut) {
 
 function formatDate(dateStr) {
     if (!dateStr) return '-';
-    const date = new Date(dateStr);
-    return date.toLocaleDateString('es-CL', {
+    return formatLocalDate(dateStr, {
         year: 'numeric',
         month: 'long',
         day: 'numeric'
     });
-}
-
-// API request helper
-async function apiRequest(endpoint, options = {}) {
-    const url = `http://localhost:3001/api${endpoint}`;
-    const response = await fetch(url, {
-        headers: {
-            'Content-Type': 'application/json'
-        },
-        ...options
-    });
-    
-    if (!response.ok) {
-        throw new Error(`HTTP ${response.status}: ${response.statusText}`);
-    }
-    
-    return response.json();
 }
 
 // Expose functions globally
@@ -389,5 +480,4 @@ window.sendNotificationSingle = sendNotificationSingle;
 window.exportData = exportData;
 window.printData = printData;
 window.closeModal = closeModal;
-
-console.log('✅ Morosidad module cargado');
+window.closeArrearsDetail = closeArrearsDetail;

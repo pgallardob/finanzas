@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ingresar - Administrador Condominio</title>
+    <link rel="stylesheet" href="/css/styles.css"><link rel="stylesheet" href="/css/auth.css">
+    <link rel="stylesheet" href="/css/password-controls.css">
+    <link rel="stylesheet" href="/css/footer.css">
+    <script src="/js/footer.js" defer></script>
+</head>
+<body class="auth-shell auth-entry">
+    <main class="auth-card auth-login">
+        <header class="entry-editorial">
+            <div class="entry-datum" aria-hidden="true"><span>Vestíbulo</span><span>01 / Acceso</span></div>
+            <h1 class="auth-title">Administrador Condominio</h1>
+            <p class="auth-intro">Bienvenido a tu comunidad. Inicia sesión para continuar.</p>
+            <svg class="entry-plan" viewBox="0 0 440 92" aria-hidden="true" focusable="false" fill="none" stroke="currentColor">
+                <path d="M1 74H439M1 86H439M14 69V91m50-22v22m50-22v22m50-22v22m50-22v22m50-22v22m50-22v22m50-22v22m50-22v22" opacity=".55"/>
+                <path d="M45 74V12h258v62M61 74V20h224v54M77 74V28h192v46M93 74V36h159v38M109 74V44h126v30M125 74V52h93v22M303 12l90 62M285 20l84 54M269 28l76 46M252 36l67 38" opacity=".8"/>
+                <path d="M9 58h153l20-14h35" stroke="var(--entry-signal)" stroke-width="2" stroke-dasharray="4 5"/><circle cx="219" cy="44" r="3" fill="var(--entry-signal)" stroke="none"/>
+            </svg>
+        </header>
+        <div class="entry-access">
+            <div class="entry-datum" aria-hidden="true"><span>Credenciales</span><span>↘</span></div>
+            <div id="loginMessage" role="status" class="auth-status"></div>
+            <form id="loginForm" method="post" action="/api/auth/login" class="auth-form">
+                <div><label for="loginEmail" class="form-label">Usuario de acceso o correo anterior</label>
+                    <input id="loginEmail" name="username" type="text" autocomplete="username" required maxlength="254" class="form-input"></div>
+                <div><label for="loginPassword" class="form-label">Contraseña</label><div class="password-wrap">
+                    <input id="loginPassword" name="password" type="password" autocomplete="current-password" required maxlength="128" class="form-input">
+                    <button class="password-toggle" type="button" data-password-target="loginPassword" aria-label="Mostrar contraseña"></button></div></div>
+                <p id="loginError" role="alert" class="auth-error"></p>
+                <button id="loginSubmit" type="submit" class="btn btn-primary">Ingresar</button>
+            </form>
+        </div>
+        <div class="entry-support">
+            <nav class="auth-links" aria-label="Opciones de cuenta"><a href="/forgot-password.html">¿Olvidaste tu contraseña?</a><a href="/register.html">Regístrate aquí</a></nav>
+            <p class="auth-small">Si te registras, confirma tu correo para comenzar. El administrador principal revisará las solicitudes de tesorero y secretario.</p>
+            <p class="auth-small"><a href="/manual/condominio-manual-de-uso.pdf" download>Manual de uso (PDF)</a></p>
+        </div>
+    </main>
+    <script src="/js/legacy-storage.js"></script><script src="/js/password-visibility.js"></script><script src="/js/password-feedback.js"></script><script src="/js/login.js"></script>
+</body></html>

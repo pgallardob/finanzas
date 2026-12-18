@@ -1,0 +1,178 @@
+.payslips-page [hidden], .payslips-page .hidden { display: none !important; }
+.payslips-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+.payslips-page header > div { display: flex; flex-wrap: wrap; gap: 12px; }
+.payslips-page button:disabled { opacity: .5; cursor: not-allowed; }
+.payslips-page .form-input { box-sizing: border-box; min-width: 0; }
+.payslips-page :focus-visible { outline: 3px solid #2563eb; outline-offset: 3px; }
+.payslips-table-scroll { width: 100%; overflow-x: auto; }
+.payslips-table-scroll table { min-width: 900px; }
+.payslips-page .modal { position: fixed; inset: 0 0 var(--app-footer-height, 72px); z-index: 1000; padding: 16px; display: flex; align-items: center; justify-content: center; box-sizing: border-box; }
+.payslips-page .modal > div { width: 100%; max-width: 660px; max-height: calc(100vh - var(--app-footer-height, 72px) - 32px); display: flex; flex-direction: column; overflow: hidden; }
+.payslips-page .modal > div > div:first-child { flex-shrink: 0; }
+.payslips-page .modal form { display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+.payslips-page .payslip-fields-scroll { min-height: 0; overflow-y: auto; }
+.payslips-page fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+.payslips-page .modal form > div:last-child { flex-shrink: 0; display: flex; flex-wrap: wrap; gap: 12px; }
+.payslips-form-error { flex-shrink: 0; max-height: 100px; overflow-y: auto; overflow-wrap: anywhere; color: #991b1b; background: #fef2f2; padding: 0 24px; }
+.payslips-form-error:not(:empty) { padding: 12px 24px; }
+#payslipDataNotice, #payslipOperationNotice { padding: 12px 16px; color: #1e3a8a; background: #eff6ff; border-radius: 8px; }
+#payslipDetailBody { min-height: 0; overflow-y: auto; overflow-wrap: anywhere; }
+#payslipDetailBody dl > div { display: grid; grid-template-columns: minmax(100px, 1fr) minmax(0, 2fr); gap: 12px; margin-bottom: 12px; }
+#payslipDetailBody dt { font-weight: 600; }
+#payslipDetailModal > div > div:last-child { flex-shrink: 0; }
+@media(max-width:600px) { .payslips-page .modal form > div:last-child .btn { flex: 1 1 120px; justify-content: center; } }
+
+@media screen {
+    .payslips-workspace .payslips-intro {
+        margin-block-end: 12px;
+        padding: 12px 0;
+        background-image: none;
+    }
+    .payslips-workspace .payslips-toolbar { gap: 8px; margin-block-end: 12px; }
+    .payslips-workspace #payslipDataNotice { flex: 1 1 16rem; }
+    .payslips-workspace #payslipOperationNotice { margin-block-end: 12px; overflow-wrap: anywhere; }
+
+    .payslips-workspace .payslips-context {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 1px;
+        border: 1px solid var(--vest-line);
+        background: var(--vest-line);
+        margin-block-end: 0;
+    }
+    .payslips-workspace .payslips-context > div {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: 4px;
+        padding: 8px 12px;
+        border: 0;
+        border-radius: 0;
+        box-shadow: none;
+        overflow-wrap: anywhere;
+    }
+    .payslips-workspace .payslips-context [id] {
+        font-size: clamp(1.15rem, 3vw, 1.8rem);
+        line-height: 1.15;
+        font-variant-numeric: tabular-nums;
+    }
+    .payslips-workspace .payslips-context .payslips-month {
+        grid-column: 1 / -1;
+        border-inline-start: 3px solid var(--vest-accent);
+        background: #f8fafc;
+    }
+    .payslips-workspace .payslips-month #currentMonth { font-size: 1rem; }
+    .payslips-workspace .payslips-month > :first-child {
+        color: var(--vest-muted);
+        font: 700 .75rem/1.4 var(--vest-sign);
+        text-transform: uppercase;
+    }
+
+    .payslips-workspace .payslips-issue {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px 18px;
+        margin-block-end: 12px;
+        padding: 8px 12px;
+        border: 1px solid var(--vest-line);
+        border-block-start: 0;
+        border-radius: 0;
+        box-shadow: none;
+    }
+    .payslips-workspace .payslips-issue > h3,
+    .payslips-workspace .payslips-ledger-heading > h3 { font-weight: 750; }
+    .payslips-workspace :is(#newPayslipBtn, .payslips-output .btn) {
+        border: 1px solid #64748b;
+        background: #fff;
+        color: var(--vest-ink);
+    }
+    .payslips-workspace :is(#newPayslipBtn, .payslips-output .btn):not(:disabled):hover { background: #e8edf4; }
+    .payslips-workspace #generatePayslipsBtn { background: var(--vest-ink); }
+    .payslips-workspace #generatePayslipsBtn:not(:disabled):hover { background: #334155; }
+
+    .payslips-workspace .payslips-register { gap: 12px; }
+    .payslips-workspace .payslips-filters {
+        margin: 0;
+        padding: 8px;
+        border: 0;
+        border-block: 1px solid var(--vest-line);
+        border-radius: 0;
+        background: transparent;
+    }
+    .payslips-workspace .payslips-filters > h3 { margin-block-end: 8px; }
+    .payslips-workspace .payslips-filter-fields > div { flex: 1 1 12rem; min-width: 0; }
+    .payslips-workspace .payslips-ledger {
+        padding: 0;
+        border: 0;
+        border-block: 1px solid var(--vest-line);
+        border-radius: 0;
+    }
+    .payslips-workspace .payslips-ledger-heading {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px 16px;
+        padding: 8px 12px;
+        font-size: 1.18rem;
+    }
+    .payslips-workspace .payslips-filter-fields > .payslips-output {
+        display: flex;
+        flex: 1 0 100%;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 8px;
+        padding-block-start: 8px;
+        border-block-start: 1px solid var(--vest-line);
+    }
+    .payslips-workspace .payslips-table-scroll table { font-size: .875rem; }
+    .payslips-workspace .payslips-table-scroll :is(th, td) { padding: 8px 12px; }
+    .payslips-workspace .payslips-table-scroll td:is(:nth-child(2), :nth-child(3)) { overflow-wrap: anywhere; }
+    .payslips-workspace .payslips-table-scroll td:is(:nth-child(1), :nth-child(n+4):nth-child(-n+7)) { white-space: nowrap; }
+    .payslips-workspace .payslips-table-scroll :is(th, td):nth-child(7) {
+        background: #e8edf4;
+        border-inline-start: 1px solid var(--vest-line);
+    }
+
+    .payslips-page .modal > div > div:first-child { border-block-start: 3px solid #3730a3; }
+    .payslips-page #generateModal > div > div:first-child { border-block-start-color: #111827; }
+}
+
+@media print {
+    .payslips-workspace .payslips-output { display: contents; }
+}
+
+@media screen and (min-width: 40rem) {
+    .payslips-workspace .payslips-context { grid-template-columns: 1.2fr 1fr 1.6fr; }
+    .payslips-workspace .payslips-context .payslips-month { grid-column: auto; }
+    .payslips-workspace .payslips-filter-fields > div:first-child { flex: 0 1 14rem; }
+}
+
+@media screen {
+    @container vest-module (min-width: 59rem) {
+        .payslips-workspace .payslips-filter-fields > .payslips-output {
+            flex: 0 0 auto;
+            padding-block-start: 0;
+            padding-inline-start: 12px;
+            border-block-start: 0;
+            border-inline-start: 1px solid var(--vest-line);
+        }
+    }
+}
+
+@media screen and (max-width: 32.5rem) {
+    .payslips-workspace .payslips-filter-fields > div:not(.payslips-output) { flex-basis: 100%; }
+    .payslips-workspace .payslips-filter-fields > .payslips-output { justify-content: flex-start; }
+    .payslips-workspace :is(.payslips-issue-actions, .payslips-output, .payslips-filter-fields) > .btn {
+        min-height: 44px;
+        max-inline-size: 100%;
+        justify-content: center;
+        padding: 6px 12px;
+        font-size: .875rem;
+        line-height: 1.25;
+    }
+    .payslips-page #payslipFields > .grid { grid-template-columns: minmax(0, 1fr); }
+    .payslips-page #employeeInfoCard > .grid { overflow-wrap: anywhere; }
+}
