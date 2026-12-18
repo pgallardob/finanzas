@@ -253,7 +253,6 @@
     .portal-table-wrap .data-table tbody tr:nth-child(even):not(:hover) { background: #f6f7f4; }
     .portal-table-wrap .data-table :is(th, td) { padding: 8px 10px; }
     .portal-table-wrap .data-table td:last-child { min-width: 100px; }
-    .portal-table-wrap .unit-state-badge { overflow-wrap: normal; }
     .portal-charges .data-table td:not([colspan]) { min-width: 86px; }
     #myPaymentsDisclosure .data-table td:last-child:not([colspan]) { min-width: 210px; }
     #myChargesDisclosure .data-table :is(th, td:not([colspan])):nth-child(n+4):nth-child(-n+6),
